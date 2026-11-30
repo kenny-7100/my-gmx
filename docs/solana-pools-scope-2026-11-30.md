@@ -1,5 +1,7 @@
 # Solana Pools 可实施范围与前置依赖 — 2026-11-30
 
+> 2026-11-30 16:18 已按用户授权执行Linear拆分：[TRD-116](https://linear.app/gmx-io/issue/TRD-116)保留当前可独立交付范围；[TRD-269](https://linear.app/gmx-io/issue/TRD-269)承接历史指标/收益。Fee APR图虽可开始适配，为避免未确认口径阻塞基础交付，正式交付归269。两条双向relatedTo，不设置269阻塞116；下方调查可行性与最终需求归属分别理解。详情见[拆分记录](issues/TRD-116.md)。
+
 ## 当前结论：允许使用 GMTrade SQD 后的重新核验（北京时间约16:05）
 
 本节取代下方14:55调查中“旧SQD不可用作来源”及“尚未发现Solana历史源”的结论。用户明确允许前端直接依赖GMTrade SQD；仍沿用此前明确的 **EVM前端走API的功能，Solana也走API；EVM直连SQD的功能，Solana可直连SQD** 标准。本次是调查目标，不恢复业务开发目标，不修改Linear或发布消息。
