@@ -14,6 +14,12 @@
 
 本轮通过 GitHub 实时查询、fetch PR head、逐提交关键 diff 核对；没有修改业务、PR/Linear、部署或运行测试/钱包验收。这里证明代码修改内容，不证明预览或 playground 已接续，也不沿用旧 head 的测试结果作为当前验收。
 
+### 提交状态所有权复盘（2026-11-30）
+
+用户追问为何最初未集中管理。核对 `3ded938^` 的 useGmsolOrderTransactions：`pending`/`isSubmitting` 为每次 hook 调用的 useRef/useState，mounted 控制签名/发送资格；原通知 README 明确关闭 toast/卸载 consumer 取消跟踪。这证明原实现按组件实例管理运行生命周期，虽复用 hook、共享持久化 pending 和账户缓存，仍不具备跨入口的同步互斥与独立于视图的跟踪生命周期。没有找到当时明确比较两方案并决定推迟集中化的证据，不能归因为用户要求渐进开发或宣称这是已规划阶段。
+
+Divhead `3ded938` 的共享提交器、session token 和通知 store，修正了状态所有权边界：同钱包不同入口共享提交资格，组件 remount 不终止同一会话交易，关闭 toast 不终止成交跟踪/刷新。其新增测试明确覆盖 remount、第二次提交在钱包/通知前拒绝、钱包/网络切走再切回的旧流失效；本轮只读测试源码，未重跑。这属于最初设计及组合验收遗漏，不只是代码风格偏好。通用防回归判断见[当前经验](review-lessons.md#日常增量维护)。
+
 ## Divhead 后续改动归因（2026-11-26）
 
 角色：只读提交与源码增量分析，回答 Kenny/Sulliven 开发后 Divhead 补了什么。[PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 当前 OPEN / Ready、head `32dde58aa76a173f3ecefb71b0dd11975b36e51b`、无正式 reviews/inline comments。以此前 `be9ca46ecb` 为基线，新增18条提交均由 Divhead authored：14条非 merge、4条 merge；净改84文件（含测试/十份locale），+4192/-1941。不将此前已有的 shared SDK、LUT atomic 和 native SOL funding 提交算成本轮新增。时间归属依据 author date 与父链，不用历史重签的 committed date 推断开发顺序。
