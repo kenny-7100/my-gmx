@@ -1,5 +1,19 @@
 # Solana 交易链路依赖审计
 
+## Divhead 后续增量接续（2026-11-30）
+
+角色：只读提交与源码归因。[PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 本轮远端 head 为 `8b7dbfc26ce8a104a5385308ba903d29137cc467`，仍 OPEN、未合并。相对上次记录的 `32dde58aa7`，沿父链新增 Divhead 8条非 merge 和1条 release merge；最后提交为北京时间11月27日07:37。以下仅归纳直接修改，不把 merge 带入的其他需求算作本轮独立实现。
+
+- `fc3d2553c0`：processed 回执不再提前停止同签名字节重发，等待 confirmed/finalized；重发同时检查 owner/network；终态只清理匹配签名的 pending。账户索引追赶期间不追加普通 stale 错误；跟踪重叠读取，避免 tracker 已接受较新 slot、SWR 却丢弃在途轮询结果造成界面未更新。
+- `15900be02f`：config 中仍有但 gmx-api values 已不再返回的市场，只禁用缺失市场；正常覆盖的其他市场继续使用。全部缺失、快照过期或已有覆盖市场字段不完整等整体不可用条件仍保留。
+- `3851a3b732`、`b4c57abe22`：平仓、TP/SL、改单弹窗在其他流程占用提交器时显示钱包忙碌原因，不抢占原通知；批量撤单提前逐项构建，跳过无法构建项并说明已撤数量及未发送原因。pending 保存 tradebox/close/triggers/update/cancel 来源，检查确认后仅允许同来源（或旧版无来源记录）关闭对应弹窗。准备交易自己的 wrap 数量单独保存，恢复确认时计入已转为 WSOL 的金额，不误称订单已提交。
+- `9101434bd7`：其他版本写入的未知 origin 按其他流程处理，仍允许查交易状态，不再当 malformed record 永久阻塞恢复。
+- `ac4c880b7a`：Solana 添加 TP/SL 前等待已有订单加载，按钮 Loading/disabled，避免缺少已有订单信息时提交；pending 状态检查入口仍优先可用。
+- `8b7dbfc26c`：仅修改 TP/SL 价格而未改数量时保留存储的 sizeDeltaUsd，避免把显示用的当前仓位大小写回、改变 full-close sentinel 语义。
+- `8da97ae7a6`：删除过时注释、更新交易与 LUT 文档说明；`8e2bd011ea`：同步 release，属于上游整合。
+
+本轮通过 GitHub 实时查询、fetch PR head、逐提交关键 diff 核对；没有修改业务、PR/Linear、部署或运行测试/钱包验收。这里证明代码修改内容，不证明预览或 playground 已接续，也不沿用旧 head 的测试结果作为当前验收。
+
 ## Divhead 后续改动归因（2026-11-26）
 
 角色：只读提交与源码增量分析，回答 Kenny/Sulliven 开发后 Divhead 补了什么。[PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 当前 OPEN / Ready、head `32dde58aa76a173f3ecefb71b0dd11975b36e51b`、无正式 reviews/inline comments。以此前 `be9ca46ecb` 为基线，新增18条提交均由 Divhead authored：14条非 merge、4条 merge；净改84文件（含测试/十份locale），+4192/-1941。不将此前已有的 shared SDK、LUT atomic 和 native SOL funding 提交算成本轮新增。时间归属依据 author date 与父链，不用历史重签的 committed date 推断开发顺序。
