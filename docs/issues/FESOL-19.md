@@ -1,5 +1,9 @@
 # FESOL-19 — 共享 TradeBox 的 Solana 下单入口
 
+## Divhead 修改的系统经验吸收（2026-11-30）
+
+角色：原实现与统一整合的复盘。#3337 `8b7dbfc26c`后续修改中，本需求重点为跨入口状态归属、Pay/builder契约、已有/清空TP-SL行、Max资金上限及SOL/WSOL恢复。逐项来源、原遗漏与后续纠偏、有效测试及覆盖缺口统一见[系统复盘](../solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)；通用判断已接开发自审入口，未运行新测试/钱包验收或修改业务、外部状态。
+
 ## Divhead 后续改动归因（2026-11-26）
 
 角色：只读增量分析。统一 #3337 从 `be9ca46ecb` 至 `32dde58aa7` 新增 Divhead 14条非 merge 和4条 merge，涉及限价 TP/SL 限制、发送恢复、共享通知/提交器、输入/改单撤单及索引追赶；对应行为、证据和验证边界见[统一归因记录](../solana-trading-dependencies.md#divhead-后续改动归因2026-11-26)。未运行新测试/钱包验收，不能沿用旧 head 的全绿结论。

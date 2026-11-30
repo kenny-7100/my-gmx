@@ -1,5 +1,139 @@
 # Solana 交易链路依赖审计
 
+## Divhead 交易链路修改的系统复盘（2026-11-30）
+
+角色：Kenny 侧实现、自审和整合工作的事后复盘；用户要求主动吸收 reviewer 直接修复，减少本应自行处理的问题再次交给 Divhead。结论：这批工作以业务正确性、恢复与组合行为修复为主，包含共享提交器/通知 store、失败分类、账户缓存写入等局部重构。原实现已有真实 WASM、签名/指令校验、未知广播保护和确认 slot floor，不能说完全没有生命周期设计；主要不足是这些局部保护未形成跨入口、跨交易步骤、跨缓存层的完整闭环。不能用“分阶段开发”或“后来才有需求”解释没有证据支持的遗漏。
+
+### 范围与归因边界
+
+2026-11-30 实时 GitHub：[#3337](https://github.com/gmx-io/gmx-interface/pull/3337) OPEN / Ready，head `8b7dbfc26ce8a104a5385308ba903d29137cc467`，正式 reviews 为空；分页查询 inline/issue comments 未返回非bot讨论，不编造 reviewer 口头理由，直接提交同样是学习依据。核心范围为 `be9ca46ecb..8b7dbfc26c` 中 PR commits 列表收录的 Divhead 提交：**22条非 merge、4条 merge**；最后提交为北京时间11月27日07:37。按 PR 列表、author 和父链筛选，不把同期 release 或其他分支合入的所有 Divhead 提交归到这批工作。
+
+补充回看早期 `17c7bb3375`（共享 SDK provider）、`2a9dd96883`（LUT/准备交易与原子订单边界）、`e72ac900b4`（native SOL/WSOL 资金），用于追踪后来修复的前因；merge 带入的其他需求不重复归因。`f718f71868`、`be9ca46ecb` 是历史上游同步节点。固定程序行为引用本专题此前的版本证据，本轮没有重新拉取子仓库、核验部署或读取最新 Linear AC，不把历史协议证据扩大为当前运行验收。
+
+下述“我们应提前处理”指实现和统一整合自审应识别的技术责任，不断言每处原代码都由 Kenny 编写，也不推测作者动机。尤其 `fc3d255` 的 processed 停止重发、`32dde58` 的构造参数调整、`9101434` 的未知 origin 处理，直接前因包含 Divhead 本批新增实现；应学习其纠偏，但不能全部说成 Kenny 原始缺陷。
+
+### 提交与问题覆盖
+
+表中以每条非 merge 的直接父版本为比较对象，含新增、修改和删除的测试；行为解释按后续演进后的边界阅读。链接固定至来源 commit，避免本地工作区或未来 head 漂移。
+
+| 提交 | 核对的实质变化及对应问题 |
+| --- | --- |
+| [f3db53c](https://github.com/gmx-io/gmx-interface/commit/f3db53c6a8b5d04a68735405751a4e2bdd940641) | decrease 不再 prepare 缺失 position；Limit increase 不允许附 TP/SL；市价附单数量包含已有仓位；真实 WASM 守卫测试细化 |
+| [0bcff1f](https://github.com/gmx-io/gmx-interface/commit/0bcff1fb7ce7a945dff3e205e09efcd0a3644d35) | 持久化有效高度、按 finalized 证据核对过期；轮询失败不中断对账；分组更新 blockhash；按后续步骤费用/rent 预留；刷新不阻塞下一次钱包提示 |
+| [aa21658](https://github.com/gmx-io/gmx-interface/commit/aa2165811f267fda6d959ca88517ec96e9f86749) | 实际 SDK HTTP 403 转具体 RPC 方法错误，结束跟踪并上报；其他暂时性失败保持未知，未更改 proxy 服务器 |
+| [3ded938](https://github.com/gmx-io/gmx-interface/commit/3ded93847e6a8f73ba0359d7fb0ca80dcf877e74) | 跨入口共享提交器、session token、通知/跟踪 store；路由或组件 remount 不终止同一会话操作；关 toast 不终止刷新 |
+| [c9ff8f5](https://github.com/gmx-io/gmx-interface/commit/c9ff8f55fc3c6101a68243686de958349093829b) | 复用 EVM 订单标题结构、本地化业务结果；区分建单/改单/撤单和 owner cancel/keeper 未执行；原始错误进入 debug |
+| [89feb19](https://github.com/gmx-io/gmx-interface/commit/89feb19f2cdcefb5e754bcccfd9ee92ddfea71b1) | Pay 列表遵循 builder 实际支持；换币清金额；已有 TP/SL 只读并指向正式编辑入口；清空新行不构建；native refund unwrap；缺覆盖按市场隔离、非关键 fee discount 错误不直接阻断；native Max 预留 |
+| [02a7741](https://github.com/gmx-io/gmx-interface/commit/02a77416ab21bbedaa9477a1f48ec3756ea65802) | 连接 Solana 钱包后预加载 SDK；已验证 frozen LUT 缓存、mutable LUT 每次重读；返回副本，预加载失败不锁死正式重试 |
+| [aeda7f1](https://github.com/gmx-io/gmx-interface/commit/aeda7f1299b5eb4d98bd85d3ac9ae019c346fe4e) | RPC 接受后重发同签名字节；签名后首次广播前过期，只换 blockhash 并最多重新请求一次签名，仍验证原意图 |
+| [a924bf7](https://github.com/gmx-io/gmx-interface/commit/a924bf78e06300d0c5d8b2ea35151240e431d3cc) | 图表撤单接入；cancel 账户与 update kind 分离以支持 swap cancel；部分成功返回确认条目；unlimited price 经单位转换后仍识别；freshness cache 统一写入 |
+| [09060d8](https://github.com/gmx-io/gmx-interface/commit/09060d886593857ce8bc778f5f6abd6855d93147) | 把失败分类从通知中抽为纯函数，按 confirmed/pending/failed/tracking evidence 判断，增加表驱动测试 |
+| [4cfb0af](https://github.com/gmx-io/gmx-interface/commit/4cfb0af940659d54675c1b8e05ec17754d613959) | 指定 API 错误在确认后的有界追赶窗口内视为 syncing，保留已接受数据；其他错误仍报错 |
+| [799ef32](https://github.com/gmx-io/gmx-interface/commit/799ef324bf4ce898ef9fa04958b9d14505163c0a) | 钱包提示超时并忽略迟到签名；读/模拟/费用使用 blockhash 或此前确认 slot 下限；仅对具体 slot-not-reached 错误有限重试 |
+| [9932aeb](https://github.com/gmx-io/gmx-interface/commit/9932aeb1df083d0a1fe0f75e6439113cc19c7d45) | 持久化前置确认签名与 wrap 数量；恢复保留准备成功事实；适用时 Pay 转 WSOL 且不覆盖用户等待期间的新选择；保守费用上限不再重复加 buffer |
+| [32dde58](https://github.com/gmx-io/gmx-interface/commit/32dde58aa76a173f3ecefb71b0dd11975b36e51b) | wrappedLamports 改用 options 对象，修改 sender/hook 调用方；这是本批参数接口整理，不据标题推断运行时损失 |
+| [fc3d255](https://github.com/gmx-io/gmx-interface/commit/fc3d2553c099b03c2b5e800da775397276422294) | processed 不停止重发；重发受 owner/network 约束；只清匹配 pending；处理 tracker 接受新 slot 而 SWR 丢弃重叠读取的情况 |
+| [15900be](https://github.com/gmx-io/gmx-interface/commit/15900be02ff1f0b92305244425c28e3361ee3479) | config 仍列、values 缺失的市场单独不可用；全部缺失及整体 stale/incomplete 仍整体阻断 |
+| [3851a3b](https://github.com/gmx-io/gmx-interface/commit/3851a3b732926f101a482049d035d8bccb8c35a6) | busy cue 进入平仓/TP-SL/编辑表单；批量撤单逐项预构建并报告成功数和跳过原因；确认条目返回值补测试 |
+| [8da97ae](https://github.com/gmx-io/gmx-interface/commit/8da97ae7a6b9c02283e639012d17c0ebd9bd065b) | 清理失效注释、LUT 和交易说明；文档须跟随真实数据来源/恢复行为更新 |
+| [b4c57ab](https://github.com/gmx-io/gmx-interface/commit/b4c57abe2239f86039bc0ccb9b8d102efa0d991a) | prepare 自身 wrap 与先前 wrap 分开恢复；pending 增加流程 origin，按来源决定关闭弹窗；busy cue 再细化 |
+| [9101434](https://github.com/gmx-io/gmx-interface/commit/9101434bd76b1a1e7212538acc8704035edb088a) | 未知 origin 仍可查状态，按其他流程处理；不把未来版本 UI 来源字段当损坏的金融记录 |
+| [ac4c880](https://github.com/gmx-io/gmx-interface/commit/ac4c880b7a3967e39f7ba419cac6fa2f24dd8a05) | 添加 TP/SL 等待已有订单加载，保留 pending 状态检查优先级 |
+| [8b7dbfc](https://github.com/gmx-io/gmx-interface/commit/8b7dbfc26ce8a104a5385308ba903d29137cc467) | 只改 trigger price 时，保留原存储数量及 full-close sentinel，不把显示数量写回 |
+
+4条 merge 为 `b0ca4800fc`、`3a5a631113`、`ae0ec7274a`、`8e2bd011ea`，分别连接并行修复线或同步 release。它们对组合状态重要，但不另算4项业务修复。早期 `2a9dd96883` 含 release 合入与自定义交易适配，应区分父侧已有变化与本提交新增处理，不能把 stat 全部当其独立实现。
+
+### 1. 按业务拥有状态，不能按 hook 调用实例拥有交易
+
+原 `useGmsolOrderTransactions` 的 pending/isSubmitting 属于每个 hook 实例；mounted 被用作签名/发送资格。原通知 README 明确把 dismiss/unmount 当跟踪结束，说明问题在设计边界，不只是某处漏写条件。TradeBox 和订单操作独立挂载，各入口单独正确仍可能共同请求钱包；地址切 A→B→A 后仅比较当前地址也不足以废弃旧流。
+
+`3ded938` 把共享资格、会话代际与交易跟踪移出视图生命周期，组件保留输入与展示；先 acquire，再显示 toast/打开钱包，避免已被拒绝的第二流程覆盖第一流程通知。重构还处理 react-toastify 排队时 toast.update 丢弃更新、ToastContainer 随网络重挂载等真实消费者行为。应该在第二个入口接入、以及统一四 PR 时追踪状态实例数和库的实际行为，而非以“同名 hook”“复用 notification 组件”判断已统一。
+
+可复用判断：共享范围按实际竞争资源选最小机制；钱包会话失效、组件消失、用户关闭展示、交易终态分别处理。该 module store 只覆盖同一页面运行时，pending storage 也不是跨 tab 原子锁。当前 activeSession 此版本按 owner/network 续代；不扩大为已覆盖同地址换 connector，后者按具体任务另核实。
+
+### 2. 安全需要明确拒绝，也需要基于证据退出未知状态
+
+原方案正确防止未知广播后重新创建金融动作，但记录未包含完整有效期和准备状态，null history 会长期阻塞。另一方面，原状态轮询一次失败就退出，使短暂 RPC 错误中断本可继续的确认。我们应同时问“何时绝不能重做”和“什么证据允许解除阻塞”，不能把永不放行等同完整安全设计。
+
+`0bcff1f` 的新记录保存 lastValidBlockHeight；过期核对 finalized 高度及其 slot 之后的历史状态，RPC 错误不能证明未执行。`aeda7f1` 区分同签名字节重发、首次广播前重签和未知广播后新建动作，三者不能共用笼统 retry：同签名字节不产生新订单身份；首次发送前过期只换 blockhash、再次验证消息；未知广播先对账。`fc3d255` 纠正本批初始实现看到 processed 就停止重发的问题，也证明不能用“有 status”代替所需确认级别。
+
+本 head 的旧记录无 lastValidBlockHeight 分支有兼容清理策略；不能把它推广为所有交易“null 历史即证明从未执行”的通用规则。通用经验是显式定义历史记录的证据与兼容策略，缺少证据时不能凭空声明未执行。2秒重发、90秒确认、120秒钱包超时是本实现参数，不是其他任务的固定规范；钱包超时与 blockhash 过期也是不同判据。超时后必须释放资格且不能消费迟到签名，不能只让 loading 消失。
+
+### 3. 一个用户动作包含多笔交易，结果不能压成 boolean
+
+原多步骤操作整体返回 true/false，TP 成功、SL 失败或新 trigger 建好、旧单取消失败时，消费者不知道哪些已落链。保留输入直接重试会重复创建，清空全部又会丢失未完成意图。原 pending 即使知道最后一笔签名，也可能丢掉前序准备成功、SOL 已转 WSOL 的事实。
+
+`a924bf7`/`3851a3b` 让步骤返回确认前缀并映射回 entry，只有对应 create/update 确认才清空该输入；新单建立成功但旧单撤销失败，仍承认新 entry 已建立。`9932aeb`/`b4c57ab` 保存前置签名、之前 wrap 和 prepare 自身 wrap，失败通知与刷新后恢复使用相同事实。origin 用来判断当前表单是否属于查到的旧交易，不能拿“旧交易确认”当“当前用户新动作成功”。
+
+应在拆成多笔交易时同步设计中断点：每步确认后，拒签/超时/刷新/下次进入分别剩下什么；哪些不可回滚；再次操作是查旧单还是发新单。返回值与持久化字段以消费者做下一步决策所需事实为准，不为了省接口只返回 boolean，也不为抽象一次性创建庞大工作流框架。`9101434` 表明来源等附加 UI 字段的未知值不应破坏核心签名恢复；核心地址/签名/金额损坏仍须拒绝，不能泛化为全部宽松解析。
+
+### 4. 交易可构建不等于业务生命周期成立
+
+原 builder 对所有 create 统一 force_create_positions，decrease 也会准备空 position；缺失仓位应失败的动作被改造成另一种行为。原子提交 increase+TP/SL 只能保证创建一起落链，不能保证 keeper 随后按期望顺序执行；limit 未填前 trigger 可触发并关闭它依赖的空 position。原 TP/SL 上限只看本次 increase，又忽略已有仓位。
+
+`f3db53c` 分开 increase/decrease 准备资格，UI 与 builder 同时拒绝不支持的 limit 附单，并按 existing+new size 校验市价附单。应从 create→trigger→keeper execute/cancel→close 的状态变化反向审参数，而非仅证明 WASM 接受、simulation 成功、指令在 allowlist 中。原子性按必须一起成功的业务效果划界：早期 `2a9dd96883`/`e72ac900b4` 允许安全准备独立交易，同时把订单、escrow 和抵押转移留在最终原子交易；准备成功不表示订单完成。
+
+### 5. Max、模拟和后续步骤必须使用同一资金模型
+
+原交易校验有当前费用/余额检查，但准备步骤确认后可能把剩余步骤所需 SOL 消耗掉；原生 SOL 已转 WSOL 后再以 lamports 当唯一可支付余额，也会把合法恢复挡住。native 支付的取消退款是否 unwrap、TP/SL 从主单复制参数是否误带 unwrap，都属于资金生命周期。
+
+早期 `e72ac900b4` 先使用已有 WSOL、只 wrap 差额，签名前/首发前核对快照。`0bcff1f` 用本笔 simulation 后余额检查剩余交易的 network fee、keeper、rent、wrap 和钱包 rent；`89feb19` 让 Max 使用对应上界；`9932aeb` 标明该值已是保守上限，不再套通用 buffer，并只在仍属原会话、Pay 仍适用时转 WSOL。应核对“计划前估算→Max/slider→逐笔模拟→中断恢复”的预算一致性，避免精确估算和保守上限含义混用。不能复制这些账户尺寸/费率到其他固定程序版本。
+
+### 6. 数据缺失、同步中、服务失败不能共用一个全局阻断
+
+原 market/price/account coverage 一处缺失可变成全局 unavailable；fee discount 请求失败也直接阻断交易，尽管此路径预览无折扣只会高估、下单并不读取该值。反过来，放宽所有错误又会隐藏真正过期或服务失败。
+
+`89feb19` 沿市场传递 uncoveredMarketAddresses，保留可显示旧数据并只阻断相关市场；`15900be` 补 config/values 局部缺项，全部缺失、整体过期及已有覆盖项字段不完整仍整体阻断。应按“哪个动作消费此字段、缺失会低估还是高估、是否涉及最终交易”确定阻断范围，不按全局 error 的存在与否一刀切。fee discount 的允许行为仅适用于已证明的该路径，不能作为其他金融数据失败的默认降级。
+
+### 7. 刷新调用完成不等于页面显示了新数据
+
+原 slot floor 设计保护了新鲜度，但还需贯通 SDK/API host、owner、freshness envelope、SWR mutation 与在途 poll。早期 `17c7bb3375` 接共享 SDK/cache identity；`a924bf7` 用 mutateSWRWithFreshness 统一已知新数据写入；`4cfb0af` 把确认后指定 503/429 在有限窗口内视为 syncing；`799ef32` 将新 blockhash/前序确认 slot 带入后续 RPC 读取；`fc3d255` 处理 tracker 已接受较新数据而 SWR 根据 mutation 时序丢弃旧在途 poll 的组合竞态。
+
+应验证最终 hook/组件暴露的数据、syncing、error 与可操作性，不止断言 refresh/mutate 被调用或 tracker 单独接受 slot。保留旧快照不表示允许把它当最新签名依据；读错误、追赶超时与真正全局故障分别报告。确认后的 cache refresh 不应无谓消耗下一笔 blockhash 有效期，但刷新失败也不能吞掉可诊断状态。
+
+### 8. 所有入口都应表达 builder 的真实能力
+
+原 TradeBox Pay 选择可落到不支持的币种，builder 才拒绝；已有 TP/SL 在表单可编辑但这里只实现 create；清空新行仍被构建；图表撤单未接入 Solana。原 cancel 复用 update 的 position-kind 上下文，又错误拒绝可撤的 swap。这里不是 UI 抛光，而是“可选/可编辑”和“实际能发送”的契约不一致。
+
+`89feb19` 统一 Pay 候选与 builder 条件、换币清空原单位输入、已有 TP/SL 指向 positions 编辑；`a924bf7` 接入图表并拆 cancel accounts/update kind；`3851a3b` 给部分撤单明确结果。`ac4c880` 补订单加载前禁止新增 TP/SL。应从菜单、列表、图表、弹窗、快捷入口追到同一业务能力，检查 button、validation 和 submit guard。各操作资格分别判断；不能从“swap cancel 已支持”推导“已执行未关闭账户 owner close 已支持”，本专题既有终态关闭缺口未在这次改动中证明闭合。
+
+### 9. 显示值和协议存储值不是可逆的同一种数
+
+`a924bf7` 识别经过 index decimals 转换的 unlimited acceptable price；`8b7dbfc` 保留只改价格时的存储 sizeDeltaUsd/full-close sentinel。两个问题共同说明：BigInt 类型相同仍可能语义不同，显示用的归一化值回写会改变用户未编辑字段。
+
+应沿 API→共享 mapper→显示→编辑→builder 追一次数值，区分有限值、无限值、full-close、未修改/未指定和0；只改一个字段时验证其他存储语义保持。通过真实单位转换的样本比手填 EVM 常量更有区分力。清空输入、切 gain 单位、换币也应按用户意图分别处理，不能用统一“数字为空”策略。
+
+### 10. 通知是恢复契约的一部分，性能优化有明确可信边界
+
+`c9ff8f5`/`09060d8` 使用共享标题和纯失败分类，让 owner cancel、keeper 未执行、准备成功、确定失败和未知广播分别有业务文案及交易链接，保留 debug 诊断。原通知组件能渲染不代表组合语义正确；错误分类集中后更容易用表驱动测试核对优先级，例如 prepared+后续拒签不能误称什么都没发生，pending 仍未知时不能显示可安全重提。
+
+`aa21658` 则说明诊断不是把所有错误重试到超时：具体 SDK HTTP403 按方法结束并上报，但这不代替代理发布；本轮没有证据把处理范围扩大为所有401/权限/JSON-RPC错误。`02a7741` 的 SDK 预加载与 frozen LUT 缓存是有依据的延迟优化：冻结并验证后的不可变表可缓存，mutable 继续重读，返回副本，预加载失败不污染正式错误路径；不能为速度取消验证或缓存所有链上账户。`8da97ae` 清理错误数据来源/失效注释，说明代码改完也要撤掉相互矛盾的旧解释。
+
+### 测试证据与仍需保留的缺口
+
+本轮读取测试的实际输入与断言，不只统计标题。以下是目标 head 的**源码覆盖证据，未重新执行**；不引用旧 PR 正文的全绿结果证明本 head，也不把测试文件存在当部署或链上验收。
+
+| 问题 | 已读到的有效验证设计 | 边界或接续建议 |
+| --- | --- | --- |
+| 指令守卫/原子边界 | orderTransactions.spec.ts 通过固定 WASM/真实签名、冻结表布局构建合法基线，再变异 receiver/amount/CU/ATA/close reason 等，逐项断言具体错误；increase/decrease 分别检查 prepare_position 数量 | 原宽泛 rejects.toThrow 可被不相关前置错误满足；本轮未重跑反例，不声称已证明原每例实际是假阳性 |
+| 共享提交器/会话 | useGmsolOrderTransactions.spec.tsx 用独立 hook 实例检查第二次 acquire 被拒，remount 后继续、切走再切回旧流失效；超时后可重新 acquire | sender 用受控 mock，不能替代真实钱包；同地址换 connector 和跨 tab 不在这些测试证明范围 |
+| 发送/过期 | orderTransactions.spec.ts 用真实 WebCrypto、只 fake 轮询计时，覆盖 failed poll→confirmed、processed、重发字节不变、重发失败不清 pending、首次广播前重签、超时及迟到签名；transactionExpiry.spec.ts 覆盖 finalized 节点落后/RPC失败 | 不把“耗时到了”当未广播证明；旧无 lifetime 记录另有兼容策略，需保留边界 |
+| 部分成功/恢复 | hook/provider 测试包含 TP 成功 SL 失败、新单成功旧撤单失败、旧/损坏存储、先前与当前 wrap 数量合计；classifyOrderFailure 表驱动区分 prepared/unknown/expired/rejected | provider 测试通过返回 entry 验证消费者所需事实；未覆盖所有弹窗真实渲染和钱包交互 |
+| 通知存活 | useSolanaOrderNotifications.spec.tsx 分别 dismiss/unmount/wallet/network，断言前两者仍刷新、后两者停止；真实组件检查 settled/unresolved 的显示与自动关闭 | react-toastify 被 mock；本轮未做真实排队 toast runtime 验收，不能只凭注释宣称库组合已测 |
+| 账户更新 | useGmsolAccountData.spec.tsx 使用真实 freshness hook/SWR，覆盖新数据可见、低 slot 不覆盖、刷新失败、指定索引错误 syncing 与真实错误 | `fc3d255` 删除了 `4cfb0af` 新增的“一分钟后仍落后应报错”用例；目标文件仍有60秒生产分支，但该用例不在 head，不能复用旧覆盖。未在已查相关 suite 找到直接驱动 SWR 重叠 poll 顺序的新增专例 |
+| 市场/输入/参数 | composeGmsolTradeData、buildTradeboxOrderAction、buildOrderActions、lookupTables suites 覆盖局部市场缺项、cleared row、native refund、unlimited sentinel、冻结/可变表读取 | `ac4c880`/`8b7dbfc` 提交无测试；已查相关 suite 未发现直接覆盖 AddTPSLModal 加载按钮、OrderEditor 只改价格保持 full-close 的专例。这是源码覆盖缺口，不是本轮运行失败 |
+| RPC永久拒绝 | aa21658 明确捕获 SDK HTTP403 并结束跟踪/metrics | 已查相关 specs 未发现 SolanaRpcForbidden 分支专例；代理线上是否已开放方法未重测，不能因前端处理错误就写“成交通知已恢复” |
+
+原测试的核心局限不是数量少：单笔 happy path、mock 回调和每个模块各自通过，未必触及真实竞争顺序、持久化恢复、最终渲染值或协议状态变化。新测试也不能天然免审；删除边界用例、只测 mock、遗漏最新小修都要核对。以后按受影响场景复用/补齐能区分旧错误的少量回归，不把此表变成每个任务必须全跑的清单。
+
+### 我们的改进落点与完成边界
+
+可确认的技术遗漏集中在四处：方案阶段未定义跨入口/多步骤的所有权与终态；实现阶段把全局 guard、boolean 和显示值复用于不同语义；自审偏重单笔交易保护，未充分沿真实 UI/API/cache 消费链反证；整合阶段未把多个独立入口及中断路径组合验证。没有会话证据证明每个历史步骤实际如何执行，故不推测赶工、能力或作者心理。
+
+落实在现有入口，而非新增审批表/常驻服务：开发前选择状态所有者与恢复证据；拆分交易时同时设计资金预算和部分成功结果；接共享 UI 时核对全部入口与值语义；自审以失败顺序及最终消费者为单位，逐项反证并检查修复引入的邻接风险。具体方法进入[编码与自审](coding-and-self-review.md#编码重点)，可检索判断分别补在[当前经验](review-lessons.md#按改动检索)已有 RL 条目，四条 issue 只保留角色和链接。
+
+本轮未修改业务、Linear、PR、proxy、部署或钱包状态；未运行业务测试、浏览器/链上验收。这是已完成源码证据的经验吸收，不是新 head 完整 review 或 AC 通过结论。是否真正减少 reviewer 负担，要由后续同类任务在实现前的选择、针对性反例以及是否再次遗漏来检验；文档不是自动防护或模型训练。对于已有功能，后续修改相关路径时优先复用这批真实回归并补受影响缺口，不为本轮复盘顺带重构业务。
+
 ## Divhead 后续增量接续（2026-11-30）
 
 角色：只读提交与源码归因。[PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 本轮远端 head 为 `8b7dbfc26ce8a104a5385308ba903d29137cc467`，仍 OPEN、未合并。相对上次记录的 `32dde58aa7`，沿父链新增 Divhead 8条非 merge 和1条 release merge；最后提交为北京时间11月27日07:37。以下仅归纳直接修改，不把 merge 带入的其他需求算作本轮独立实现。

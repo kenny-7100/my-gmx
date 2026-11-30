@@ -43,15 +43,17 @@
 
 | 改动或疑问 | 当前经验 |
 | --- | --- |
-| SDK/API、重复包装、ctx、fixture、无消费者字段、图标、集成验收与正式 PR 复用 | [RL-01 共享接缝与删减](#rl-01-共享接缝与删减) |
-| 持仓、缺价格、disabled market、缓存、owner、空列表 | [RL-02 数据含义与完整性](#rl-02-数据含义与完整性) |
-| 钱包余额、isSynthetic、collateral/pay token、Token-2022、ATA | [RL-03 资格条件属于具体用途](#rl-03-资格条件属于具体用途) |
-| 网络开关、Provider、Hook、pending、promise、轮询、设置入口 | [RL-04 入口与状态生命周期](#rl-04-入口与状态生命周期) |
-| guard、旧会话、测试输入、精度来源、构建保护 | [RL-05 验证必须能区分错误](#rl-05-验证必须能区分错误) |
-| 价格、PnL、liquidation、BigInt、rounding、SDK/WASM | [RL-06 原生单位与计算顺序](#rl-06-原生单位与计算顺序) |
+| SDK/API、重复包装、ctx、fixture、无消费者字段、图标、集成验收、冻结缓存与正式 PR 复用 | [RL-01 共享接缝与删减](#rl-01-共享接缝与删减) |
+| 持仓、缺价格、disabled market、coverage、缓存、syncing、SWR、slot、owner、空列表 | [RL-02 数据含义与完整性](#rl-02-数据含义与完整性) |
+| 钱包余额、Max、rent、SOL/WSOL、isSynthetic、collateral/pay token、cancel/update、Token-2022、ATA | [RL-03 资格条件属于具体用途](#rl-03-资格条件属于具体用途) |
+| 网络开关、Provider、Hook实例、提交互斥、session、pending、部分成功、origin、promise、轮询、设置入口 | [RL-04 入口与状态生命周期](#rl-04-入口与状态生命周期) |
+| guard、旧会话、测试输入、宽泛异常断言、失败顺序、精度来源、构建保护 | [RL-05 验证必须能区分错误](#rl-05-验证必须能区分错误) |
+| 价格、PnL、liquidation、sentinel、full-close、显示值回写、BigInt、rounding、SDK/WASM | [RL-06 原生单位与计算顺序](#rl-06-原生单位与计算顺序) |
 | review 修复、规范冲突、撤回建议、继承代码、最终 PR | [RL-07 最终取舍与修复闭合](#rl-07-最终取舍与修复闭合) |
 
 ## RL-01 共享接缝与删减
+
+**优化和复用的可信边界（2026-11-30，#3337）：** `02a7741`只缓存验证过的frozen LUT，mutable仍重读、返回副本，SDK预加载失败允许正式调用重试；“减少等待”不能成为取消验证、缓存可变链上状态或污染后续错误路径的理由。`c9ff8f5`复用订单标题结构及本地化，`09060d8`把失败判定抽为可独立验证的纯函数：先识别真正共享的业务决策，再决定抽取范围。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
 **按完整需求评价就绪（2026-11-24）：** refining 不能把 TRD-151 的聊天按钮、TRD-110 的 wrap 或 TRD-116 的列表切片当作整条需求 ready。按消费者追踪网络身份与真实能力：Solana provider 保留 EVM `globals.chainId`，共享 Hook 若用该值选 SDK，页面显示 Solana 不代表查询已走 Solana；`isSameAddress` 已支持 base58，避免重复修已解决问题。API merged、生产可请求、历史覆盖完整各自取证；本轮 rates 查询成功但30d只有126小时点。旧项目 SQD rebate 已合并也不证明新框架可直接调用或已部署。具体版本与可复核路径见 [refining 调研](solana-refining-priorities-2026-11-24.md)。
 
@@ -88,6 +90,8 @@
 
 ## RL-02 数据含义与完整性
 
+**错误范围与最终可见数据（2026-11-30，#3337）：** `89feb19`/`15900be`把缺价格、config/values和账户转换的coverage限定到受影响市场；整体过期/全部缺失仍阻断。按真实消费者决定数据是否关键，fee discount在本路径只高估预览且不参与下单的事实不能扩成通用金融降级。`4cfb0af`/`799ef32`/`fc3d255`区分有界index syncing、RPC节点落后和真正失败，贯通确认slot floor、API host/owner、SWR freshness及在途poll；tracker接受新slot或调用mutate不证明页面可见。验证最终hook数据/error/syncing及实际操作资格，保留旧快照不等于可当新鲜签名依据。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
+
 **要保护的行为：** 资产仍存在时，缺价格、请求失败或市场禁止新开仓不能被表示为零资产。区分零、空、未知、部分、过期；首次失败和带缓存刷新失败应分别处理。保留缓存需核对 owner、来源和本次列表，不能跨钱包复用或无限沿用过期值。
 
 **证据与应用：** #3193 的[缺价格隐藏持仓](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4466217370)、[刷新错误态](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4483646280)、[Sulliven 指出 disabled market 仍有仓位](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4490450787)共同支持此判断。调查时静态读取的 snapshot 保留本次 API 仍列出但无法 compose 的旧项、标记 incomplete，缓存按 owner 隔离；这只是当时实现，未重新运行行为验证。
@@ -110,6 +114,8 @@
 
 ## RL-03 资格条件属于具体用途
 
+**交易效果、入口与资金预算按用途划界（2026-11-30，#3337）：** `f3db53c`把increase准备position和decrease要求既有position分开，原子创建不保证keeper随后执行顺序，因此limit附TP/SL不能仅靠构建成功放行。`89feb19`让Pay候选/清空行/已有TP-SL只读对应builder能力；`a924bf7`让cancel只依赖所需accounts，不继承update的position-kind限制，并接图表入口。原子拆组、SOL→WSOL及Max须一起核对：本笔模拟后余额覆盖后续network/keeper/rent/wrap，区分保守上限和精确估算，不重复加buffer；准备成功后的资产形态进入恢复与退款判断。操作资格及资源模型不能机械复制到其他操作/协议版本。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
+
 **租金接收人与资产所有者分开判断（2026-11-26，自审）：** [TRD-157](issues/TRD-157.md) 旧站修复中，exchange owner 拥有 GT Bank payout，不代表账户 rent 也归 owner。资格判断应覆盖统计金额/count 和实际交易构造；只隐藏按钮或提交前刷新同一缺失筛选均不足。旧 IDL 将新 receiver 暴露为 reserved 时，先核实协议保留布局及零值语义，再用 shipped IDL 的真实 coder 配合固定字节 fixture 验证；未知/解码错误不得默认可领取。共享 builder 的所有调用方一并接续，并保留 owner 的合法收益。此为旧 GMTrade 修复经验，不授权新 GMX 引入旧 SQD/后端；离线验证与真实链上验收分开。
 
 **要保护的行为：** 钱包能持有某 mint，与它可作抵押或 pay token 是不同资格。`isSynthetic` 等标签不能未经消费者语义核对就复用于余额过滤；读取后的展示筛选也需要单独确认。ATA 的合法零余额与损坏数据要区分，不能全部吞成零。
@@ -123,6 +129,10 @@
 **2026-11-17 接续：** 最新 #3190 `9896a85fbc` / #3195 `666fa1669a` 已恢复配置 mint 全量 reader/list；本地交易线接续该正式候选并撤掉旧 GMSOL_BALANCE_TOKENS 过滤，未修改他人原 PR。当前代码已有 WSOL/WGMX 图标，旧“缺图标需回退”不再适用；需以目标版本实际资源核对，不能永久保留历史兼容。
 
 ## RL-04 入口与状态生命周期
+
+**交易运行状态的所有权（2026-11-30，#3337复盘）：** 复用同一hook不等于共享状态，内部useRef/useState仍按实例隔离。提交资格按实际竞争资源共享；原生钱包会话、交易跟踪、表单与toast生命周期分别判断。`3ded938`先acquire再显示通知/请求钱包，remount不终止有效会话交易，关toast不终止成交刷新，切owner/network即废弃旧会话（包括切回）；其module锁不证明跨tab互斥，此版本owner/network也不证明同地址换connector已覆盖。`0bcff1f`/`aeda7f1`/`799ef32`分别处理有证据的过期、同签名字节重发、首次广播前重签、钱包无响应及迟到签名；未知广播先对账，不靠时间到或RPC失败断言未执行。数值超时为该实现参数，旧存储记录的兼容策略另行核对。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
+
+**部分成功须可恢复到同一事实（2026-11-30，#3337）：** 多笔交易返回已确认步骤/entry及保留签名，不用boolean抹掉TP成功SL失败、新单成功旧撤单失败。持久化前序与当前准备交易各自的wrap事实，已确认资产变化不因后续失败回滚；查旧交易不等于当前新动作完成，origin决定对应弹窗能否关闭。未知附加UI来源不能阻断核心状态查询，核心签名/金额损坏仍拒绝。通知用同一证据分类prepared/unknown/failed，给本地化动作与交易链接，原始错误另保留诊断。来源`a924bf7`/`9932aeb`/`b4c57ab`/`9101434`，见[恢复与测试边界](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
 **项目判断：** UI 可见性、请求启停、业务状态归属及在途任务存活分别决定。隐藏入口不等于关闭所有入口；CSS 隐藏或丢弃 Hook 返回值仍可能请求。暂停新读取不应无条件销毁在途交易 watcher，关闭整页也可能误伤网络中立设置。
 
@@ -142,6 +152,8 @@
 
 ## RL-05 验证必须能区分错误
 
+**失败必须命中预期原因（2026-11-30，#3337）：** `f3db53c`用合法真实WASM/LUT计划为基线，逐项变异并断言具体守卫，避免宽泛toThrow因不相关前置错误通过；断言守卫缺失时应能失败，不能把本轮静态读取说成已重跑证明原例假阳性。验证跨层最终结果及失败顺序：双入口/迟到签名、部分成功映射、freshness可见、显示值回写，按影响选少量有效用例。新修复及新测试也要审查；`fc3d255`删除60秒追赶超时报错专例，`ac4c880`/`8b7dbfc`无随提交测试，本轮已查suite未发现对应UI专例；不可拿旧覆盖或其他纯函数测试冒充。见[源码证据与缺口](solana-trading-dependencies.md#测试证据与仍需保留的缺口)。
+
 **交易金额展示精度（2026-11-27，TRD-116 真实验收）：** 不凭组件的displayDecimals参数判断保留精度。AmountHumanValue内部formatAmountHumanParts先走默认4位formatAmount，再补6位，会把0.000669098显示成0.000700、微额费用显示为0；minimum显示同样受影响。Solana池表单/确认使用显式token decimals直接格式化bigint，unknown保持unknown，并以实际渲染测试核对输出、minimum及1 atom费用；不要为局部问题修改所有共享/EVM显示。来源：[TRD-116](issues/TRD-116.md#gm-取出完成与金额精度修复2026-11-27)，业务提交1c8a1f975d。
 
 **2026-11-26 只读样本与验收边界：** [TRD-157](issues/TRD-157.md#测试协作经验2026-11-26) 中，可实施不等于已验收；单测证明 fixture 下的逻辑，真实 RPC 数据回放证明该样本的数据链路，均不能自动扩大为页面、钱包或未取得的特殊账户验收。缺少罕见样本时，先明确现有证据与缺口，再由验收负责人决定是否接受当前测试依据，不自行宣称“单测就够”。公共 owner 地址可用于只读校验，不代表能连接或控制该钱包。挑选样本须确认它经过实际 Store/season/索引/vault 等筛选后能到达目标分支；程序扫描的零结果仅覆盖所记录网络、布局、slot 和现存账户，不能推断历史或其他部署不存在该状态。
@@ -160,6 +172,8 @@
 
 ## RL-06 原生单位与计算顺序
 
+**显示归一化不可直接反写协议值（2026-11-30，#3337）：** `a924bf7`的unlimited price已经过API/共享mapper的decimals变换，不能只与手填EVM常量做相等比较；`8b7dbfc`只改价格时保留原sizeDeltaUsd/full-close sentinel，避免显示用仓位大小覆盖“全仓”语义。沿API→mapper→display→editor→builder追有限值、无限值、0、未指定和未修改；只改一字段时断言其他字段的存储含义保留，用真实转换输入验证。见[值语义复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
+
 **要保护的行为：** BigInt 只保证整数表示，不能证明与协议的量化、舍入顺序或单位一致。金融计算先标明输入/中间量/输出单位、舍入方向、执行顺序及固定参考版本，再验证边界；不能一律到最后才截断。
 
 **证据：** Divhead 的[直接提交 916eb3594a](https://github.com/gmx-io/gmx-interface/commit/916eb3594a5ba0ec39a232f71127b4753cf378e7)调整中间 USD 量化与原生价格截断；[7ac6b41594](https://github.com/gmx-io/gmx-interface/commit/7ac6b41594d88b49981672416161cea40e79417a)处理原子单位边界、部分 PnL、impact cap 并区分 EVM；[1e4d3350bc](https://github.com/gmx-io/gmx-interface/commit/1e4d3350bc79f15f53fdc1d3ac8d9544c6e20a86)整理数值与类型组织。它们是历史修复证据，不能直接证明当前部署兼容。
@@ -167,6 +181,8 @@
 **有区分力的核验：** 按改动选择 ±1 atom、正负 PnL、阈值两侧、不同精度、partial close 等输入，对照锁定版本的链上/原生 reference；保留受影响的 EVM 对照。不能把某公式的具体舍入方向推广到全部协议，源码测试也不能冒充真实 SDK/WASM 或链上验收。
 
 ## RL-07 最终取舍与修复闭合
+
+**按演进归因并审修复本身（2026-11-30，#3337）：** reviewer直接提交既是学习来源也需核对父链与最终消费者；`fc3d255`纠正本批`aeda7f1`的processed停止重发，`9101434`纠正`b4c57ab`新增origin严格解析，不能全算Kenny原始缺陷，也不能因此跳过后续回归。逐条区分原始遗漏、修复引入边界、上游整合及接口/注释整理；小改动也复核相邻语义和已删测试。正文记录技术证据，不推测当时赶工或规划；owner-close、代理部署、四钱包等未证闭环仍保留。见[完整归因](solana-trading-dependencies.md#范围与归因边界)。
 
 **执行判断：** review 意见会演进，先核实最终要求与理由，不能只记第一条评论。修复要覆盖原始问题全链，并确认没有破坏共享调用方；后续相关修改还要保留已确认行为。最终 PR 的差异、依赖、历史和正文应对应真实交付目标。
 
@@ -189,8 +205,6 @@
 2026-11-17 在 #3201 验收补齐：金融数据页面对照先区分 selector 按 index 聚合与 header 按选中池展示，并记录 API/价格采集时间；实际 OI/volume 变化不能当成计算回归。真实响应经过生产 parser/compose/格式化路径能验证技术一致性，不能代替金融语义批准或独立链上 reference。PR描述编辑也可能触发edited CI，终态报告需区分已完成检查与同head的新任务。CI 公共接口超时须保留首次失败和重跑结果，本地重跑通过不能写成远端全绿；[本次证据](issues/FESOL-15.md#自动验收补齐2026-11-17)。
 
 ## 日常增量维护
-
-**交易运行状态的所有权（2026-11-30，#3337复盘）：** 复用同一个hook不等于共享状态；hook内useRef/useState仍按调用实例隔离。钱包提交互斥、未知广播恢复、成交跟踪与缓存刷新按钱包会话/交易管理，表单输入与弹窗显隐可留在组件；组件卸载或关闭toast不自动表示用户取消交易。组合验证覆盖两个独立入口同时提交、签名期间remount、关闭toast后继续刷新，以及钱包/网络切走再切回使旧流失效。`3ded938`修正原组件实例边界并增加相关测试；本轮只核对源码，未重跑。见[归因与历史边界](solana-trading-dependencies.md#提交状态所有权复盘2026-11-30)。
 
 2026-11-24 用户纠正测试范围：#3337局部冲突处理中，Agent默认在统一线及两个下游分别跑全量，且在核对Vitest收集规则前启动套件，增加重复等待。下游运行器改动确有广泛影响，但不能据此证明此前全部全量必要。后续按[测试范围与执行确认](coding-and-self-review.md#测试范围与执行确认)选择单用例/相关集合，主动全量先获确认；多目标复用有效结果，失败先定位再重跑。根规则、启动卡、交付skill及交付差异复验入口已同步，不用增加新门禁或独立复盘文档。
 

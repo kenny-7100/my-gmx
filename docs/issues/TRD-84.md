@@ -1,5 +1,9 @@
 # TRD-84 — Solana 平仓、编辑和撤单
 
+## Divhead 修改的系统经验吸收（2026-11-30）
+
+角色：统一整合/审查参与者的复盘，不接管原作者业务线。#3337 `8b7dbfc26c`后续修改中，本需求重点为图表入口、cancel/update资格分离、部分成功entry、busy/origin与弹窗关闭、加载门控及full-close显示值回写。逐项来源、原遗漏与后续纠偏、测试覆盖边界见[系统复盘](../solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)；不把swap cancel支持扩大为已修复终态账户owner-close。未运行新测试/钱包验收或修改业务、外部状态。
+
 ## Divhead 后续改动归因（2026-11-26）
 
 角色：只读增量分析。统一 #3337 从 `be9ca46ecb` 至 `32dde58aa7` 新增 Divhead 14条非 merge 和4条 merge，涉及限价 TP/SL 限制、发送恢复、共享通知/提交器、输入/改单撤单及索引追赶；对应行为、证据和验证边界见[统一归因记录](../solana-trading-dependencies.md#divhead-后续改动归因2026-11-26)。未运行新测试/钱包验收，不能沿用旧 head 的全绿结论。
