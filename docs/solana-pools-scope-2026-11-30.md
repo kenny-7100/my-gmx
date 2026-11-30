@@ -1,5 +1,69 @@
 # Solana Pools 可实施范围与前置依赖 — 2026-11-30
 
+## 当前结论：允许使用 GMTrade SQD 后的重新核验（北京时间约16:05）
+
+本节取代下方14:55调查中“旧SQD不可用作来源”及“尚未发现Solana历史源”的结论。用户明确允许前端直接依赖GMTrade SQD；仍沿用此前明确的 **EVM前端走API的功能，Solana也走API；EVM直连SQD的功能，Solana可直连SQD** 标准。本次是调查目标，不恢复业务开发目标，不修改Linear或发布消息。
+
+结论：已有基础信息、RPC总持仓和原生存取继续可做；**GLV历史Price图已有可直接接入的数据，Fee APR历史图已有可开发与对账的实际源，不应继续笼统等待新API**。APY/performance的SQD底层数据存在，但既定API路径与GMX指标契约尚未齐备；GM历史价格与用户质押收益另有实质口径问题。允许访问某服务，不等于其中所有同名字段与GMX等价。
+
+“可推进”表示前端有条件开始/继续实质实施，不代表已实现、已交付或完整验收。“有阻塞”只约束相应正式指标/扩展范围，不阻止独立代码和数据对账工作。
+
+### 可推进
+
+| 功能 | 来源/可实施内容 | 状态与验收边界 |
+| --- | --- | --- |
+| GM/GLV列表与详情、搜索/筛选/排序、详情直达及移动布局 | 复用GMX共享组件与需求分支路由 | 已有主体；依赖缺失指标的排序随该指标接入，不把布局完成称为完整功能完成 |
+| 当前池信息、TVL、Supply、当前LP价格/估值 | GMX API市场config/values＋RPC池/mint/GLV账户＋既有报价/WASM | 继续现有实现；GLV底层GM不重复统计TVL，数据过期/缺失不能当0 |
+| Balance＝钱包ATA＋质押本金、对应当前USD | 已验证RPC owner Position发现、PDA/controller/vault校验及批量钱包ATA读取 | 待补业务selector；多仓位求和、切钱包、部分/全部解押仍需实现验收；可交易余额只取钱包可用LP |
+| 当前组成、About、容量和Last rebalance | 当前池/GLV状态＋SDK/WASM | 已有实现可收口；容量不冒充保证成交数量 |
+| 支持GM/两个crypto GLV的原生存取及报价 | RPC＋SDK/WASM＋已有GMTrade keeper执行路径 | 已有真实交易切片；异常、拒签、pending恢复和SOL资金保护可继续完善，不等待历史指标 |
+| **GLV详情Price历史图** | 直接查询SQD `glvPriceHourlies`，底层`GlvPricing.value / supply` | **新增可接入范围**。两只支持GLV均有历史；按真实事件时间显示稀疏点、转换精度、处理无事件区间，不伪造每小时价格；当前报价继续用实时路径 |
+| **GM/GLV详情Fee APR历史图的数据接入与原生APR适配** | 直接查询`marketGmInfoDailies`/`glvInfoDailies`的`apr`；当前配置所有mint都有真实记录 | **可开始实质开发/对账，不必等新REST端点**。这是每日记录的滚动7天单利APR，不能将日均值直接充当GMX任意时间窗Fee APY；正式验收前需完成费用组成、单位和时间窗语义对账，若需改变GMX指标含义则按AC确认，不默认为已同义验收 |
+| 历史查询公共适配、时间窗/分页/缓存/错误与缺失状态 | 已有SQD endpoint、共享图表与Pools provider | 可开发数据读取/转换并复用图表；APY/performance正式UI仍按API约束接入，不用另写前端算法绕过 |
+| Pools/Earn导航接缝、网络/钱包隔离与EVM回归 | 共享路由、session与已有状态 | 独立工作可做；完整Earn组合验收接续正式UI/数据，不能以此认领Earn完成 |
+
+### 有真实前置，暂不能完成相应正式能力
+
+| 功能 | 已发现的真实前置/差异 | 谁需协助、解除条件 |
+| --- | --- | --- |
+| GM/GLV Fee APY（列表、详情、各时间窗） | SQD有apy/apr，但处理器固定滚动7天，旧站列表平均最近90个日APR；GMX API按所选时间窗取fee+borrowing APR后用`exp(apr)-1`。不是同名字段直接替换。正式Solana `/v1/apy`仍404，且当前源码无Solana对应实现 | **GMX API＋指标契约**。可以复用SQD，但要提供7d/30d/90d/180d/total等实际消费窗口、费用组成/精度/新池规则与真实样本；若原始历史不足才需SQD补充，不预设必须改SQD |
+| Annualized performance数值/排序 | SQD已有普通与V2字段，且值不同；不是GMX `uniswapV2Performance`返回契约。现有API的Solana路径仍404 | **GMX API＋基准/算法对账**。明确普通/V2/total及历史长度不足处理，提供mint级同义结果；不把LP涨跌幅替代表现 |
+| Performance图及列表hover曲线 | SQD每小时保存30/90/180d/total滚动年化结果，不自动等于GMX选定区间内的performanceSnapshots | **GMX API＋序列契约**。提供时间戳、所选区间内同义performance序列，验证起点、基准、年化/非年化及采样；有raw数据不等于已有可直接消费的序列 |
+| **GM详情Price图按GMX LP估值语义完成** | GM的`gmPrice`由存入投入价值÷minted或取出输出价值÷burned计算，可能含费用/价格影响；小时表选每小时首个存取事件，没有事件就没点。未证明与GMX历史LP价格快照同义。GLV则是value/supply，必须分开判断 | **数据/指标口径**。确认可接受成交隐含价则可前端直连；若要求历史NAV/上下界，需要SQD或其他既有正式历史源提供可验证的同义估值。当前未证明仅靠已有字段能无损还原，不能直接把成交隐含价标为同义净值 |
+| GM累计/7d已赚费用，覆盖stake/unstake | `marketGmUserHourlies.totalFees/totalFees7d`可查询，但处理器明确说明settled/accrued逻辑不能跨stake/unstake追踪收益；stake/unstake事件存在不等于收益视图已关联owner与vault | **收益归属修复＋既定GMX API出口**。覆盖部分解押、多仓位、7天边界、历史回填/去重，与实际样本对账；允许直连并不修复结果。不能断言技术上永远不能由前端重放，但当前没有已验证、完整、可消费的收益模型 |
+| GM hover的365d预估 | 公式可由前端实现：当前总持仓USD×7d APY；缺的是上面的正确APY输入 | **随7d APY解除**。不依赖累计/7d个人历史收益接口修复，可单独接入 |
+| 任意非ATA钱包账户的全部余额（如纳入） | 已验证RPC方法限制仍在当前证据范围；SQD `tokenBalances`是变更历史，不是已验证的全账户实时发现/余额契约，公开schema没有独立account字段。不能把其最近一行当owner总额 | **RPC账户发现或经验证的正式发现能力**。不阻塞已支持ATA＋登记质押本金；本轮未重新跑RPC，不将历史查询说成本轮新验收 |
+| Shift、额外RWA池、EVM专属激励/Express等完整覆盖（条件范围） | 需求分支只登记两个crypto GLV、Shift禁用；这些不是同一个“SQD缺接口”问题，不能默认全部支持或全部不支持 | **产品支持矩阵及对应协议/报价能力**。按TRD-116 AC确认适用/省略/适配；现有原生存取不因此暂停 |
+
+### 新增实证与可复核事实
+
+1. **最新来源一致**：本次`ls-remote`核实release `700fa44a16381eb76d29abce6ab5caf45dd8d580`；API main `95c55c7ddcb9af81076d56b3540d9dfbc3f91e1d`；SQD main `66f39989670647d0d99ad3530af44d0d3e19d323`；旧前端 main `8229ee1b2c73c3fac14ca5f9f5856a5bc333d87e`。本地相应参考checkout一致，未移动。需求worktree `solana-pools-trd-116`仍`1c8a1f975d7fa3daa963a754af3bc05ffec65c93`且clean。
+2. **Linear实时**：TRD-116仍Kenny/Refining，updatedAt `2026-11-27T11:30:59.261Z`；正文仍要求复用GMX、完整列表/详情/存取、余额/费用/预览、网络钱包切换、不支持能力先经Chloe确认；blockedBy TRD-92。评论仅一条建议拆子需求。状态/关系本身不证明当前实现阻塞。
+3. **已有直连先例**：[#3223](https://github.com/gmx-io/gmx-interface/pull/3223) MERGED，2026-11-25T18:30:57Z合入release。`src/config/indexers.ts`新增硬编码URL常量（不是env变量）；`createGmsolChartTradesFetcher`直查tradeEvents；provider已接线。API `src/config/protocolStats.ts`默认也指向同一SQD，protocolStats service引用gmtradeSquidSource；仅证明源码/默认配置，未核实线上环境覆盖。
+4. **线上SQD**：`https://gmx-solana-sqd.squids.live/gmx-solana-base:prod/api/graphql`在2026-11-30 08:00 UTC左右HTTP200、`Access-Control-Allow-Origin: *`，查询没有GraphQL errors。Python urllib曾403，curl成功，不能把前者当整体不可达。实时schema含下述实体，不含EVM的`prices`、`aprSnapshots`、`annualizedPerformance`、`performanceSnapshots`同名顶层查询。
+5. **按当前配置逐mint查询**：需求分支静态配置63个GM、2个GLV，逐一按mint查询price/apr/performance的最早与最新各一条，三类均63/63、2/2有记录。不是全历史完整性验证，也不等于所有配置池均当前启用。APR最新均11月30日00:00Z，performance最新均06:00Z；GM事件价格最新分布7月10日–11月30日，说明部分池长期无新样本，不能视为实时价格。不能以事件旧就断定索引故障。
+6. **GLV真实样本**：WSOL-USDC `7r3XADNMW12k8QiLPaFjW1giYMJNZzUjmDA5HiK7hAPu`最早2025-03-14T12:00Z、最新2026-11-29T11:00Z（实际事件11:00:56Z），raw price `126006292827`；USD/最小LP单位精度20、LP精度9，转换整枚LP USD为`1.26006292827`，再适配GMX USD30。USDC-USDC `7uwzUKKbXHNmpC5x67apE7JgAmPoWWQpCf7jJZRTqjMk`最新11月29日12:00Z，raw `185021433439`＝`1.85021433439` USD/LP。是历史事件估值，不与今日实时价对账。
+7. **实际窗口而非cleanup注释**：从2026-06-03起至查询时，WSOL-USDC GLV有301条小时price记录、180条APR日记录；GM `DAY6Qr1FKgJQFvjJAhFUZUWHzx8UbbbkRmt6G6AYswWG`有180条APR日记录。源码虽有90天cleanup意图，线上仍查到更早数据，不能据注释断言180d不可用，也不能据一个样本承诺永久保留。
+8. **同名指标不等义**：WSOL-USDC GLV同一06:00Z行，`annPerformance30d=-0.11552822170396211`，`annPerformance30dV2=0.05937942173896721`，两者甚至异号。APR日记录`apr=0.0005334096738579282`表示0.05334096738579282%，不是已乘100的数。旧站365d以用户7d费用外推；GMX以当前持仓×7d APY估算，不能复用旧站这条计算。
+9. **质押原始事件可读**：公开owner `23Q3xyAvpD5FqkcQ1WBeppHSyyLqfpwjfA1FFbUVceX9`本次查到stake/unstake的owner/mint/position/amount/timestamp；同时可读用户fee视图。未做相同mint全生命周期收益重放/链上对账，样本某两行totalFees=0不作为收益丢失的实证。缺口依据是处理器和视图未修正的归属逻辑。
+10. **API缺口复核**：正式Solana `/v1/apy?period=7d`、`/v1/performance/annualized?period=90d`、`/v1/performance/snapshots?period=90d`、`/v1/yield/gm-user-earnings?account=<上述owner>`本轮仍404。结合最新源码的Solana路由及API开放PR标题/分支筛选未见专项，不覆盖未公开/未提交工作，不以404断言全部底层数据不存在。
+
+### 代码与继续工作的入口
+
+- SQD [schema](../gmtrade-sqd/squids/core/schema.graphql)：`MarketGmInfoDaily`/`GlvInfoDaily`、`MarketGmPriceHourly`/`GlvPriceHourly`、`*AnnPerformanceHourly`、`StakeGmGlv`/`UnstakeLp`。
+- GM价格：[market-price-processor.ts](../gmtrade-sqd/squids/core/src/utils/market/market-price-processor.ts)、[小时采样](../gmtrade-sqd/squids/core/src/utils/market/market-gm-price-hourly-processor.ts)；GLV价值/供应量：[glv-info-processor.ts](../gmtrade-sqd/squids/core/src/utils/glv/glv-info-processor.ts)。GM价格raw是20位美元除9位LP raw，适配整枚LP USD30需乘`10^19`，不可直接把11位raw当USD20整币价格。
+- APR：[GM处理器](../gmtrade-sqd/squids/core/src/utils/market/market-gm-info-processor.ts)固定7天费用因子差/平均价并年化；[GLV处理器](../gmtrade-sqd/squids/core/src/utils/glv/glv-info-processor.ts)类似。GM `feesPerGmForApy`只累计TradeEvent/SwapExecuted，相关计算包含给池的order/liquidation/borrowing部分；不能将其字段名解释成不含borrow。GLV用feesPerGlv。费用组成/分母/时间权重需与GMX对账，不能用“字段叫apr”代替对账。
+- EVM/API [getBaseApys](../gmx-api/src/domain/market/marketService.ts)、[statsService](../gmx-api/src/domain/stats/statsService.ts)、[PerformanceController](../gmx-api/src/routes/v1/performance/PerformanceController.ts)；前端[MarketGraphs](../src/components/MarketStats/MarketGraphs.tsx)的Price取min/max中价，APR取aprByFee＋aprByBorrowingFee后转百分比。
+- 用户收益：[userFeeHourly.view.ts](../gmtrade-sqd/squids/core/src/model/userFeeHourly.view.ts)；GM处理器多处stake/unstake警告，GLV处理器同样有。RPC当前余额路线见[TRD-115](issues/TRD-115.md)。
+- 旧站仅作计算/查询参考：[poolsSquidOverview](../gmx-solana-interface/app/src/components/Pools/Hooks/poolsSquidOverview.ts)、[poolsSquidDetail](../gmx-solana-interface/app/src/components/Pools/Hooks/poolsSquidDetail.ts)。不复制旧零值兜底、无上限全表查询或旧后端运行依赖。
+
+建议顺序：先补总Balance，再接GLV Price历史；同时实现/对账SQD Fee APR适配。另向API/索引侧提供APY、两类performance和质押收益的明确契约缺口。GM Price要先确定历史价格定义。若用户随后明确撤销“EVM走API则Solana也走API”，再重新评估APY/performance前端计算路线；本次不擅自把允许SQD扩大为撤销该标准。
+
+本轮完成只读源码/远端/Linear/GraphQL/REST核验；未运行浏览器、业务测试/构建、钱包签名或交易。原始响应临时留本机`/tmp/trd116-sqd-recheck/`，持久证据为本节的版本、查询实体、样本与限制；不要求接手者依赖临时文件。既有真实交易与RPC余额证据沿用其原范围，完整TRD-116 AC仍未通过。
+
+## 以下为14:55历史调查（来源限制已被上文取代）
+
+
 核验时间：北京时间 2026-11-30 14:55。角色：范围拆分与就绪调查；未实施业务、修改 Linear、创建 PR、运行测试/构建或执行钱包/链上写入。用户明确创建本轮调查目标，范围已确认是 **Pools 列表＋GM/GLV 详情＋相关存取操作**，Earn 只查直接关联。不将此前首发交易范围中 Pools 后移的安排用于排除本次详情页。
 
 ## 产品口径与拆分原则
