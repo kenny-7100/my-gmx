@@ -15,7 +15,7 @@ description: 用户要求“执行避免返工复盘”“按之前经验检查�
 
 ## 加载经验并识别适用边界
 
-先读[编码重点与自审方法](../../../docs/coding-and-self-review.md#编码重点)、[经验索引](../../../docs/review-lessons.md#按改动检索)以及当前 issue 记录。按任务选读现行 `gmx-prompts` 规范；不要把历史实现当成当前规则或部署事实。
+先读[编码重点与自审方法](../../../docs/coding-and-self-review.md#编码重点)、[经验索引](../../../docs/review-lessons.md#按改动检索)以及当前 issue 记录。按任务选读现行 `frontend@gmx-kits` 规范；不要把历史实现当成当前规则或部署事实。
 
 下表用于发现被任务标题掩盖的风险。每类先判断是否触及；触及时读取相应 RL 条目及真实路径，未触及时无需展开或运行对应测试。两批来源分别是[功能/集成修复复盘](../../../docs/solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)和[独立重构复盘](../../../docs/solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)，只按需要追证据，不复制全部历史正文。
 

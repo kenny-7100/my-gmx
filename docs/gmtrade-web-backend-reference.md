@@ -54,7 +54,7 @@ WS 主题包括 `indexTokens`、`tickers`、`swapList`、`candles`、`storeBalan
 
 ## 与 GMX 集成时的使用边界
 
-本项目只用于理解资源、字段、计算和原前端行为；实现仍须遵守根 `AGENTS.md`、`gmx-prompts` 和当前集成契约。
+本项目只用于理解资源、字段、计算和原前端行为；实现仍须遵守根 `AGENTS.md`、`frontend@gmx-kits` 和当前集成契约。
 
 - 原后端的 DTO、WS 协议、缓存和服务结构不是主项目要直接迁移的目标。所需字段应适配到 GMX 现有模型和数据流。
 - `aggregate/scale.rs` 明确区分内部整币价格 `P × 10^20`、最小代币单位价格 `P × 10^(20-decimals)` 和旧 ticker 价格 `P × 10^(30-decimals_gmx)`。这些不是 GMX 共享美元金额 `10^30` 的同一语义，必须逐字段核对单位和转换。

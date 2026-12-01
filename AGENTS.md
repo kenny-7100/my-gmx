@@ -99,7 +99,7 @@
 | --- | --- |
 | 实施需求、回流沉淀、整理 PR | [交付 skill](.agents/skills/gmx-solana-task-delivery/SKILL.md)、[日常流程](docs/linear-development-workflow.md) |
 | Commit、分支命名和 PR Summary | [提交与 PR 规范](docs/linear-development-workflow.md#commit分支与-pr-表达规范) |
-| 开发与自审 | [编码规范](docs/coding-and-self-review.md)：按任务读取 gmx-prompts 开发、Solana、测试及 review 规范 |
+| 开发与自审 | [编码规范](docs/coding-and-self-review.md)：按任务读取 frontend@gmx-kits 开发、Solana、测试及 review 规范 |
 | 本地运行、测试和排障 | [任务启动卡](docs/agent-task-start.md)，仅选择本次需要的入口 |
 | Linear 单条/快照 | [查询 skill](.agents/skills/gmx-linear-requirements/SKILL.md)；GMTrade 标签属于旧项目，核对项目归属 |
 | 推荐下一条需求 | [就绪核验 skill](.agents/skills/gmx-solana-next-task/SKILL.md)：核对 Linear、相关 PR 和实际代码 |

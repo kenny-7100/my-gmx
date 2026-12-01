@@ -1,22 +1,33 @@
 # 编码与自审规范
 
-规则整理：2026-11-12；历史环境核验日期见对应专题。编码与自我代码审查以本地 `gmx-prompts` 的相关规范为依据。本页提供入口和重点，不替代原文；后续工作应阅读当前版本及其引用资料。
+规范入口更新：2026-12-01；历史环境核验日期见对应专题。编码与自我代码审查以 `frontend@gmx-kits` 插件的相关规范为依据，`gmx-prompts` 已弃用。本页提供入口和重点，不替代原文；后续工作应阅读当前版本及其引用资料。
 
 日常执行与复用见[任务启动卡](agent-task-start.md#执行与复用)；按当前开发、自审或测试场景读取下方相关规范。
+
+## 插件安装、更新与迁移
+
+Codex 使用 `codex plugin marketplace add gmx-io/gmx-kits` 添加市场，随后 `codex plugin add frontend@gmx-kits` 安装。已添加市场时，用 `codex plugin marketplace upgrade gmx-kits` 刷新，并核对 `codex plugin list` 中 `frontend@gmx-kits` 为 installed、enabled；按需重新执行安装以更新插件缓存。
+
+新会话确认 `frontend:gmx-interface-review` 可用后，才移除旧 `gmx-prompts` 插件及已核实指向旧 clone 的 skill symlink；仍使用 `shared@gmx-kits` 时保留。无需为插件另建 symlink 或依赖旧 prompts checkout。后续按下表读取已安装 skill 及其相对引用资料；表中的官方源码链接便于查阅，不绑定本机版本缓存目录。已有 checkout 用法按[官方迁移说明](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/README.md)配置。
+
+2026-12-01 本机已安装 `frontend@gmx-kits@0.1.0`，来源 `158e04ef8ca1065a3d93c0819ab84cf3dc8b4136` 与当次官方 HEAD 一致。新启动 Codex app-server 的 `skills/list`（forceReload）在本仓库目录返回 10 个启用的 `frontend:*` skills，包含 interface/API review、architecture、dev、Solana 和测试入口，加载错误为空。安装的 71 个文件与市场源码逐文件一致，迁移后的 15 个官方文档链接目标及所用章节已在该源码核对存在；本条不代表未来版本仍相同。未发现旧 Codex 插件或 skill symlink，旧忽略目录保留为历史参考；`shared` 当时未安装，未变更。
+
+团队公告提到 `gmx-pr-review`，但本次官方 frontend 包没有该独立 skill；实际以已加载的 `frontend:gmx-interface-review`、`frontend:gmx-api-review` 为准，不创建别名或宣称它已安装。
 
 ## 查阅入口
 
 | 工作 | 必读资料 |
 | --- | --- |
 | GMX 前端安全专项检查 | [安全问题筛选与案例校准](gmx-frontend-security-triage.md)：先匹配实际影响与公开规则，复核 PoC、排除项及私下报告边界；不把规则基线当作已接纳案例统计 |
-| 前端及 SDK 开发 | [gmx-interface-dev](../gmx-prompts/skills/gmx-interface-dev/SKILL.md)、[项目概览](../gmx-prompts/docs/gmx-interface/main.md)、[编码规范](../gmx-prompts/docs/gmx-interface/code-guidelines.md)、[UI 风格](../gmx-prompts/docs/gmx-interface/style-guidlines.md) |
+| 前端及 SDK 开发 | [frontend:gmx-interface-dev](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-interface-dev/SKILL.md)、[项目概览](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/gmx-interface/main.md)、[编码规范](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/gmx-interface/code-guidelines.md)、[UI 风格](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/gmx-interface/style-guidlines.md) |
 | 用户要求避免返工专项复盘 | [避免返工复盘 skill](../.agents/skills/gmx-avoid-rework/SKILL.md)：将既有教训应用到当前方案/实现，输出有证据的风险、改进与恢复约束 |
-| 前端及 SDK 自审 | [gmx-interface-review](../gmx-prompts/skills/gmx-interface-review/SKILL.md)、[审查标准与实例](../gmx-prompts/skills/gmx-interface-review/references/review-rules.md) |
-| Solana 集成 | [gmx-solana](../gmx-prompts/skills/gmx-solana/SKILL.md)，结合开发、自审规范及 ADR-0015 |
-| 测试编写及审查 | [测试准入标准](../gmx-prompts/docs/testing.md)、[gmx-tests](../gmx-prompts/skills/gmx-tests/SKILL.md) |
-| API 审查 | [gmx-api-review](../gmx-prompts/skills/gmx-api-review/SKILL.md) 及其引用细则 |
-| 大型或高风险改动交接 | [审查导航](../gmx-prompts/skills/gmx-interface-review/references/reviewer-map.md) |
-| SDK/API 兼容性及发布顺序 | [交付流程](../gmx-prompts/docs/onboarding/release-process.md) |
+| 架构设计及审查 | [frontend:gmx-architecture](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-architecture/SKILL.md) |
+| 前端及 SDK 自审 | [frontend:gmx-interface-review](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-interface-review/SKILL.md)、[审查标准与实例](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-interface-review/references/review-rules.md) |
+| Solana 集成 | [frontend:gmx-solana](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-solana/SKILL.md)，结合开发、自审规范及 ADR-0015 |
+| 测试编写及审查 | [测试准入标准](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/testing.md)、[frontend:gmx-tests](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-tests/SKILL.md) |
+| API 审查 | [frontend:gmx-api-review](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-api-review/SKILL.md) 及其引用细则 |
+| 大型或高风险改动交接 | [审查导航](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-interface-review/references/reviewer-map.md) |
+| SDK/API 兼容性及发布顺序 | [交付流程](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/onboarding/release-process.md) |
 
 ## 编码重点
 

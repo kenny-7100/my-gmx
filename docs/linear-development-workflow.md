@@ -110,7 +110,7 @@ node scripts/agent-workflow.mjs backflow --issue TRD-123 \
 1. **准备**：完成当前基础设施回流，确认业务提交及未合并依赖。依赖不在 release 时明确等待，或按已确认的依赖 PR 顺序处理，不伪称可独立交付。
 2. **重建**：从 fetch 后的最新 release 创建交付 worktree，只选择本需求业务提交，逐个保留原 commit 拆分并 GPG 签名，不聚合为单提交。工具按提交复制，不能自动理解混合补丁或丢弃前置实现。
 3. **复核与验证**：检查最终完整 diff 和提交历史，确认无个人基础、参考仓库和无关功能；对照相关[经验条目](review-lessons.md)确认组合未撤销历史修复、关键反例覆盖实际消费者与共享/EVM 路径；在实际交付目录执行相关测试及上游要求的检查。记录命令、结果、目标 SHA 和未覆盖项，避免无变化重复执行。依赖安装按目标锁文件，SDK/WASM 或生成路由按对应环境入口准备。
-4. **PR**：推送上游 `origin` 的需求交付分支，向 `gmx-io/gmx-interface:release` 建 Draft PR，标题、Summary、Linear、真实 Validation 和发布事项遵循[提交与 PR 规范](#commit分支与-pr-表达规范)。普通 PR 无需额外证据包。适用时按 gmx-prompts 自审最终 diff；发现问题按下文“PR 后的修复与交付现场”先回原开发分支验证，再转入交付目录复验。
+4. **PR**：推送上游 `origin` 的需求交付分支，向 `gmx-io/gmx-interface:release` 建 Draft PR，标题、Summary、Linear、真实 Validation 和发布事项遵循[提交与 PR 规范](#commit分支与-pr-表达规范)。普通 PR 无需额外证据包。适用时按 frontend@gmx-kits 自审最终 diff；发现问题按下文“PR 后的修复与交付现场”先回原开发分支验证，再转入交付目录复验。
 
 ```sh
 node scripts/agent-workflow.mjs deliver --issue TRD-123 \
@@ -131,7 +131,7 @@ deliver 默认拒绝个人目录和 gitlinks，选中提交必须属于登记的
 
 ## Commit、分支与 PR 表达规范
 
-依据：[上游发布流程第 3 节](../gmx-prompts/docs/onboarding/release-process.md#3-pull-requests-and-ci)（2026-11-12 核对）。使用前按子仓库规则核验相关规范的新变化；下面明确区分上游要求和本地写作约定。
+依据：[上游发布流程第 3 节](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/onboarding/release-process.md#3-pull-requests-and-ci)（规范入口于 2026-12-01 迁移至 frontend@gmx-kits，写作约定核对日期为 2026-11-12）。使用前按[编码规范入口](coding-and-self-review.md)核验相关规范的新变化；下面明确区分上游要求和本地写作约定。
 
 2026-11-20 发布分支说明核验：上游 `docs/onboarding/release-process.md` 本地 blob 与 GitHub 当前版本一致（`2a92eacc16a200e625ed7c2ff93627550fb8b6d7`）。普通任务进入 `release`，通常周四从其切出 `release-N`，候选分支经测试及必要修复后以 `Release N` PR 合入生产 `master`；这不是要求整个 `release` 停止开发，也不要求等测试结束才创建发布 PR。未计划开放的已合代码须由默认关闭的 flag 隔离；不能概括成其他功能一律无 flag，另有 keeper 运行时开关。Hotfix 经协调从 `master` 派生并直接 PR 回 `master`，随后同步到 `release`。Release 136/#3322（`release-136`→`master`）已于11月20日00:17上海时间合并，近期周四节奏按UTC/团队时区理解；北京时间可能已跨至周五。GMTrade main/beta/stable仅可按用户描述作角色类比，不据此声称已核验旧仓库发布规则。
 

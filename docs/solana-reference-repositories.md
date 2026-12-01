@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | `./` | [gmx-io/gmx-interface](https://github.com/gmx-io/gmx-interface) | 集成目标。复用 `src/components/`、`src/domain/`、`src/context/` 和现有页面；共享计算与类型位于 `sdk/`。 |
 | `gmx-api/` | [gmx-io/gmx-api](https://github.com/gmx-io/gmx-api) | 数据服务，当前以 gitlink 记录但没有 `.gitmodules`，不能假定可用 submodule update 初始化。查阅 `README.md`、`src/solanaApp.ts`、`src/domain/solana/`；区分样例响应与真实链上读取，不把样例路由当成已完成的数据服务。 |
-| `gmx-prompts/` | [gmx-io/gmx-prompts](https://github.com/gmx-io/gmx-prompts) | 工程规范。先看 `skills/gmx-interface-dev/SKILL.md` 和 `skills/gmx-solana/SKILL.md`，再按其指引查阅相关文档。 |
+| `frontend@gmx-kits` 插件 | [gmx-io/gmx-kits](https://github.com/gmx-io/gmx-kits/tree/main/kits/frontend) | 当前工程规范入口；安装、更新和使用见[编码规范](coding-and-self-review.md#插件安装更新与迁移)。旧 `gmx-prompts/` 已弃用，仅保留历史参考，不再作为最新规范来源。 |
 | `gmx-solana-interface/` | [gmsol-labs/gmx-solana-interface](https://github.com/gmsol-labs/gmx-solana-interface) | 原 Solana 前端参考。了解资源、接口调用、钱包及订单交互；仅提取所需行为，不能直接搬运页面、业务逻辑或 UI 组件。 |
 | `gmtrade-web-backend/` | 用户提供的压缩包，无上游 remote 信息 | 旧 Solana Web 后端源码快照。查阅 `src/lib.rs`、`src/http/mod.rs`、`src/refresh.rs`、`src/aggregate/` 和 `src/sources/`；详见[参考说明](gmtrade-web-backend-reference.md)。 |
 | `gmx-adrs/` | [gmx-io/gmx-adrs](https://github.com/gmx-io/gmx-adrs) | 跨项目架构决策。重点查看 ADR-0015 的专门分支，以及 API launch modes 等相关 ADR。详见下节。 |
@@ -63,12 +63,12 @@
 
 ```sh
 # Example for an unused, clean, unpinned reference checkout on main tracking origin/main.
-git -C gmx-prompts status --porcelain
-git -C gmx-prompts branch -vv
-git -C gmx-prompts fetch --no-recurse-submodules origin
-git -C gmx-prompts rev-list --left-right --count HEAD...origin/main
+git -C gmx-solana-frontend-docs status --porcelain
+git -C gmx-solana-frontend-docs branch -vv
+git -C gmx-solana-frontend-docs fetch --no-recurse-submodules origin
+git -C gmx-solana-frontend-docs rev-list --left-right --count HEAD...origin/main
 # Only after confirming the safety conditions above and a pure fast-forward:
-git -C gmx-prompts merge --ff-only origin/main
+git -C gmx-solana-frontend-docs merge --ff-only origin/main
 # Read a newer reference without moving a pinned or active checkout:
 git -C gmx-adrs show origin/adr-0015-solana-gmx-api:adr/0015-serve-solana-data-through-gmx-api.md
 ```
