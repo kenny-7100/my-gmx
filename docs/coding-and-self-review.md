@@ -29,6 +29,41 @@ Codex 使用 `codex plugin marketplace add gmx-io/gmx-kits` 添加市场，随�
 | 大型或高风险改动交接 | [审查导航](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-interface-review/references/reviewer-map.md) |
 | SDK/API 兼容性及发布顺序 | [交付流程](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/onboarding/release-process.md) |
 
+## PR review 就绪基础盘点与组合建议（2026-12-01）
+
+本次对象是“开发完成后、请求人工 review 前”的现有流程及拟议方案，不是某个业务 PR 的质量审查。依据当前个人基础、[历史深挖](review-learning-investigation-2026-11-15.md)、[交易系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)、[独立重构复盘](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)，以及本次已安装的 gmx-kits `158e04ef8ca1`。未重新查询全部历史 PR/Linear、运行业务测试或证明新流程已经降低返工率。
+
+### 已有基础与能力边界
+
+| 已有层 | 当前入口 | 能保护什么 / 不能证明什么 |
+| --- | --- | --- |
+| 团队开发与审查规范 | 本页查阅入口中的 frontend dev、Solana、architecture、interface/API review | 覆盖分层、所有权、复用、生命周期、协议、运行时及兼容性；安装或阅读不代表当前 diff 已执行这些检查 |
+| 历史失败与项目取舍 | [RL-01 至 RL-07](review-lessons.md#按改动检索)与各 issue | 已有适用条件、真实反例、最终取舍和保护边界；不能把旧版本、继承代码或 reviewer 后续修复全部归因于初稿 |
+| 专项防返工 | [gmx-avoid-rework](../.agents/skills/gmx-avoid-rework/SKILL.md) | 将历史判断对应当前路径、触发与证据；只在用户请求专项时启用，不自动代替上游完整 review |
+| 实际验证 | [前端](frontend-offline-tests.md)、[SDK](sdk-offline-tests.md)、[测试规划与执行](agent-test-plan.md)、[验收映射](agent-acceptance-workflow.md) | 具备聚焦回归、目标身份、源码/配置及结果绑定；依赖图不能发现所有业务入口，发现成功不等于测试或 AC 通过 |
+| 页面与部署身份 | [工作区](solana-dev-workspace.md)、[预览定位](agent-preview.md)、[页面验收](solana-browser-smoke.md) | 可定位进程/版本并实施页面检查；既有网络冒烟、preview 元数据和源码存在不证明业务或真实交易通过 |
+| 交付及修复闭合 | [日常流程](linear-development-workflow.md#最短交付路径)、[严格证据工具](agent-delivery-evidence.md) | 约束原开发线、精确转移、签名、历史、最终目标与 CI；隔离检查不能识别全部语义混入，也不能证明需求完整 |
+| 通用个人 CR skills | `cr-pr`、`cr-changed`、`cr-staged`、`cr-commit-after`、`cr-diff-main` | 主要选择审查范围、报告形式；仅在用户明确调用时使用，不自动叠加运行，不替代 GMX 领域审查；本仓库 PR 应采用真实 base，不能默认 main |
+
+### 新工具补强与尚未闭合之处
+
+- `frontend:gmx-interface-review` 已引用架构根因/最小设计检查、T2+ 状态变化与全部读取方矩阵、作者交接和修复循环限制。应复用这些引用，不将 architecture、review、防返工当成三个互不知情的完整审计重复执行。
+- 新矩阵要求对受影响的值/Hook/默认值/清理，检查加载、数据刷新、身份切换、并发、失败及终态；比较 UI、未签名请求或最终状态，区分 verified、reasoned、not checked。这能对应 RL-02/04/05，但仍须实际追踪所有相关消费者。
+- 现有工具不能机器判断业务 AC 完整、设计是否符合最小职责、金融语义是否正确或 reviewer 是否认可。代码规范、已有项目倾向和仍待决策的偏好要分别报告；没有强制“全部工具全绿”即可交付的事实依据。
+- 旧入口已要求规范与经验检索，但本轮没有逐次执行记录证明每次 PR 都应用到最终代码；历史材料也不能支持所有返工均可提前避免。重点是当前每条关键判断的代码和验证依据，而非继续扩写原则。
+- `shared:check-pr` 当前未安装，其[规则](https://github.com/gmx-io/gmx-kits/blob/main/shared/skills/check-pr/SKILL.md)要求全小写 Conventional Commits 且标题不含 issue；同版本 frontend [发布规范](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/onboarding/release-process.md#3-pull-requests-and-ci)仍要求标题末尾带 Linear id，与本仓库明确规则冲突。不得静默改 PR 标题、修改检查器或宣称通过；当前沿用本仓库明确规则，待维护者澄清 shared 的适用政策。未向外部发送问题或请求。
+- 作者交接约定要求解释行为/所有权、最严重失败与独立依据、目标版本的实际验证、剩余取舍；同一 invariant 三轮修复复审仍不收敛时停止该路径自动补丁并提出最小设计问题。它不是三轮重跑全部检查，也不是新的人为批准门禁。
+
+### 建议的最小组合（提案，尚未新增 skill 或改执行默认）
+
+1. 固定真实 PR head/base、交付目录、需求/最终 review 要求和依赖；从个人基础检索相关 RL，选择适用风险等级。只刷新受影响来源一次。
+2. 用 frontend review 作为审查主线，对本次触及的 architecture、Solana、测试规则及历史失败统一形成发现。分别核对正确性、职责与规范、历史保护；对团队倾向给出现有实现和更简单替代方案，不能用个人偏好阻断。
+3. 对关键疑点执行能区分错误的局部验证，沿最终消费者比对页面和未签名请求；T2+ 核对集成结果及适用状态变化，交易/资金按风险专项扫描。全量、真实签名/广播、部署继续遵守已有边界。
+4. 修复回原开发线，精确进入已有 delivery 后核对最终组合；每轮检查修复 delta、相邻调用方和受影响旧证据，只重验失效部分。核心假设被证伪时提前停止堆补丁。
+5. 最终给出是否可请求人工 review、阻断项、已证实保护、未验证事项/待决策和对应 head/base；PR 正文保持简短，复杂风险用 reviewer map/QA 范围接续。自审建议不等于人工批准、产品验收、发布就绪或获准转 Ready。
+
+后续若实施统一入口，应优先扩展现有交付 skill 的 review 就绪分支，引用本页和上游，不复制完整规范或新建并行 runner。先以一个真实 PR 试用：记录哪些经验改变了方案或拦住错误，review 后按原问题族检查实际遗漏；不以评论数量、测试数、代码行数或无发现次数给“品味”打分。
+
 ## 编码重点
 
 - 遵守 `sdk → config → lib → domain → components → pages` 单向依赖及绝对导入。SDK 不依赖 React 或浏览器 API；业务计算和交易逻辑放在 domain/SDK，组件负责展示和交互。
