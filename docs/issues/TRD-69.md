@@ -1,5 +1,9 @@
 # TRD-69 — Solana 上市日期来源
 
+## 团队后续 refining 全局复核（2026-12-01）
+
+仍Backlog/未分配。适合低冲突的来源/定义确认：原始上市、pool→index映射、timestamp/时区/空值/历史覆盖及交付归属；不是首发阻碍，不以迁移/部署/首candle代替。 完整排序、版本和证据见[本轮报告](../solana-refining-priorities-2026-12-01.md)。角色为只读调研；未修改Linear、业务、配置或执行钱包操作。
+
 2026-11-24，参与角色：只读 refining 调研，未认领实现。[Linear](https://linear.app/gmx-io/issue/TRD-69)。
 
 已核对需求及当前静态 market config：尚无可信原始上市日期；保持未知不标记、无符合市场时隐藏筛选。下一步确认 pool/index 语义、timestamp/timezone/null/覆盖及数据负责人。明确非发布阻塞，不用迁移、部署或首 candle 代替。
