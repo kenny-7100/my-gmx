@@ -90,6 +90,8 @@
 
 ## RL-02 数据含义与完整性
 
+**带 key 的 SWR 仍可能返回别的范围的数据（2026-12-01，旧 GMTrade #1110）：** 审查新 Hook 时同时检查上层 SWRConfig。`keepPreviousData: true` 会在新 key 缺缓存时返回上一 key 的数据，key 含 duration/owner 本身不能证明返回值归属；请求失败且 loading 结束后，忽略 error 的消费者会将旧范围冒充当前范围。按数据身份局部关闭保留，或显式标记旧身份并阻止误展示；覆盖“旧 key 成功→新 key 失败”的消费者路径。此例仅静态追踪，见 [TRD-226](issues/TRD-226.md#2026-12-01--pr-1110-代码审查)。
+
 **错误范围与最终可见数据（2026-11-30，#3337）：** `89feb19`/`15900be`把缺价格、config/values和账户转换的coverage限定到受影响市场；整体过期/全部缺失仍阻断。按真实消费者决定数据是否关键，fee discount在本路径只高估预览且不参与下单的事实不能扩成通用金融降级。`4cfb0af`/`799ef32`/`fc3d255`区分有界index syncing、RPC节点落后和真正失败，贯通确认slot floor、API host/owner、SWR freshness及在途poll；tracker接受新slot或调用mutate不证明页面可见。验证最终hook数据/error/syncing及实际操作资格，保留旧快照不等于可当新鲜签名依据。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
 **要保护的行为：** 资产仍存在时，缺价格、请求失败或市场禁止新开仓不能被表示为零资产。区分零、空、未知、部分、过期；首次失败和带缓存刷新失败应分别处理。保留缓存需核对 owner、来源和本次列表，不能跨钱包复用或无限沿用过期值。
