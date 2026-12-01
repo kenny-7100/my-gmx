@@ -1,5 +1,11 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## 每日讨论文档加入Cycle 2完整待办（2026-12-01）
+
+用户明确要求找到原每日跟踪文档并加入本轮完整表。已确认并更新同一[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，非新建文档。通过Linear skill/MCP在顶部加入英文“Cycle 2 — Solana integration work and acceptance”：15条当前有效需求＋8条共同本地化/设计/组合验收/集成/发布事项，共23行，含负责人、状态、待办和首发边界；依据本轮[范围对照](../solana-progress-2026-12-01.md)。保存前实时重查Cycle2项目17项、hasNextPage=false，排除207普通维护，119转入101本地化而不重复计量。
+
+原三表完整保留，增加11月27日历史快照说明，旧cycle/head/状态不再作为当前依据。保留英文正文习惯；12月10日仍条件目标，91/110/213/116/222的cycle归属不扩大首发承诺。保存后回读确认23行、正文完整匹配、原主表/提前讨论表/GMTrade表仍存在。线上updatedAt为2026-12-01T05:53:13.563Z（北京时间13:53）；未改issue字段、时间线原文、发评论或执行测试/钱包/部署。
+
 ## 三表刷新（2026-11-27 14:22，北京时间）
 
 按用户授权更新 [Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，保留英文正文，在聊天用中文列出结果。实时读取原22项及TRD-210正文、关系、附件和全部评论，新增读取TRD-222及评论；各评论无下一页，文档评论为空。核对Trading cycles、12条主表PR、Net Rate #3362、API #341、旧前端#1108，两前端完整open列表及110/213/151/158/222全状态编号搜索。只做协调状态核验，未审代码diff或独立运行产品测试。
