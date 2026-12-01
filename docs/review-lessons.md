@@ -43,15 +43,17 @@
 
 | 改动或疑问 | 当前经验 |
 | --- | --- |
-| SDK/API、重复包装、ctx、fixture、无消费者字段、图标、集成验收、冻结缓存与正式 PR 复用 | [RL-01 共享接缝与删减](#rl-01-共享接缝与删减) |
+| SDK/API、协议/链分层、ABI 常量、重复包装、ctx、fixture、无消费者字段、图标、集成验收、冻结缓存与正式 PR 复用 | [RL-01 共享接缝与删减](#rl-01-共享接缝与删减) |
 | 持仓、缺价格、disabled market、coverage、缓存、syncing、SWR、slot、owner、空列表 | [RL-02 数据含义与完整性](#rl-02-数据含义与完整性) |
 | 钱包余额、Max、rent、SOL/WSOL、isSynthetic、collateral/pay token、cancel/update、Token-2022、ATA | [RL-03 资格条件属于具体用途](#rl-03-资格条件属于具体用途) |
-| 网络开关、Provider、Hook实例、提交互斥、session、pending、部分成功、origin、promise、轮询、设置入口 | [RL-04 入口与状态生命周期](#rl-04-入口与状态生命周期) |
+| 网络开关、Provider、Hook实例、class、状态封装、取消、提交互斥、session、pending、部分成功、origin、promise、轮询、设置入口 | [RL-04 入口与状态生命周期](#rl-04-入口与状态生命周期) |
 | guard、旧会话、测试输入、宽泛异常断言、失败顺序、精度来源、构建保护 | [RL-05 验证必须能区分错误](#rl-05-验证必须能区分错误) |
 | 价格、PnL、liquidation、sentinel、full-close、显示值回写、BigInt、rounding、SDK/WASM | [RL-06 原生单位与计算顺序](#rl-06-原生单位与计算顺序) |
 | review 修复、规范冲突、撤回建议、继承代码、最终 PR | [RL-07 最终取舍与修复闭合](#rl-07-最终取舍与修复闭合) |
 
 ## RL-01 共享接缝与删减
+
+**规范必须作用于实际交付结构（2026-12-01，#3337 独立重构）：** 项目在这轮改动前已要求 class 封装有状态代码、链基础设施不依赖协议策略、测试位于所属 `__tests__`，不能将这些一概归为 reviewer 个人风格。通用广播/重发/确认留 lib 并返回结果，pending/origin/订单恢复留 domain，业务类型不从组件倒流；ABI 数字和费用单位在所属模块具名并保留版本依据。按动作拆 builder、按行为组织测试，复用确有共同消费者的金融规则；不要建设空转发层或通用交易框架。TypeScript 判别联合改善消费约束，但不替代外部 payload/ABI 校验。逐提交依据、规则时序与原判断修正见[独立重构复盘](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)。
 
 **优化和复用的可信边界（2026-11-30，#3337）：** `02a7741`只缓存验证过的frozen LUT，mutable仍重读、返回副本，SDK预加载失败允许正式调用重试；“减少等待”不能成为取消验证、缓存可变链上状态或污染后续错误路径的理由。`c9ff8f5`复用订单标题结构及本地化，`09060d8`把失败判定抽为可独立验证的纯函数：先识别真正共享的业务决策，再决定抽取范围。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
@@ -132,6 +134,8 @@
 
 ## RL-04 入口与状态生命周期
 
+**状态封装与异步契约分别核对（2026-12-01，独立重构）：** class 汇总字段与操作，仍须明确实例、owner/network、缓存可信范围及清理时机；模块单例不自动成为跨 tab 锁，单次 progress 不应全局化。新 watcher 由 onUpdate 改为单一 outcome，最终 `cdfbc5b287` 又修正 sleepWithSignal 的 AbortError 及终态/slot guard，说明重构自身也需逐消费者检查 await、resolve/reject、取消和迟到结果。不要按“只是移动”豁免行为验证；原共享 session/lock/store 多来自 Divhead 前轮 `3ded93847e`，此次封装不能全归因于 Kenny 初稿。证据见[异步与归因](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)。
+
 **运行态与缓存绑定必须显式（2026-12-01，TRD-116实施）：** 从reconcile结果持久化时只选择submission契约字段，避免附带的bigint slot/瞬时status破坏准备恢复；测试需真的读回storage并重建消费者。异步操作保存Hook的bound mutate闭包，不证明它仍绑定旧owner：Hook内部key可随钱包切换更新；按owner/来源固定key，并验证完成后最终消费者的新鲜度。资金预算按实际创建账户的指令归属分配rent，首次引用账户地址可能只是把request当ATA authority，不能据此认为该rent已花费。见[实施记录](issues/TRD-116.md#磁盘恢复后的实施进展2026-12-01未完成验收)。
 
 
@@ -156,6 +160,8 @@
 **2026-11-17 中央 RPC 接续：** #3190 新 registry 仅管理 Solana 选择事件及 lazy init；EVM 的 start/stop 属于 RpcTrackersRegistry.syncTracking，不能因 registerRpcTracker 不再自动启动 EVM 就重复添加 owner。接续中央实现时应撤掉已被替代的本地 hook，同时核验当前 tab/flag、切换后延迟初始化、清理和 EVM 切回；保留仍在使用的 watcher，而非按名称批量删 tracking。
 
 ## RL-05 验证必须能区分错误
+
+**拒绝原因与副作用一起固定（2026-12-01，`9c1d92074c`）：** 合法真实 WASM/LUT 输入逐项变异后断言具体错误和拒绝顺序，并核对 prompt/广播、pending 保存与读回、其他流记录、准备已成功结果；宽泛 toThrow 可能只命中不相关前置错误。刷新测试断言实际 hook 最终数据和请求 slot，不能用 mutate 调用代替。测试按行为放进所属模块，有限共享真实 fixture；不照搬整套矩阵或 mock 调用顺序，不按搬迁增删行数推断覆盖增强/丢失。新分支保留合同 types/hash/真实事件证据，拆文件未证明性能提升。依据与未执行边界见[测试差异](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)。
 
 **失败必须命中预期原因（2026-11-30，#3337）：** `f3db53c`用合法真实WASM/LUT计划为基线，逐项变异并断言具体守卫，避免宽泛toThrow因不相关前置错误通过；断言守卫缺失时应能失败，不能把本轮静态读取说成已重跑证明原例假阳性。验证跨层最终结果及失败顺序：双入口/迟到签名、部分成功映射、freshness可见、显示值回写，按影响选少量有效用例。新修复及新测试也要审查；`fc3d255`删除60秒追赶超时报错专例，`ac4c880`/`8b7dbfc`无随提交测试，本轮已查suite未发现对应UI专例；不可拿旧覆盖或其他纯函数测试冒充。见[源码证据与缺口](solana-trading-dependencies.md#测试证据与仍需保留的缺口)。
 

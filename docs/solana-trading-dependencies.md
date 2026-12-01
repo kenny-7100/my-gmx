@@ -2,21 +2,94 @@
 
 ## 独立重构与统一实现的差异（2026-12-01）
 
-角色：只读源码对比。远端 head 仍为 `cdfbc5b287`；fetch 指定分支后直接读取 Git 对象，未切换开发目录。产品基线为 #3337 `8b7dbfc26c`，其中已有 Divhead 前一轮修复，不能归为全部 Kenny 原始实现。新分支先含 Sulliven 保证金提交 `664fa1ac5c`，为剥离其功能增量，本轮核心比较 `664fa1ac5c..cdfbc5b287` 的 22 条 Divhead 提交。核心 diff 为 92 文件、5898 增/4608 删，含大量测试搬迁、本地化行号及代码移动，不代表同等规模新功能。
+角色：Kenny 侧原实现、统一整合和自审的深入复盘。目标是减少可提前避免的返工；按实际代码及历史归因，不推测 Divhead 的个人动机。本节分析独立重构的 **22 条提交**，与下文 11 月 30 日复盘的前轮 **22 条非 merge / 4 条 merge** 是两批不同工作。
 
-| 边界 | 基线已有实现 | 新分支变化及意义 |
-| --- | --- | --- |
-| 发送 | domain sender 同时持有签名超时、广播/重发、确认、业务 pending/恢复与回调 | `7e806e7` 将通用签名超时、广播、重发及确认移至 `lib/solana/sendSignedTransaction.ts`；`4d10208` 汇总 progress；`e1105f4` 拆 record/broadcast/settle/notify 步骤。重发同签名字节、processed 不停止重发、未知广播保留记录均非新功能 |
-| 状态所有权 | 已有模块共享 session、提交锁、通知、SDK/LUT/rent 缓存 | 以 `SolanaActiveSession`、`GmsolOrderSubmitter`、`GmsolOrderNotificationStore` 和 loader/cache 类封装字段与操作；并非从 hook 私有锁首次升级共享。单例依旧共享，类不证明跨标签页锁或新增 connector 身份保护 |
-| 订单构建 | 大函数内含 create/update/cancel、原子订单组合与拆分 | `976ec29` 抽 action shape、market 校验、create/update/cancel group、atomic merge/split/compile。仍校验原有市场/方向、WASM ABI、原子与资金语义，未由此开放 Limit 附 TP/SL 或 swap route |
-| 校验和依赖 | 校验器含指令编号、Lighthouse 编码及 PDA/账户规则；lib LUT 读取直接依赖 GMX 配置；domain 失败分类引用组件类型 | 指令/限额具名、PDA/owner/helper 抽取，wallet 校验按增加静态账户/权限/LUT/规范编码命名；GMX LUT cache 移入 domain，lib 保留通用解析；通知 state 移到 domain，共用标题移出组件。明确边界便于逐项审查，不能将方法命名等同安全规则新增 |
-| 生命周期 | 动态字段字典、TrackedOrderAction、两层 watcher 与 onUpdate | event discriminated union、具名 OrderKind/地址字段；`1aa4a48` 合并轮询并返回一个 outcome，由通知消费者 await 后更新/刷新，最终 `cdfbc5b` 保留 abort 的安静退出。内部回调契约实际变化，不能仅凭搬迁宣称完全等价 |
-| API 刷新 | slot tracker 已持有 accepted/required slot 与 catch-up/在途读保护 | `20a1230` 将 commit 收入 read，snapshot 校验归 tracker，pending 改名 syncing；hook 参数改对象。确认后 slot floor、旧数据保护与 SWR 重叠读取处理仍保留，不是首次引入一致性保证 |
-| 测试与说明 | 大型 `orderTransactions.spec.ts` 同时测 mapping/builder/validator/sender，且已有恢复测试 | 拆为 orderInputs/build/validate/wallet/send 等行为文件、统一 __tests__；`9c1d920` 等补充签名前/广播前拒绝、预期错误、prompt 次数、pending 记录及部分准备结果断言，README 改为退出结果/记录契约。大部分新文件来自搬迁，不能将新增行数说成全新覆盖 |
+### 比较基线与判断修正
 
-对 TRD-158：`solReserve.ts` 主要为常量具名/同上限公式改写，未据此发现已存在账户的精确计费修复；签名前真实模拟仍有，通知仍显示 `Not enough SOL for network fees, keeper fees and account rent`，尚非指定文案。`broadcastRecordedGmsolTransaction` 在明确 preflight 拒绝时清本条 pending 再抛原错，`settleGmsolConfirmation` 确认失败仍抛含签名的通用错误；本轮所读路径不能证明余额竞态 SOL 归因及整个测试矩阵已完成。恢复本单须以重构落地后的实际代码重新定位，不能重复造 sender，也不能因结构改善将 158 关闭。
+#3337 固定 head 为 `8b7dbfc26ce8a104a5385308ba903d29137cc467`；独立分支 `solana-order-path-rewrite` head 为 `cdfbc5b287d6ba80a32cf977233724e1f6918c4e`，ahead 23 / behind 0。先有 Sulliven 保证金提交 `664fa1ac5c6b334f12d8af6afe8c8a3d41ee0bdc`，再有 Divhead 22 条重构提交。为排除保证金功能增量，核心 diff 为 `664fa1ac5c..cdfbc5b287`：92 文件、5898 增 / 4608 删，含搬迁、测试及本地化位置变化，不能解释为同等规模新业务能力。使用 fetch 后 Git 对象读取，未切换业务现场。
 
-结论：新增主要是职责拆分、共享状态封装、类型与命名明确、测试契约强化，保证金功能来自独立 Sulliven 提交。收益是减少阅读长函数和追踪分散状态的成本，让不变量有明确位置；并非 class 一律优于函数，也不构成新增交易能力或整体安全性已提高的实测证明。本轮阅读关键最终 diff/调用方与测试断言，未执行测试、构建、钱包或完整等价性审查；不新增缺陷判断或通过结论。通用经验沿用职责与真实消费者判断，审查重构仍核对控制流、异常/取消和返回值消费者。
+**修正此前“class 和测试位置主要是个人风格”的判断：** 核验 `gmx-prompts` 本地与官方远端 main 同为 `0bb4da72471a7436ace5546fee98689ea49f9392`；其[编码规范](../gmx-prompts/docs/gmx-interface/code-guidelines.md)已明确要求有状态代码封装 class、测试归属模块 `__tests__`、链基础设施不依赖协议策略，并规定单向依赖、具名行为与对象参数。这些规则早于本次重构；不能笼统归为喜好。模块归属相关规范在 11 月 16 日已有，不能反推更早初稿违反当时尚未存在的要求，但 11 月 23 日统一整合应核对当时现行规则。规范存在也不自动证明每一处抽取都是合入前阻断项，或 class 本身提升运行正确性。
+
+### 逐提交证据
+
+表中变化按直接父版本核对，并结合最终调用方及测试；链接固定 commit。后文说明跨提交的保护行为与应提前采取的动作。
+
+| 提交 | 实质变化与可吸收判断 |
+| --- | --- |
+| [6b4b423571](https://github.com/gmx-io/gmx-interface/commit/6b4b42357140d66678aedabb6a96997b9730f7eb) | 测试及 fixture 移到所属模块 `__tests__`，调整 mock 路径和说明；多数是搬迁，开发时直接按既有规范落位。 |
+| [9c1d92074c](https://github.com/gmx-io/gmx-interface/commit/9c1d92074c038208613a552898dba1b56eb15850) | 强化具体拒绝原因、钱包提示次数、发送前 pending、部分准备结果及恢复断言；补真实 hook 重叠读取结果，非新增发送功能。 |
+| [26786df5dc](https://github.com/gmx-io/gmx-interface/commit/26786df5dc42c7cbd9a5c360aef422c34b548b27) | packet/费用单位/token 布局/超时/数量上限具名，ATA helper 下沉通用 lib；常量要说明单位和协议来源。 |
+| [d5a3b85de0](https://github.com/gmx-io/gmx-interface/commit/d5a3b85de0cf7b6a70197b76be9a7f56e38d39b8) | 订单种类、decrease swap 类型、nonce 长度具名，解码入口先校验 program；避免 ABI 数字散落。 |
+| [7d01288dc8](https://github.com/gmx-io/gmx-interface/commit/7d01288dc8a8ca41392b8ea946edfaace3569148) | Lighthouse 变更按静态账户、权限、LUT 与 canonical message 拆命名检查；仍须全部条件同时成立。 |
+| [e0e1a239da](https://github.com/gmx-io/gmx-interface/commit/e0e1a239dabbffcf94349f2bb2d5903884897f4b) | LUT cache 封装为 class；共享单例仍在，不能称新增跨组件共享或自动实现测试隔离。 |
+| [61192bfb9c](https://github.com/gmx-io/gmx-interface/commit/61192bfb9cea78b8f4d13aea7e59af1d8d33499f) | plan 校验器的账户位置、tag、program ID、限制具名；结构清晰不替代 ABI 字节核对。 |
+| [3f1351014b](https://github.com/gmx-io/gmx-interface/commit/3f1351014bdff92f5d7c1df2205881cf85710319) | 抽 decode/PDA/owner、receiver 与 rentReceiver 检查；builder 与后置验证共享规则但保留两道边界。 |
+| [abe5a7ad56](https://github.com/gmx-io/gmx-interface/commit/abe5a7ad56d96f05fa28eef5ff3ae62ef4546aad) | LUT 名称和未用导出整理；配置/authority/frozen cache 归 GMSOL，通用 LUT 解码留 lib。 |
+| [7e806e7242](https://github.com/gmx-io/gmx-interface/commit/7e806e7242a749fcc82f41be7dbcda342eec712c) | 签名超时、广播/重发与确认移至 `lib/solana/sendSignedTransaction.ts`，协议 pending 与恢复留 domain。 |
+| [4d10208145](https://github.com/gmx-io/gmx-interface/commit/4d1020814551cf55d1ab5059fe9b27db285763b5) | 单次发送过程的签名、成功/失败/pending、slot 与 wrap 等收敛到 progress，避免跨步骤散落变量。 |
+| [e1105f4d00](https://github.com/gmx-io/gmx-interface/commit/e1105f4d00712c7d50f51a37d4486825ab0957af) | 拆 record/broadcast/settle/notify 步骤；检查保存失败、外来记录、部分准备与刷新等中断边界。 |
+| [186c7b61bf](https://github.com/gmx-io/gmx-interface/commit/186c7b61bf41f4f3ce8f9ce77abf46224ef3e77a) | active session 字段与操作进入 class，仍按 owner/network 身份失效；未新增 connector 或跨标签页保护。 |
+| [edc54f27df](https://github.com/gmx-io/gmx-interface/commit/edc54f27dfcf02134f3bfa8da83d3d76b9dee391) | network costs 与 SDK loader 的缓存/Promise 进入 class，保留失败淘汰、重试与预加载策略。 |
+| [d0e1e8a60f](https://github.com/gmx-io/gmx-interface/commit/d0e1e8a60f5bcabdcab49b5cb45deb3cec1d239a) | submitter lock 封装 class，hook 作订阅适配；同步 acquire 仍在提示/签名前，锁范围未扩大。 |
+| [ea4bb8628d](https://github.com/gmx-io/gmx-interface/commit/ea4bb8628df5aff2a586295aa3ed09b0e5bf61bf) | notification/tracker/listener 进入 store class，业务类型归 domain，共用标题移出组件，修复依赖方向。 |
+| [20a1230d57](https://github.com/gmx-io/gmx-interface/commit/20a1230d573f6988c3b39eac72f5267e076216d5) | slot tracker 的 commit 收入 read、接收快照校验归 tracker，pending 改 syncing；保持最终消费者新鲜度。 |
+| [8be35123ad](https://github.com/gmx-io/gmx-interface/commit/8be35123adb086faf3ef622977224adf2d7c596e) | 恢复和实时确认复用 confirmed/finalized 判断；processed 仍不足以认定终态，也不停止重发。 |
+| [976ec2934d](https://github.com/gmx-io/gmx-interface/commit/976ec2934dbdbba34feef7a67623d11fd9961dcb) | 按 create/update/cancel 分构建步骤，再共用 atomic merge/split/compile，保留资金与 WASM 生命周期。 |
+| [1aa4a4862d](https://github.com/gmx-io/gmx-interface/commit/1aa4a4862d809f7fd062c37772dd52ce6fe66edd) | 事件判别联合、具名跟踪对象；合并 watcher，返回单一终态 outcome，由消费者更新与刷新。 |
+| [c2337aa16b](https://github.com/gmx-io/gmx-interface/commit/c2337aa16b92b443bc16d1f3a07865e742348ea9) | 混合大 suite 按 mapping/build/validate/wallet/send 行为拆分；共享有限真实 WASM/fixture，保留合同证据。 |
+| [cdfbc5b287](https://github.com/gmx-io/gmx-interface/commit/cdfbc5b287d6ba80a32cf977233724e1f6918c4e) | 修正新 watcher 使用 sleepWithSignal 后 abort 拒绝的差异，恢复终态检查和 bigint slot guard；重构本身也需审查。 |
+
+### 1. 职责分层应在实现中形成，不能只在 review 后搬文件
+
+原 `sendOrderTransactions.ts` 同时负责钱包等待、通用 Solana 广播/轮询、协议计划校验、pending 持久化、部分准备恢复和业务回调。新实现让 lib 返回 `confirmed / failed / expired / timedOut` 及 slot，由 domain 决定持久化、错误、恢复和刷新。这里可提前识别的信号是：不理解 GMSOL 订单也能独立描述的 RPC/重发机制，与必须知道 operation/origin/orderAddresses/WSOL 的策略写在同一函数；或 lib 为读取配置直接依赖协议策略。应沿已有接缝拆开，不建立泛化交易框架或空转发 service。
+
+原行为已有 120 秒钱包等待、90 秒确认期限、2 秒同签名字节重发、processed 后继续重发、未知广播保留记录。抽取不能重新定义这些规则。`recordGmsolSubmission` 须在保存前复核其他流记录、读回确认保存成功，并只记录本条交易创建的订单；preflight 明确拒绝只清匹配记录，超时未知不能当失败清空；后续钱包提示不能等待非关键刷新。progress 属于**单次调用**，不能随共享缓存一起变成全局。开发时应先写清各 await 前后已经发生的事实和下一步权限，再决定函数边界，而非先堆分支再按行数拆分。
+
+### 2. 状态封装有既有规范依据，实例范围仍须独立设计
+
+新 class 汇总 session、submitter、notification、SDK loader、network costs、LUT cache 的字段及操作，减少隐式模块变量和分散清理。按当前项目规范，新增有状态对象应从一开始这样组织；hook 订阅/适配共享对象，纯金额计算和解码继续使用函数。类的存在不能证明状态归属正确：单例仍须与 owner/network、钱包会话、缓存可信范围一致，remount 不得丢失提交互斥或跟踪，关 toast 不等于停止刷新。
+
+历史不能全部算成 Kenny 原始遗漏：`5d07de43bc` 是我们的初始 build/validate/send，`295579ab52` 是事件/通知实现；但模块共享 session/lock/notification 来自 Divhead 前轮 `3ded93847e`，冻结 LUT cache 来自 `02a77416ab`，本轮大量 class 转换是在整理这些前轮修复。我们的责任是统一整合时也按现行规范核对，而非把后来全部工作都归因于原作者。class 不自动新增跨 tab 锁、连接器身份或缓存失效策略；现有测试也并非全部改成独立实例，不能宣称测试隔离已全面实现。
+
+### 3. 名称与类型应暴露约束，不能遮住外部信任边界
+
+指令 ordinal、账户 index、nonce/packet 长度、费用单位和上限应在所属 ABI/模块具名，并保留推导或固定版本来源。Lighthouse 的新增只读账户、原权限、LUT 与 canonical message 检查是同时成立的安全条件；抽函数后仍须审全体条件及长度/字段精确解码。共享 PDA/owner 规则能避免漂移，但不能因为 builder 调过 helper 就跳过 WASM 输出的独立后置验证。`solReserve` 的上限公式用 `bigMath.mulDiv(..., true)` 改写，在当前可整除常量下不证明新增账户精确计费能力。
+
+事件从递归字典加 cast 改为按 enum 区分的联合，使 reducer/notification 明确各事件字段；地址和 kind 具名也比泛化 `TrackedOrderAction` 更能表达消费者契约。但运行时 decoder 仍按固定 JSON layout 解码后作类型断言；TypeScript 联合没有新增外部 payload 验证，也不能保证程序/IDL 更新后仍兼容。以后应在解码边界收窄类型，保留版本与真实回执证据，避免把动态字段字典一路传到业务层。
+
+### 4. 按动作拆构建，金融规则和原子效果不能在拆分中漂移
+
+原大 builder 混合 create/update/cancel，后又叠加 LUT、原子附单、native SOL/WSOL。前因既有我们的初稿，也有 Divhead `2a9dd96883`、`e72ac900b4` 等适配。新 `buildCreateOrdersGroup / buildUpdateOrderGroup / buildCancelOrderGroup` 各自持有资格规则，统一编译与后置校验；merge/split 的 WASM 对象仍需按 consumed/free 语义处理并在 finally 释放。引入第二种不同资格/资源生命周期的动作时，就应按已有职责分开，而非将后续例外持续塞入同一条件树。
+
+必须继续保护：一个 increase 最多两个 triggers、Limit 附 TP/SL 不支持、decrease 不创建缺失 position、无 swap route/Token-2022 adapter 的限制；同一 LUT、幂等准备去重、packet 上限、原子订单 escrow/rent 与 wrap 短缺预算。拆出的 `orderInputs` 复用 create/update 共同的 acceptable/trigger 舍入规则，是有真实业务消费者的提取；按 kind×side、余数、undefined 验证方向，不能只确认两处调用同一函数。不要因为重构开放尚不支持的产品能力。
+
+### 5. 异步重构要对齐消费者和取消语义
+
+原两层 watcher 逐轮 `onUpdate`，消费者实际只使用 executed/cancelled；新 watcher 返回一个终态 outcome 或 undefined，消费者通过 Promise 结果更新通知并刷新。这是实际回调契约变化。`cdfbc5b287` 显示新 `sleepWithSignal` 在取消时 reject AbortError，而旧 timer 在取消时 resolve；最终只在 signal 已 aborted 时安静吞掉预期 AbortError，并恢复终态和 slot 类型检查。此处是对**本轮重构**的纠偏，不能当作我们的原始缺陷，也说明“只是移动代码”不足以证明等价。
+
+slot tracker 将 read 与 commit 合并，把接收规则放到状态 owner，消除调用者漏 commit 的机会；required/accepted slot、host/owner、在途读取和有界追赶仍是旧保护。`9c1d920` 的实际 hook 测试让 deferred poll 与 refresh 交错，最终断言页面数据与 minContextSlot 请求序列，保护前轮 `fc3d255` 已修复的 SWR 覆盖问题。以后调整这种 API，要读取全部调用方，检查成功、未知/不可用、异常、取消和迟到结果；不能只检查 tracker 的 acceptedSlot 或 mutate 被调用。新 tracking 仍只跟踪相应单笔 market order，未新增任意批量能力。
+
+### 6. 测试应及早固定失败原因和外部效果，文件大小不是质量指标
+
+`9c1d920` 约 1108 增 / 189 删，重点是补充/强化测试。真实合法 WASM/LUT 计划单点变异后断言**目标错误**，包括 owner 与 foreign program 同时异常时的拒绝顺序；sender 的 simulation、余额、flag、签名变化、拒签、session、expiry、fee、Lighthouse、LUT/WSOL 变化等拒绝，在单交易、准备已成功、native 组合中检查钱包提示、广播、pending 和已确认结果。保存前竞争、存储失败/读回失败不能覆盖别的流记录。恢复还核对 origin、processed/confirmed、刷新失败与链上成功的分离。这些约束比宽泛 `.toThrow()` 更能减少 review 时重做测试；不是每个旧例已被证明假阳性，也不是全部宽泛断言已消除。
+
+`c2337` 将约 2045 行混合 suite 按行为拆分，共享有限 fixture/真实 WASM 初始化，避免为结构复制大套 mock。测试用真实 feature flag setter 并保持 resetModules 后同一模块图。`event-contract.json` 删除重复字段 offset/size 元数据，但保留 types、IDL hash、discriminator/envelope，测试仍比对 types 和真实解码事件；不能按删行数认定丢失合同。拆文件可能重复 WASM 初始化，未做性能测量，不能声称更快；少数测试仍未统一位置，重构不是全部规范已完成的证明。
+
+后续按测试准入和影响选有区分力的用例；不要照搬全部矩阵、mock 顺序或 `switchAfter(3 * at)` 等实现耦合写法。新增场景先验证业务结果和副作用，再共享确有重复的 fixture；测试应跟职责一起落位，避免积成混合大 suite 后整体搬迁。
+
+### 可提前避免的返工与合理后续整理
+
+可提前避免的部分包括：没有将当时有效的规范应用到最终 diff；通用传输与协议策略混写、低层引用高层类型；新状态持续添加模块变量而未封装归属；ABI 数字及动态字段字典进入业务层；测试只证明抛错，未固定目标原因、记录和部分成功结果。这些不依赖 AI 编码速度，应在选择边界和提交自审时处理。证据支持这些代码层面的不足，不支持推断作者赶工、没有读过规范或完全没有设计。
+
+合理后续整理包括：真实调用方稳定后简化 watcher 协议、前轮功能修复之后统一状态封装、删除过渡导出和按行为重新分组测试。可以减少其规模，但不能承诺所有重构都能在首版避免。AI 能降低改写成本，无法自动替代正确状态 owner、外部 ABI 与副作用的判断；本轮 abort 后续修正正是例子。采用项目要求的最小边界，避免为了“以后不返工”提前建设通用框架、对纯函数套 class 或新增固定流程门禁。
+
+开发/自审的实际落点已更新至[编码重点](coding-and-self-review.md#编码重点)和 [review 经验索引](review-lessons.md#按改动检索)：从当前规范选最小职责边界；有状态字段与操作一起封装且核对实例范围；按动作/阶段表达返回结果；在合法输入上验证具体失败和外部效果；重构后检查 await、异常、取消与消费者。专题保留证据，入口保留执行判断，不复制整份清单。
+
+### TRD-158 接续与验证边界
+
+`solReserve.ts` 主要常量与同上限公式改写，未据此证明已有账户精确计费修复。签名前真实模拟仍在；通知仍为 `Not enough SOL for network fees, keeper fees and account rent`，非需求指定文案；明确 preflight 拒绝清本条 pending 后再抛原错，confirmed failure 仍抛含签名的通用错误。结构改善不能将 158 关闭；恢复时刷新其 AC、重构落地版本与保证金消费者，沿现有 sender/预算/通知补齐，不再造平行发送器。这里只识别相关路径，未完整重验每条 AC。
+
+本次完成 22 条提交的差异、相关历史归因、关键最终调用方及测试断言静态分析，文档链接和 diff 检查；**未运行分支业务测试、构建、钱包测试或交易**，未证明行为完全等价、整体验收通过或本分支每项都必须阻断合入。#3337 旧 head CI 不能代替此分支验证。未改业务、Linear、PR、部署或外部消息；后续 live wallet pass 仍按 Divhead ready 通知安排。
 
 ## Divhead 独立重构分支与钱包测试安排（2026-12-01）
 
