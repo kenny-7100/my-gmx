@@ -14,6 +14,7 @@
 | Unification 后续 refining / UI 代码交接 | 按[UI 与前端协作](agent-collaboration.md#unification-的-ui-与前端协作)核对正式 UI 与 Tester、已有成果及业务差距；cycle 收尾时准备后续任务，不将设计认可或示例交互当作真实功能完成 |
 | 新需求或继续开发 | 恢复现场 → 核验当前需求及关键依赖 → 读取适用编码规范及[相关 review 经验](review-lessons.md#按改动检索) → 实现与针对性验证；新建任务直接 start，内部已同步个人基础 |
 | 跨仓库联调 | 核对本次契约、目标版本及服务归属；条件具备时尽早跑通受影响的最小真实链路，覆盖实际消费者及动态加载，再扩展场景；签名/广播仍按独立授权 |
+| PR 完整自检、准备 review、修复后复审 | 使用[融合自检 skill](../.agents/skills/gmx-pr-self-review/SKILL.md)，以实际 head/base 结合团队规范、项目品味和历史反例，检查最终消费者与有效证据；修复和外部操作沿用已有授权 |
 | 执行避免返工复盘、防返工检查 | 使用[避免返工复盘 skill](../.agents/skills/gmx-avoid-rework/SKILL.md)，定位当前任务/方案/实际 diff，将历史教训对应到当前路径、决定和证据，保留恢复约束；沿用现有修复与测试授权 |
 | 处理 review 反馈 | 核实原问题全链及最终意见 → 原开发现场修复并验证相邻调用方 → 更新[原经验与 issue](review-lessons.md#日常增量维护) → 按既有路径更新同一 PR |
 | 最终 PR 交付 | 按[最短交付路径](linear-development-workflow.md#最短交付路径)集中整理一次：源仓库内分支提 PR、逐 commit GPG 签名、重建保留原提交拆分；在最终目标完成相关验证，不预先反复创建交付目录 |

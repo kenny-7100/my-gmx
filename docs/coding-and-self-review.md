@@ -20,6 +20,7 @@ Codex 使用 `codex plugin marketplace add gmx-io/gmx-kits` 添加市场，随�
 | --- | --- |
 | GMX 前端安全专项检查 | [安全问题筛选与案例校准](gmx-frontend-security-triage.md)：先匹配实际影响与公开规则，复核 PoC、排除项及私下报告边界；不把规则基线当作已接纳案例统计 |
 | 前端及 SDK 开发 | [frontend:gmx-interface-dev](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-interface-dev/SKILL.md)、[项目概览](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/gmx-interface/main.md)、[编码规范](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/gmx-interface/code-guidelines.md)、[UI 风格](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/gmx-interface/style-guidlines.md) |
+| PR 完整自检、准备 review、修复后复审 | [gmx-pr-self-review](../.agents/skills/gmx-pr-self-review/SKILL.md)：融合团队规范、gmx-kits、项目品味、历史反例及验证证据 |
 | 用户要求避免返工专项复盘 | [避免返工复盘 skill](../.agents/skills/gmx-avoid-rework/SKILL.md)：将既有教训应用到当前方案/实现，输出有证据的风险、改进与恢复约束 |
 | 架构设计及审查 | [frontend:gmx-architecture](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-architecture/SKILL.md) |
 | 前端及 SDK 自审 | [frontend:gmx-interface-review](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-interface-review/SKILL.md)、[审查标准与实例](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-interface-review/references/review-rules.md) |
@@ -29,9 +30,9 @@ Codex 使用 `codex plugin marketplace add gmx-io/gmx-kits` 添加市场，随�
 | 大型或高风险改动交接 | [审查导航](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/skills/gmx-interface-review/references/reviewer-map.md) |
 | SDK/API 兼容性及发布顺序 | [交付流程](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/onboarding/release-process.md) |
 
-## PR review 就绪基础盘点与组合建议（2026-12-01）
+## PR review 就绪基础盘点与融合入口（2026-12-01）
 
-本次对象是“开发完成后、请求人工 review 前”的现有流程及拟议方案，不是某个业务 PR 的质量审查。依据当前个人基础、[历史深挖](review-learning-investigation-2026-11-15.md)、[交易系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)、[独立重构复盘](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)，以及本次已安装的 gmx-kits `158e04ef8ca1`。未重新查询全部历史 PR/Linear、运行业务测试或证明新流程已经降低返工率。
+本次对象是“开发完成后、请求人工 review 前”的现有流程及融合方案，不是某个业务 PR 的质量审查。依据当前个人基础、[历史深挖](review-learning-investigation-2026-11-15.md)、[交易系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)、[独立重构复盘](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)，以及本次已安装的 gmx-kits `158e04ef8ca1`。未重新查询全部历史 PR/Linear、运行业务测试或证明新流程已经降低返工率。
 
 ### 已有基础与能力边界
 
@@ -54,15 +55,11 @@ Codex 使用 `codex plugin marketplace add gmx-io/gmx-kits` 添加市场，随�
 - `shared:check-pr` 当前未安装，其[规则](https://github.com/gmx-io/gmx-kits/blob/main/shared/skills/check-pr/SKILL.md)要求全小写 Conventional Commits 且标题不含 issue；同版本 frontend [发布规范](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/onboarding/release-process.md#3-pull-requests-and-ci)仍要求标题末尾带 Linear id，与本仓库明确规则冲突。不得静默改 PR 标题、修改检查器或宣称通过；当前沿用本仓库明确规则，待维护者澄清 shared 的适用政策。未向外部发送问题或请求。
 - 作者交接约定要求解释行为/所有权、最严重失败与独立依据、目标版本的实际验证、剩余取舍；同一 invariant 三轮修复复审仍不收敛时停止该路径自动补丁并提出最小设计问题。它不是三轮重跑全部检查，也不是新的人为批准门禁。
 
-### 建议的最小组合（提案，尚未新增 skill 或改执行默认）
+### 当前融合入口
 
-1. 固定真实 PR head/base、交付目录、需求/最终 review 要求和依赖；从个人基础检索相关 RL，选择适用风险等级。只刷新受影响来源一次。
-2. 用 frontend review 作为审查主线，对本次触及的 architecture、Solana、测试规则及历史失败统一形成发现。分别核对正确性、职责与规范、历史保护；对团队倾向给出现有实现和更简单替代方案，不能用个人偏好阻断。
-3. 对关键疑点执行能区分错误的局部验证，沿最终消费者比对页面和未签名请求；T2+ 核对集成结果及适用状态变化，交易/资金按风险专项扫描。全量、真实签名/广播、部署继续遵守已有边界。
-4. 修复回原开发线，精确进入已有 delivery 后核对最终组合；每轮检查修复 delta、相邻调用方和受影响旧证据，只重验失效部分。核心假设被证伪时提前停止堆补丁。
-5. 最终给出是否可请求人工 review、阻断项、已证实保护、未验证事项/待决策和对应 head/base；PR 正文保持简短，复杂风险用 reviewer map/QA 范围接续。自审建议不等于人工批准、产品验收、发布就绪或获准转 Ready。
+按用户后续选择，已新建 [gmx-pr-self-review](../.agents/skills/gmx-pr-self-review/SKILL.md)，作为完整 PR 自检、review 准备和修复后复审的统一入口，替代仅扩展交付 skill 的原提案。它按风险接续上游 review/architecture/Solana/testing，使用当前 RL 与 issue 反例，区分缺陷、规范、维护负担和可选品味，并核对实际消费者、证据及修复后的最终组合。专项 gmx-avoid-rework 保留，用于方案/实现阶段的定向复盘，融合 skill 只复用其相关方法。
 
-后续若实施统一入口，应优先扩展现有交付 skill 的 review 就绪分支，引用本页和上游，不复制完整规范或新建并行 runner。先以一个真实 PR 试用：记录哪些经验改变了方案或拦住错误，review 后按原问题族检查实际遗漏；不以评论数量、测试数、代码行数或无发现次数给“品味”打分。
+执行步骤只维护在该 skill；本页保留基础盘点和规则冲突，不再并行维护同一流程。入口已接入根 AGENTS、启动卡、交付 skill 与文档索引；不默认运行所有工具、全量测试或多 Agent，不扩大修复、外部发布或钱包权限。后续用真实 PR 检验是否提前改变方案、拦住旧问题和保留修复保护，不能将入口创建等同于已证明降低返工率。
 
 ## 编码重点
 

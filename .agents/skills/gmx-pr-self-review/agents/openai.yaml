@@ -1,0 +1,4 @@
+interface:
+  display_name: "GMX PR 自检 Review"
+  short_description: "融合团队规范、gmx-kits 与历史复盘，核对最终代码、真实消费者、项目品味和验证证据"
+  default_prompt: "使用 $gmx-pr-self-review 对当前 PR 或待交付改动做完整自检，给出人工 review 就绪结论及证据缺口。"
