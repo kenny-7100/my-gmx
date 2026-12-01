@@ -1,5 +1,11 @@
 # Solana 交易链路依赖审计
 
+## Divhead 独立重构分支与钱包测试安排（2026-12-01）
+
+用户提供最新聊天截图：Divhead 要求暂缓另一轮 live wallet pass，称 Solana order refactor 第一阶段已推到独立分支供 review，仍在看最终代码并测试，ready 后会通知。此安排替代此前仅依据 TRD-101 建议 Kenny 立即补测的理解；本轮不启动钱包验收。截图另提 TRD-151 可并行、额外 GMTrade 功能留 TRD-272 讨论，本轮未调查该需求实现。
+
+实时定位远端分支 [`solana-order-path-rewrite`](https://github.com/gmx-io/gmx-interface/tree/solana-order-path-rewrite)，head `cdfbc5b287d6ba80a32cf977233724e1f6918c4e`，最后提交 `Preserve quiet Solana tracking cancellation`，作者 Divhead，提交时间为北京时间 12 月 1 日 04:35。以该 head 精确比较 #3337 `8b7dbfc26c` 为 ahead 23 / behind 0：一条 Sulliven 保证金提交 `664fa1ac5c`，另 22 条 Divhead 提交，涉及发送循环分步、session/lock/store、校验拆分、订单构建按动作拆分及测试整理等；这证明已接续 #3337，但不证明接续了 #3335 最新全部改动。按 head 查询全部状态 PR 返回空，作者 PR 列表也未发现相应新 PR：当前可提供分支和 [compare](https://github.com/gmx-io/gmx-interface/compare/solana-trading-integration-trd-72...solana-order-path-rewrite)，不能编造 PR 编号。仅核对提交元数据与文件清单，未 review 完整 diff、跑测试或确认行为等价；与截图描述高度吻合，但截图未直接给出分支名。
+
 ## #3337 最新进度核验（2026-12-01）
 
 角色：只读进度核验；对照用户转述的 Divhead 状态，不修改业务、Linear、PR 或部署，不执行钱包签名/广播。实时 GitHub：[#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 仍 OPEN / 非 Draft，head `8b7dbfc26ce8a104a5385308ba903d29137cc467`，最后提交为北京时间 11 月 27 日 07:37；自 11 月 30 日复盘后未新增提交。当前六项检查均 SUCCESS：Audit、Playwright Component Tests、Linting/Type Checking/Tests、SDK standalone build、app/home Pages；这些仅证明当前旧 head 的检查结果。本轮未重跑测试或构建。
