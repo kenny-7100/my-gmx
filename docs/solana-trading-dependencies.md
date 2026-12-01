@@ -1,5 +1,23 @@
 # Solana 交易链路依赖审计
 
+## 独立重构与统一实现的差异（2026-12-01）
+
+角色：只读源码对比。远端 head 仍为 `cdfbc5b287`；fetch 指定分支后直接读取 Git 对象，未切换开发目录。产品基线为 #3337 `8b7dbfc26c`，其中已有 Divhead 前一轮修复，不能归为全部 Kenny 原始实现。新分支先含 Sulliven 保证金提交 `664fa1ac5c`，为剥离其功能增量，本轮核心比较 `664fa1ac5c..cdfbc5b287` 的 22 条 Divhead 提交。核心 diff 为 92 文件、5898 增/4608 删，含大量测试搬迁、本地化行号及代码移动，不代表同等规模新功能。
+
+| 边界 | 基线已有实现 | 新分支变化及意义 |
+| --- | --- | --- |
+| 发送 | domain sender 同时持有签名超时、广播/重发、确认、业务 pending/恢复与回调 | `7e806e7` 将通用签名超时、广播、重发及确认移至 `lib/solana/sendSignedTransaction.ts`；`4d10208` 汇总 progress；`e1105f4` 拆 record/broadcast/settle/notify 步骤。重发同签名字节、processed 不停止重发、未知广播保留记录均非新功能 |
+| 状态所有权 | 已有模块共享 session、提交锁、通知、SDK/LUT/rent 缓存 | 以 `SolanaActiveSession`、`GmsolOrderSubmitter`、`GmsolOrderNotificationStore` 和 loader/cache 类封装字段与操作；并非从 hook 私有锁首次升级共享。单例依旧共享，类不证明跨标签页锁或新增 connector 身份保护 |
+| 订单构建 | 大函数内含 create/update/cancel、原子订单组合与拆分 | `976ec29` 抽 action shape、market 校验、create/update/cancel group、atomic merge/split/compile。仍校验原有市场/方向、WASM ABI、原子与资金语义，未由此开放 Limit 附 TP/SL 或 swap route |
+| 校验和依赖 | 校验器含指令编号、Lighthouse 编码及 PDA/账户规则；lib LUT 读取直接依赖 GMX 配置；domain 失败分类引用组件类型 | 指令/限额具名、PDA/owner/helper 抽取，wallet 校验按增加静态账户/权限/LUT/规范编码命名；GMX LUT cache 移入 domain，lib 保留通用解析；通知 state 移到 domain，共用标题移出组件。明确边界便于逐项审查，不能将方法命名等同安全规则新增 |
+| 生命周期 | 动态字段字典、TrackedOrderAction、两层 watcher 与 onUpdate | event discriminated union、具名 OrderKind/地址字段；`1aa4a48` 合并轮询并返回一个 outcome，由通知消费者 await 后更新/刷新，最终 `cdfbc5b` 保留 abort 的安静退出。内部回调契约实际变化，不能仅凭搬迁宣称完全等价 |
+| API 刷新 | slot tracker 已持有 accepted/required slot 与 catch-up/在途读保护 | `20a1230` 将 commit 收入 read，snapshot 校验归 tracker，pending 改名 syncing；hook 参数改对象。确认后 slot floor、旧数据保护与 SWR 重叠读取处理仍保留，不是首次引入一致性保证 |
+| 测试与说明 | 大型 `orderTransactions.spec.ts` 同时测 mapping/builder/validator/sender，且已有恢复测试 | 拆为 orderInputs/build/validate/wallet/send 等行为文件、统一 __tests__；`9c1d920` 等补充签名前/广播前拒绝、预期错误、prompt 次数、pending 记录及部分准备结果断言，README 改为退出结果/记录契约。大部分新文件来自搬迁，不能将新增行数说成全新覆盖 |
+
+对 TRD-158：`solReserve.ts` 主要为常量具名/同上限公式改写，未据此发现已存在账户的精确计费修复；签名前真实模拟仍有，通知仍显示 `Not enough SOL for network fees, keeper fees and account rent`，尚非指定文案。`broadcastRecordedGmsolTransaction` 在明确 preflight 拒绝时清本条 pending 再抛原错，`settleGmsolConfirmation` 确认失败仍抛含签名的通用错误；本轮所读路径不能证明余额竞态 SOL 归因及整个测试矩阵已完成。恢复本单须以重构落地后的实际代码重新定位，不能重复造 sender，也不能因结构改善将 158 关闭。
+
+结论：新增主要是职责拆分、共享状态封装、类型与命名明确、测试契约强化，保证金功能来自独立 Sulliven 提交。收益是减少阅读长函数和追踪分散状态的成本，让不变量有明确位置；并非 class 一律优于函数，也不构成新增交易能力或整体安全性已提高的实测证明。本轮阅读关键最终 diff/调用方与测试断言，未执行测试、构建、钱包或完整等价性审查；不新增缺陷判断或通过结论。通用经验沿用职责与真实消费者判断，审查重构仍核对控制流、异常/取消和返回值消费者。
+
 ## Divhead 独立重构分支与钱包测试安排（2026-12-01）
 
 用户提供最新聊天截图：Divhead 要求暂缓另一轮 live wallet pass，称 Solana order refactor 第一阶段已推到独立分支供 review，仍在看最终代码并测试，ready 后会通知。此安排替代此前仅依据 TRD-101 建议 Kenny 立即补测的理解；本轮不启动钱包验收。截图另提 TRD-151 可并行、额外 GMTrade 功能留 TRD-272 讨论，本轮未调查该需求实现。
