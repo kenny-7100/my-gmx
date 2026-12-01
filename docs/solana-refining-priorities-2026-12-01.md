@@ -14,7 +14,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | [TRD-269 Pools历史指标与质押收益](https://linear.app/gmx-io/issue/TRD-269)；Refining/未分配 | Fee APY、performance、GM Price、GM/GLV Fee APR及GM累计/7d/365d费用；已从116拆出且不阻塞116，直接复用到Earn | 前端+数据侧逐指标列出来源/字段/精度/时间窗/费用与基准定义/缺失状态；先对账Fee APR真实GM/GLV样本；明确质押期间收益归属与API负责人 | APR可先适配/对账；APY/performance/用户收益已查路径404，完整实施仍缺契约；不将真实GLV Price或当前总持仓重复搬入269 |
 | 2 | [TRD-89 Trades历史](https://linear.app/gmx-io/issue/TRD-89)；Refining/未分配/High | 共享Trades全部事件、过滤分页导出、单仓生命周期；有真实SQD事件，可尽早确认历史缺口 | 事件覆盖矩阵：开/加/减/平/清算/保证金/建改撤单；按GMX定义对账Price/RPNL/Fees/impact/VIP折扣；确定跨来源稳定排序、去重、游标、生命周期键和真实样本 | EVM共享历史直连SQD，可按用户许可研究Solana直连；样本存在不证明事件完整/历史折扣可还原，未证明缺失前不自动要求新API；个人历史不受DES-65市场面板争议取消 |
-| 3 | [TRD-151 Support Chat](https://linear.app/gmx-io/issue/TRD-151)；Refining/未分配 | 共享Intercom、网络钱包属性、volume/Tier、失败诊断；现有基础可复用，较少业务页面冲突 | 核实累计/滚动30天volume和Tier规则、精度、范围及数据缺失；确定钱包/网络切换和会话延续；定义失败时快照、拒签排除、去重、不明结果语义，给出Intercom验收环境/负责人 | EVM对应volume目前直查SQD，可按同路径原则研究；不能把“必须另建GMX volume API”当既定前置，也不能用gtRank/0替代Tier；完整交付须真实Intercom验收，交易错误接3337 |
+| 3 | [TRD-151 Support Chat](https://linear.app/gmx-io/issue/TRD-151)；Refining/Kenny（15:53复查；此前未分配） | 共享Intercom、网络钱包属性、volume/Tier、失败诊断；现有基础可复用，较少业务页面冲突 | 核实累计/滚动30天volume和Tier规则、精度、范围及数据缺失；确定钱包/网络切换和会话延续；定义失败时快照、拒签排除、去重、不明结果语义，给出Intercom验收环境/负责人 | EVM对应volume目前直查SQD，可按同路径原则研究；不能把“必须另建GMX volume API”当既定前置，也不能用gtRank/0替代Tier；完整交付须真实Intercom验收，交易错误接3337 |
 | 4 | [TRD-210 Privy embedded钱包](https://linear.app/gmx-io/issue/TRD-210)；Backlog/Sulliven/High | 现有Privy/钱包会话/资产展示与3378可复用，较接近可形成开发切片 | 原负责人确认当前Privy app/订阅/登录方式的Solana能力，定义selected-wallet身份和签名契约、刷新恢复/显式断开/失败重试矩阵；列出与3378共享部分 | 未核验配置不等于无权限；不另写收发币；由Sulliven协调调查与接续，不擅自转派；真实登录/签名未验证 |
 | 5 | [TRD-90 Claims](https://linear.app/gmx-io/issue/TRD-90)；Refining/未分配 | 自动funding结算+保留手动Settle/Claim、rebate实际可领与历史 | 拆清funding同额同动作与rebate accrued/claimable；核实5天规则、keeper授权、实际可领状态、来源/部署与历史覆盖；列交易参数、刷新和222 SOL保护接口 | 当前源码有rebate resolver不等于线上启用；本次公开SQD query字段未暴露对应rebate查询，需确认权威入口；五天经过不等于能领，不能强迫自动结算改为手动 |
 | 6 | [TRD-114 Referrals](https://linear.app/gmx-io/issue/TRD-114)；Backlog/未分配 | 正式UI3226可承接；绑定/创建/链接和历史权益分层细化 | 对接正式UI字段；确认码创建/绑定规则与签名、GMX新链接和旧GMTrade链接归属；逐交易VIP+referral实际节省、奖励/额度/referees历史契约及样本 | 不能百分比直接相加或用当前VIP倒算历史；绑定/创建状态独立；先做静态协议/数据对账，不以UI完成替代业务完成 |
@@ -46,3 +46,5 @@
 
 未核验Privy控制台/订阅、Intercom真实环境、27 TradFi feeds/法务确认、rebate keeper部署、所有索引历史覆盖，也未做完整协议审查。未运行测试/构建/浏览器、签名广播/部署、修改业务/Linear或发评论。新正式API/索引数据、产品范围/依赖变化、人员交接或真实样本对账可改变本排序。
 
+
+状态补充（12月1日15:53）：TRD-151已分配Kenny，仍Refining，issue updatedAt为15:14；正文/评论及无硬阻塞关系不变。本轮未重新检索PR，不把assignee变化视为实施已经开始。
