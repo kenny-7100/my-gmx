@@ -181,6 +181,8 @@
 
 **2026-11-18 钱包消息差异必须实测：** TRD-136 原生 Phantom 签名返回时附加8条 Lighthouse 断言；原9条业务/费用指令、账户权限、blockhash均保留，却被逐字节message保护拒绝。诊断应在原签名边界捕获message并按真实账户地址/指令data比较，不把签名新增、优先费调整或独立Privy CSP错误当已证根因。兼容须保留原交易语义与权限保护，不能删除校验或仅按Lighthouse程序ID允许其全部指令；其程序也包含MemoryWrite/MemoryClose。 本轮实现另确认：WASM与Kit重编译可改变static account索引顺序，比较应基于真实地址/全局角色及原指令顺序，不能要求索引相等；Borsh枚举使用ordinal，不按Rust repr数值推断。带新增断言的实际签名交易需在广播前再次sigVerify模拟。具体证据和修复归属见[TRD-136](issues/TRD-136.md#phantom-返回消息差异已实测定位2026-11-18)。 最终验收应证明失败路径实际被覆盖：本次链上开仓回执含8条成功的Lighthouse断言，结合请求/keeper两笔finalized成功、Order filled、刷新后仓位恢复与无剩余订单，才确认本次问题闭环；普通签名成功或仅Order request sent不足。该样本不证明全部钱包/交易类型通过，也未证明上午到晚间首次触发钱包断言的原因。
 
+**2026-12-01 Pools接续补充：** 复用新版交易基础时，检查旧需求线是否仍复制钱包返回校验；只把通用发送层改为共享并不足够。Lighthouse只读断言及消息一致性在`lib/solana`共用，订单/Pools保留各自协议解码、LUT和资金约束。以原有真实交易篡改/断言测试验证两条消费者，不能靠删除重复代码推断保护仍在。来源：[TRD-116第三版自审](issues/TRD-116.md#第三版自审修正与验收缺口2026-12-01)，`b8901f10b5`；仍缺新线浏览器/钱包验收，不扩大为线上结论。
+
 ## RL-06 原生单位与计算顺序
 
 **显示归一化不可直接反写协议值（2026-11-30，#3337）：** `a924bf7`的unlimited price已经过API/共享mapper的decimals变换，不能只与手填EVM常量做相等比较；`8b7dbfc`只改价格时保留原sizeDeltaUsd/full-close sentinel，避免显示用仓位大小覆盖“全仓”语义。沿API→mapper→display→editor→builder追有限值、无限值、0、未指定和未修改；只改一字段时断言其他字段的存储含义保留，用真实转换输入验证。见[值语义复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
