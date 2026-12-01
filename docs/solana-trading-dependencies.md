@@ -1,5 +1,15 @@
 # Solana 交易链路依赖审计
 
+## #3337 最新进度核验（2026-12-01）
+
+角色：只读进度核验；对照用户转述的 Divhead 状态，不修改业务、Linear、PR 或部署，不执行钱包签名/广播。实时 GitHub：[#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 仍 OPEN / 非 Draft，head `8b7dbfc26ce8a104a5385308ba903d29137cc467`，最后提交为北京时间 11 月 27 日 07:37；自 11 月 30 日复盘后未新增提交。当前六项检查均 SUCCESS：Audit、Playwright Component Tests、Linting/Type Checking/Tests、SDK standalone build、app/home Pages；这些仅证明当前旧 head 的检查结果。本轮未重跑测试或构建。
+
+GitHub 当前 `mergeable=CONFLICTING`、`mergeStateStatus=DIRTY`、`reviewDecision=REVIEW_REQUIRED`，正式 reviews 与 inline comments 均为空，issue comments 仅机器人。在线 compare `head...release` 为 diverged，release 独有 33 条、PR 独有 87 条提交，共同祖先 `5342ad8e1d564813f78a143d93c1a8d73c01cba4`；release 最新为 `fc52c146e0`。用户引用的 27 条已过时，差集包含 TRD-18/#3299、TRD-50/#3354、TRD-218/#3364 及回归检查改动。尚未定位冲突文件或执行合并，不能把旧 CI 全绿当成同步后通过。
+
+实时 [TRD-72](https://linear.app/gmx-io/issue/TRD-72) 仍 In Review、无评论；[TRD-101](https://linear.app/gmx-io/issue/TRD-101) 最近更新为 11 月 28 日 00:12（北京时间）、无评论，仍保留 live wallet acceptance、review、release 再同步及四钱包要求。PR 正文有 Kenny 此前在 integrated playground 验证市价/限价、附 TP/SL、成交、平仓和撤单的陈述，但没有新增证据证明当前 head 的改单、TP/SL 触发、失败恢复、成交驱动刷新和 Phantom/Solflare/OKX/TokenPocket 全部验收完成。TRD-101 仍以 12 月 10 日为目标，不构成最新可达性保证。旧 PR 描述中 master hotfix 待协调的表述已被较新的计划说明替代：计划明确 hotfix 已进 release，不再列为当前已知阻碍。
+
+[TRD-158](https://linear.app/gmx-io/issue/TRD-158) 仍 In Progress；正文及唯一评论未提供新增实现/验收结果，仍要求指定文案、发送/确认失败的 SOL 归因、已存在账户不误拦及订单/保证金测试矩阵。已有主检查不能视为本单 Done。顺带核对 [#3335](https://github.com/gmx-io/gmx-interface/pull/3335)：11 月 30 日已更新至 `f82c912793e890a94bf6d5ff7510bf9186b4071a`，OPEN / 非 Draft / CONFLICTING / REVIEW_REQUIRED，当前 head rollup 仅显示 app/home Pages SUCCESS；未读新 diff 或工作流日志，不能继续断言旧的两文件 prettier 失败仍在，也不能认定它已修复或完整检查全绿。
+
 ## Divhead 交易链路修改的系统复盘（2026-11-30）
 
 角色：Kenny 侧实现、自审和整合工作的事后复盘；用户要求主动吸收 reviewer 直接修复，减少本应自行处理的问题再次交给 Divhead。结论：这批工作以业务正确性、恢复与组合行为修复为主，包含共享提交器/通知 store、失败分类、账户缓存写入等局部重构。原实现已有真实 WASM、签名/指令校验、未知广播保护和确认 slot floor，不能说完全没有生命周期设计；主要不足是这些局部保护未形成跨入口、跨交易步骤、跨缓存层的完整闭环。不能用“分阶段开发”或“后来才有需求”解释没有证据支持的遗漏。
