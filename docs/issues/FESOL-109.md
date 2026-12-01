@@ -1,5 +1,18 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## 每日讨论文档全表状态刷新（2026-12-01 14:00，北京时间）
+
+按用户明确授权更新同一[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，不再让旧三表停留于11月27日快照。实时读取文档内33条TRD/DES引用的正文、关系、附件、负责人、cycle及全部评论，评论均无下一页，文档评论为空；核对Trading cycles、20条当前前端/API/旧前端PR及前端open列表，另全状态检索116/151/158/222，未找到专属交付PR。GitHub原始响应在忽略目录`.local/table-refresh-20261201-latest/`。未改issue/PR属性、发评论或运行产品测试、部署、签名广播。
+
+- 原主表未完成的70/72/78/84/83已归Cycle2，其余10项仍Cycle1；后续表91改为In Review/Cycle2，92/213/110/158均Cycle2，222仍Todo/Cycle2。顶部15条有效需求＋7条共同事项完整保留。
+- #3337 `8b7dbfc26c`、#3335 `f82c912793`均OPEN/非Draft/REVIEW_REQUIRED/**CONFLICTING**，撤掉旧mergeable结论；3337返回六项成功，3335最新head仅两Pages成功。3335正文现报告定向Prettier通过，替代旧“两文件格式失败”报告，但不等同本轮独立运行或最新head完整CI。
+- Swap #3377 `70b096c099`、Send/Receive #3378 `051672df20`均OPEN/非Draft/REVIEW_REQUIRED/CONFLICTING、两Pages成功；原后续表“不存在专属PR”已撤掉。PR作者报告preview手测及自动化通过，与实际组合验收分开。Net Rate #3362 `d278ca5d51`仍OPEN/非Draft/REVIEW_REQUIRED/MERGEABLE、六项成功，preview验收仍待。
+- Playground #3318 `c71a99a0ad`仍Draft/CONFLICTING、八成功两跳过；保留136 Done灰色例外，主表10灰5绿但实际九行PR已合并。固定1932baa9/source1a16e19552部署未独立重验。其余九条主表交付PR仍merged/approved。
+- API #373/#380仍merged，已部署沿Divhead报告；#384已于11月30日18:34北京合main，撤掉in-review，未确认其部署。#341仍merged。107/108仍In Progress，真实受控交易和消费者sign-off未闭合。TRD-101已说明master前置进入release，撤掉旧“仍待协调”条目；当前release为`fc52c146e0`，后续同步和冲突处理仍待。
+- 116仍In Progress，无专属交付PR；据现有本地记录补充新线`6884ec2463`、17文件114例/类型/lint/翻译/build通过，页面/真实钱包/正式交付/Chloe呈现确认仍待，原生浏览器不可用是验收阻碍。本轮未重跑。269仍Refining/无负责人及cycle，独立后续范围。151去掉已失效的全面禁止GMTrade SQD表述，保留同EVM数据路径与volume/Tier契约缺口。157仍Kenny/Refining/无cycle，旧前端#1108已合，V2真实样本验收仍待。
+
+保存后回读确认5表数据行数22＋15＋6（新增PR状态汇总）＋7＋1，逐行检查主表状态/cycle、后续表状态与关键head。线上updatedAt `2026-12-01T05:59:58.804Z`；文档核验时点为13:58，保存于14:00。没有将源码、CI、合并、部署与产品验收混同。
+
 ## 每日讨论文档加入Cycle 2完整待办（2026-12-01）
 
 用户明确要求找到原每日跟踪文档并加入本轮完整表。已确认并更新同一[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，非新建文档。通过Linear skill/MCP在顶部加入英文“Cycle 2 — Solana integration work and acceptance”：15条当前有效需求＋7条共同本地化/设计/组合验收/集成/发布事项，共22行，含负责人、状态、待办和首发边界；依据本轮[范围对照](../solana-progress-2026-12-01.md)。保存前实时重查Cycle2项目17项、hasNextPage=false，排除207普通维护，119转入101本地化而不重复计量。
