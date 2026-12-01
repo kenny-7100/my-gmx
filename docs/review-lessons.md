@@ -102,6 +102,8 @@
 
 **运行态与结果展示范围（2026-12-01，TRD-116实际页面）：** owner级签名互斥/pending恢复是必要全局状态，但completed/cancelled提示和终态链接还须按请求所属GM/GLV过滤；否则GM取出后切GLV会误显示GLV已完成。保存已核验的request identity供UI判断，不在换池时清除全局pending，也不解析opaque intent来猜所属池。回归同时核对本池终态可见、其他池终态隐藏、其他池pending仍可查询且阻断重复请求。来源：[TRD-116](issues/TRD-116.md#005-doge-gm取出人工操作后链上与页面核验)，`11db04eba8`。
 
+**相同意图再次操作（2026-12-02，TRD-116真实交互）：** 完成事件用于清空表单时，不能保留未消费的completedIntent并在每次输入变化时匹配；再次输入同样金额会被旧事件立即清空。按owner原子消费已处理的完成指令，保留终态回执与全局pending；回归覆盖完成→清空→相同金额再次输入→新review，而不只测一次完成或改成另一金额。重试新review也不应携带上一次拒签错误，但当前准备/余额/在途错误不能一并隐藏。来源：[TRD-116相同金额](issues/TRD-116.md#相同金额再次输入被旧完成事件清空2026-12-02)及拒签修正`3a5e3933d3`。
+
 **证据与应用：** #3193 的[缺价格隐藏持仓](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4466217370)、[刷新错误态](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4483646280)、[Sulliven 指出 disabled market 仍有仓位](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4490450787)共同支持此判断。调查时静态读取的 snapshot 保留本次 API 仍列出但无法 compose 的旧项、标记 incomplete，缓存按 owner 隔离；这只是当时实现，未重新运行行为验证。
 
 **同步等待与请求失败需分开（2026-11-19，诊断复现）：** [TRD-136 仓位警告闪现](issues/TRD-136.md#开仓后仓位刷新警告闪现定位2026-11-19)中，提高交易确认 slot floor 后、API尚未返回时，账户 Hook 就将 pending 转为 error，导致即使接口成功也短暂显示刷新失败。验收需覆盖“延迟后成功”的在途渲染，而不只验证 await 后终态。修正提示语义时仍须保留 floor、旧快照拒绝、真实失败/超时提示及交易禁用，不能用隐藏警告解除数据保护。随后实施以独立 isSyncing 传递等待状态，主动 mutate 的失败另由 slot tracker 保存并在成功快照后清除；仅删除 pending error 不足以保留失败提示，且不能只改列表而遗漏 TradeBox 的等待保护。实现与接续见[修复记录](issues/TRD-136.md#开仓后同步警告修复交付2026-11-19)。
