@@ -55,11 +55,15 @@ Codex 使用 `codex plugin marketplace add gmx-io/gmx-kits` 添加市场，随�
 - `shared:check-pr` 当前未安装，其[规则](https://github.com/gmx-io/gmx-kits/blob/main/shared/skills/check-pr/SKILL.md)要求全小写 Conventional Commits 且标题不含 issue；同版本 frontend [发布规范](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/onboarding/release-process.md#3-pull-requests-and-ci)仍要求标题末尾带 Linear id，与本仓库明确规则冲突。不得静默改 PR 标题、修改检查器或宣称通过；当前沿用本仓库明确规则，待维护者澄清 shared 的适用政策。未向外部发送问题或请求。
 - 作者交接约定要求解释行为/所有权、最严重失败与独立依据、目标版本的实际验证、剩余取舍；同一 invariant 三轮修复复审仍不收敛时停止该路径自动补丁并提出最小设计问题。它不是三轮重跑全部检查，也不是新的人为批准门禁。
 
+本轮新旧规范比较基线为本机旧 `gmx-prompts@0bb4da7`（2026-11-20）与新 `gmx-kits@158e04ef8ca1/kits/frontend`，不是旧仓库远端最终版或迁移当天全部新增内容的归因。frontend 从 7 个 skills 增至 10 个，新增 architecture、api-tests、test-scope；code-guidelines 内容一致，testing 政策仅有小幅示例文字变化。主要增强在架构判断、review 方法、独立测试证据及发布兼容细节，不据此要求重做既有实现。
+
 ### 当前融合入口
 
 按用户后续选择，已新建 [gmx-pr-self-review](../.agents/skills/gmx-pr-self-review/SKILL.md)，作为完整 PR 自检、review 准备和修复后复审的统一入口，替代仅扩展交付 skill 的原提案。它按风险接续上游 review/architecture/Solana/testing，使用当前 RL 与 issue 反例，区分缺陷、规范、维护负担和可选品味，并核对实际消费者、证据及修复后的最终组合。专项 gmx-avoid-rework 保留，用于方案/实现阶段的定向复盘，融合 skill 只复用其相关方法。
 
 执行步骤只维护在该 skill；本页保留基础盘点和规则冲突，不再并行维护同一流程。入口已接入根 AGENTS、启动卡、交付 skill 与文档索引；不默认运行所有工具、全量测试或多 Agent，不扩大修复、外部发布或钱包权限。后续用真实 PR 检验是否提前改变方案、拦住旧问题和保留修复保护，不能将入口创建等同于已证明降低返工率。
+
+创建验证（2026-12-01）：skill-creator 的 quick_validate 通过；相关 7 份 Markdown 的 211 个本地链接检查及 diff 检查通过。新启动 Codex app-server 的 skills/list（forceReload）在本仓库发现启用的 repo-scope `gmx-pr-self-review`、其 UI 元数据，以及 10 个启用的 frontend 插件 skills，加载错误为空。这证明格式、引用和发现能力；未执行真实业务 PR 的完整试用，尚无减少返工率或提高缺陷检出率的实测结论。
 
 ## 编码重点
 
