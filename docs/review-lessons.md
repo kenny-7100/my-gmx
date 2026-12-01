@@ -16,6 +16,8 @@
 
 2026-11-25补充：allowlist PR合并不等于Worker已上线。核对合并后push部署job、环境pending approval及线上X-Worker-Version；本例private#5合并后部署仍待审批，线上版本对应11-20成功发布。前端Pages更新不能替代独立Worker部署。见[发布复定位](solana-trading-dependencies.md#allowlist-已合并但发布待审批的复定位2026-11-25)。
 
+**2026-12-01 TRD-116真实持仓读取：** `minContextSlot`防止回退，但负载均衡后的下一个RPC节点可能暂时落后；浏览器实测在快照仅4.7秒旧时返回`Minimum context slot has not been reached`，导致余额闪为不可用。跨批及末次仓位复查复用现有`retryUntilSolanaSlotReached`有界等待，保留同一slot下限；持续落后或其他RPC错误仍失败，不能降slot、归零或无限重试。回归分别断言slot、重试边界与其他错误不重试。见[TRD-116浏览器验收](issues/TRD-116.md#kenny浏览器验收恢复与slot延迟修正2026-12-01)，`de2842fce4`。
+
 ## 订单终态不等于账户已关闭（2026-11-24）
 
 3337复审核对TRD-78、gmx-api与固定程序：keeper执行成功但关闭失败时，completed/cancelled账户仍可能持有escrow/rent，owner close负责补建ATA并完成归还。update的pending限制不能不加区分地复用于close/cancel；mapper/按钮即使正确拒绝“修改已成交订单”，也须保留协议支持的终态账户清理入口。检查API筛选→compose→操作guard→builder，而非把终态视为可直接从列表丢弃。既有过滤与本次新加守卫分别归因，静态契约证明与真实链上验收区分。见[复审证据](solana-trading-dependencies.md#最新head复审2026-11-24-晚间)。
