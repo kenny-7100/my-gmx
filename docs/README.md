@@ -60,6 +60,7 @@
 | [文档维护约定](documentation-maintenance.md) | 主动沉淀协作知识，把环境排障经验提升为执行前置，维护索引及接手资料；`agent:docs-check` 显式检查本地文档路径/锚点并输出行号诊断 |
 | [GMX PR 融合自检](../.agents/skills/gmx-pr-self-review/SKILL.md) | PR 完整自检和修复后复审：融合 gmx-kits、团队规范、项目品味与历史经验，核查消费者、有效证据及人工 review 就绪程度 |
 | [编码与自审规范](coding-and-self-review.md) | 执行前核对检查范围、SDK 产物及构建内存；按任务查阅 frontend@gmx-kits，执行编码、自审和跨仓库核验 |
+| [TRD-116 持续Review问题清单](trd-116-review-findings.md) | TRD-116/#3407多轮review问题的统一积累、去重与最终修复记录，排除#3337归属部分 |
 | [Review 经验与开发判断](review-lessons.md) | 当前持续学习入口：按组件检索七组经验，接入开发/恢复、自审、review 修复与主动增量维护 |
 | [Solana review 经验深挖与方案依据](review-learning-investigation-2026-11-15.md) | 2026-11-15 四人 PR 讨论、实际修复与源码观察的历史证据链及 Linear 可见性边界；当前执行流程见 review 经验入口 |
 | [自动化工具沉淀约定](automation-tools.md) | `yarn test:agent-tools` 统一离线回归；识别重复任务，复用和实现脚本、检查器等工具，记录验证结果和使用入口 |
