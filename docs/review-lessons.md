@@ -100,6 +100,8 @@
 
 **错误范围与最终可见数据（2026-11-30，#3337）：** `89feb19`/`15900be`把缺价格、config/values和账户转换的coverage限定到受影响市场；整体过期/全部缺失仍阻断。按真实消费者决定数据是否关键，fee discount在本路径只高估预览且不参与下单的事实不能扩成通用金融降级。`4cfb0af`/`799ef32`/`fc3d255`区分有界index syncing、RPC节点落后和真正失败，贯通确认slot floor、API host/owner、SWR freshness及在途poll；tracker接受新slot或调用mutate不证明页面可见。验证最终hook数据/error/syncing及实际操作资格，保留旧快照不等于可当新鲜签名依据。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
+**单次读取的 slot 单调不等于跨刷新新鲜（2026-12-02，TRD-116/#3407）：** 详细重读 #3337 后复审，发现 holdings 虽有批次内 minContextSlot，初始发现却不接已接受快照或 keeper 执行 floor；实际 Hook 在 slot200/wallet100 后接受 slot100/wallet150 且仍 fresh。核查 floor 的生产、持有、传参和最终消费，覆盖普通轮询、主动 mutate、重挂载/恢复；不能以存在 minContextSlot 或 refresh 调用代替端到端保证。上一轮自检遗漏最终余额跨次回退，APPROVE 已撤回；证据和范围见[增量复审](issues/TRD-116.md#读完-3337-详细经验后的增量复审2026-12-02)。
+
 **要保护的行为：** 资产仍存在时，缺价格、请求失败或市场禁止新开仓不能被表示为零资产。区分零、空、未知、部分、过期；首次失败和带缓存刷新失败应分别处理。保留缓存需核对 owner、来源和本次列表，不能跨钱包复用或无限沿用过期值。
 
 **运行态与结果展示范围（2026-12-01，TRD-116实际页面）：** owner级签名互斥/pending恢复是必要全局状态，但completed/cancelled提示和终态链接还须按请求所属GM/GLV过滤；否则GM取出后切GLV会误显示GLV已完成。保存已核验的request identity供UI判断，不在换池时清除全局pending，也不解析opaque intent来猜所属池。回归同时核对本池终态可见、其他池终态隐藏、其他池pending仍可查询且阻断重复请求。来源：[TRD-116](issues/TRD-116.md#005-doge-gm取出人工操作后链上与页面核验)，`11db04eba8`。
