@@ -96,6 +96,8 @@
 
 ## RL-02 数据含义与完整性
 
+**持仓数量fresh不证明估值账户fresh（2026-12-02，TRD-116第三轮）：** 将确认/keeper floor接入LP holdings后，还要单独枚举Market/Mint/GLV/VI等估值来源。通用RPC helper丢弃context.slot、SWR按响应墙钟更新freshness时，数量可已追上slot300，估值却接受slot100并改变供给/价格，最终hook仍isStale=false。按来源保留身份/slot与接受资格，验证新事实后旧响应、跨刷新、RPC切换及最终估值/quote，不能只检查holdings floor或一次mutate。账户源失败也须从资产身份全集反证：仅pool accounts error撤销current可能让GM progressive与GLV一样消失，估值撤销不应抹掉已知身份。真实RPC/WASM/hook反例及归因见[R009](trd-116-review-findings.md#r009)和[R001补证](trd-116-review-findings.md#r001)；未据此证明绕过模拟或资金损失。
+
 **带 key 的 SWR 仍可能返回别的范围的数据（2026-12-01，旧 GMTrade #1110）：** 审查新 Hook 时同时检查上层 SWRConfig。`keepPreviousData: true` 会在新 key 缺缓存时返回上一 key 的数据，key 含 duration/owner 本身不能证明返回值归属；请求失败且 loading 结束后，忽略 error 的消费者会将旧范围冒充当前范围。按数据身份局部关闭保留，或显式标记旧身份并阻止误展示；覆盖“旧 key 成功→新 key 失败”的消费者路径。此例仅静态追踪，见 [TRD-226](issues/TRD-226.md#2026-12-01--pr-1110-代码审查)。
 
 **错误范围与最终可见数据（2026-11-30，#3337）：** `89feb19`/`15900be`把缺价格、config/values和账户转换的coverage限定到受影响市场；整体过期/全部缺失仍阻断。按真实消费者决定数据是否关键，fee discount在本路径只高估预览且不参与下单的事实不能扩成通用金融降级。`4cfb0af`/`799ef32`/`fc3d255`区分有界index syncing、RPC节点落后和真正失败，贯通确认slot floor、API host/owner、SWR freshness及在途poll；tracker接受新slot或调用mutate不证明页面可见。验证最终hook数据/error/syncing及实际操作资格，保留旧快照不等于可当新鲜签名依据。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
@@ -150,6 +152,8 @@
 
 ## RL-04 入口与状态生命周期
 
+**终态事实与交易回执分别贯通（2026-12-02，TRD-116第三轮）：** 创建请求与keeper执行/取消是同一用户动作的不同交易。tracker已返回keeper签名，不证明最终链接使用它；检查清pending时保存的terminalSignature、controller和唯一交易链接。实际completed/cancelled两类探针均证明状态正确却仍链接创建交易；按阶段保留两种签名事实，终态可直接核对执行/归还，创建证据仍可追溯。此例限定为P3反馈，不升格成终态判断或签名安全缺陷；见[R010](trd-116-review-findings.md#r010)。
+
 **状态封装与异步契约分别核对（2026-12-01，独立重构）：** class 汇总字段与操作，仍须明确实例、owner/network、缓存可信范围及清理时机；模块单例不自动成为跨 tab 锁，单次 progress 不应全局化。新 watcher 由 onUpdate 改为单一 outcome，最终 `cdfbc5b287` 又修正 sleepWithSignal 的 AbortError 及终态/slot guard，说明重构自身也需逐消费者检查 await、resolve/reject、取消和迟到结果。不要按“只是移动”豁免行为验证；原共享 session/lock/store 多来自 Divhead 前轮 `3ded93847e`，此次封装不能全归因于 Kenny 初稿。证据见[异步与归因](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)。
 
 **运行态与缓存绑定必须显式（2026-12-01，TRD-116实施）：** 从reconcile结果持久化时只选择submission契约字段，避免附带的bigint slot/瞬时status破坏准备恢复；测试需真的读回storage并重建消费者。异步操作保存Hook的bound mutate闭包，不证明它仍绑定旧owner：Hook内部key可随钱包切换更新；按owner/来源固定key，并验证完成后最终消费者的新鲜度。资金预算按实际创建账户的指令归属分配rent，首次引用账户地址可能只是把request当ATA authority，不能据此认为该rent已花费。见[实施记录](issues/TRD-116.md#磁盘恢复后的实施进展2026-12-01未完成验收)。
@@ -200,6 +204,8 @@
 **2026-12-01 Pools接续补充：** 复用新版交易基础时，检查旧需求线是否仍复制钱包返回校验；只把通用发送层改为共享并不足够。Lighthouse只读断言及消息一致性在`lib/solana`共用，订单/Pools保留各自协议解码、LUT和资金约束。以原有真实交易篡改/断言测试验证两条消费者，不能靠删除重复代码推断保护仍在。来源：[TRD-116第三版自审](issues/TRD-116.md#第三版自审修正与验收缺口2026-12-01)，`b8901f10b5`；仍缺新线浏览器/钱包验收，不扩大为线上结论。
 
 ## RL-06 原生单位与计算顺序
+
+**正数输入还须检查原生输出与最小接收（2026-12-02，TRD-116第三轮）：** 真实固定WASM中1atom GM存入已存在GLV可舍入出0 GLV，SDK计划仍可编码min_receive_amount=0并含执行费；“输入>0”和“quote对象存在”不能证明动作有有效输出。按动作在quote/最终review/签名前重算处保持同一约束，并对照固定程序是否也接受0≥0；不能假定链上一定替UI拒绝。区分零预期输出、正1atom但滑点后minimum为0、刚够正数及正常数值，不硬加USD门槛，也不误禁合法单边取出的另一侧0。两段动态证据与未广播边界见[R011](trd-116-review-findings.md#r011)。
 
 **显示归一化不可直接反写协议值（2026-11-30，#3337）：** `a924bf7`的unlimited price已经过API/共享mapper的decimals变换，不能只与手填EVM常量做相等比较；`8b7dbfc`只改价格时保留原sizeDeltaUsd/full-close sentinel，避免显示用仓位大小覆盖“全仓”语义。沿API→mapper→display→editor→builder追有限值、无限值、0、未指定和未修改；只改一字段时断言其他字段的存储含义保留，用真实转换输入验证。见[值语义复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
