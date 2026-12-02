@@ -104,6 +104,8 @@
 
 **自审经验必须进入可反证的 review ledger（2026-12-02，TRD-116/#3407）：** 上一轮已读过“refresh/mutate 不等于最终 hook 新鲜”和 ABI 具名常量规范，却没有把它们逐条映射到触发路径、最终消费者和能失败的验证，因此过早给出 APPROVE。后续 T2/T3 自审必须记录最高风险 invariant 的“经验→路径→最终效果→证据/结论”，至少覆盖一个新事实后旧结果迟到的反例、跨实例/恢复边界和实际多步部分成功组合；不能以测试数量、存在 `minContextSlot`、调用 refresh 或单独 seeded 状态替代。结论门要求每条关键 invariant 都有“错误时会失败”的证据，否则只能写关键证据不足。入口已落实在 [gmx-pr-self-review](../.agents/skills/gmx-pr-self-review/SKILL.md)。
 
+**降级还要覆盖身份发现源，而不只覆盖价格源（2026-12-02，TRD-116复审）：** 保留缺价持仓的progressive后备行，不代表RPC账户源失败时仍有资产身份。若失败先变成空列表，再用该列表派生mint查询及progressive全集，正常行和后备行会一起消失；必须沿来源→身份→余额读取→后备展示反证。Solana GLV原始零cap也不能直接交EVM的min(cap)消费者：容量headline已适配，不证明composition的TVL/CAP同义。真实hook/渲染与固定WASM反例见[当前复审](issues/TRD-116.md#当前-head-深度复审2026-12-02排除-3337)；区分合法配置边界和当前部署是否已触发。
+
 **要保护的行为：** 资产仍存在时，缺价格、请求失败或市场禁止新开仓不能被表示为零资产。区分零、空、未知、部分、过期；首次失败和带缓存刷新失败应分别处理。保留缓存需核对 owner、来源和本次列表，不能跨钱包复用或无限沿用过期值。
 
 **运行态与结果展示范围（2026-12-01，TRD-116实际页面）：** owner级签名互斥/pending恢复是必要全局状态，但completed/cancelled提示和终态链接还须按请求所属GM/GLV过滤；否则GM取出后切GLV会误显示GLV已完成。保存已核验的request identity供UI判断，不在换池时清除全局pending，也不解析opaque intent来猜所属池。回归同时核对本池终态可见、其他池终态隐藏、其他池pending仍可查询且阻断重复请求。来源：[TRD-116](issues/TRD-116.md#005-doge-gm取出人工操作后链上与页面核验)，`11db04eba8`。
