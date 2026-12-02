@@ -102,6 +102,8 @@
 
 **单次读取的 slot 单调不等于跨刷新新鲜（2026-12-02，TRD-116/#3407）：** 详细重读 #3337 后复审，发现 holdings 虽有批次内 minContextSlot，初始发现却不接已接受快照或 keeper 执行 floor；实际 Hook 在 slot200/wallet100 后接受 slot100/wallet150 且仍 fresh。核查 floor 的生产、持有、传参和最终消费，覆盖普通轮询、主动 mutate、重挂载/恢复；不能以存在 minContextSlot 或 refresh 调用代替端到端保证。上一轮自检遗漏最终余额跨次回退，APPROVE 已撤回；证据和范围见[增量复审](issues/TRD-116.md#读完-3337-详细经验后的增量复审2026-12-02)。 后续修复 `923914b18e` 在清 pending 前持久化 keeper floor，读前/读后及最终 Hook 同时核对，拒绝刷新时另外通知消费者，避免 SWR 保留旧值却不设置 error；SWR 深相等可能保留旧对象，不以对象引用判定新快照。定向消费者反证和恢复/storage 边界见[修复复验](issues/TRD-116.md#余额-slot-下限修复与复验2026-12-02)。
 
+**自审经验必须进入可反证的 review ledger（2026-12-02，TRD-116/#3407）：** 上一轮已读过“refresh/mutate 不等于最终 hook 新鲜”和 ABI 具名常量规范，却没有把它们逐条映射到触发路径、最终消费者和能失败的验证，因此过早给出 APPROVE。后续 T2/T3 自审必须记录最高风险 invariant 的“经验→路径→最终效果→证据/结论”，至少覆盖一个新事实后旧结果迟到的反例、跨实例/恢复边界和实际多步部分成功组合；不能以测试数量、存在 `minContextSlot`、调用 refresh 或单独 seeded 状态替代。结论门要求每条关键 invariant 都有“错误时会失败”的证据，否则只能写关键证据不足。入口已落实在 [gmx-pr-self-review](../.agents/skills/gmx-pr-self-review/SKILL.md)。
+
 **要保护的行为：** 资产仍存在时，缺价格、请求失败或市场禁止新开仓不能被表示为零资产。区分零、空、未知、部分、过期；首次失败和带缓存刷新失败应分别处理。保留缓存需核对 owner、来源和本次列表，不能跨钱包复用或无限沿用过期值。
 
 **运行态与结果展示范围（2026-12-01，TRD-116实际页面）：** owner级签名互斥/pending恢复是必要全局状态，但completed/cancelled提示和终态链接还须按请求所属GM/GLV过滤；否则GM取出后切GLV会误显示GLV已完成。保存已核验的request identity供UI判断，不在换池时清除全局pending，也不解析opaque intent来猜所属池。回归同时核对本池终态可见、其他池终态隐藏、其他池pending仍可查询且阻断重复请求。来源：[TRD-116](issues/TRD-116.md#005-doge-gm取出人工操作后链上与页面核验)，`11db04eba8`。
