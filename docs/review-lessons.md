@@ -136,6 +136,8 @@
 
 ## RL-03 资格条件属于具体用途
 
+**真实SDK报价成功不代表协议动作资格完整（2026-12-03，TRD-116第四轮）：** 固定WASM的GLV model累加余额/计算mint，不校验keeper的成员post-deposit amount/value cap；已有容量headline也不是本次动作guard。满正cap仍可产生正输出、通过unsigned build/validate并在真实quote hook/controller中允许review，见[R012](trd-116-review-findings.md#r012)。原始Market关闭Enabled并同步API disabled后，价格/流动性模型仍可报价，而创建程序会拒绝，见[R013](trd-116-review-findings.md#r013)。逐项对照SDK模型、创建阶段与keeper阶段，沿同一条链检查最终按钮；不要用创建simulate替代keeper规则，也不要因后续simulate可拒绝就显示已知不可用动作。保留资产身份与禁止存入分开；每条按实际可达阶段限定费用/资金影响，不把模型缺guard外推为已发生损失。
+
 **交易效果、入口与资金预算按用途划界（2026-11-30，#3337）：** `f3db53c`把increase准备position和decrease要求既有position分开，原子创建不保证keeper随后执行顺序，因此limit附TP/SL不能仅靠构建成功放行。`89feb19`让Pay候选/清空行/已有TP-SL只读对应builder能力；`a924bf7`让cancel只依赖所需accounts，不继承update的position-kind限制，并接图表入口。原子拆组、SOL→WSOL及Max须一起核对：本笔模拟后余额覆盖后续network/keeper/rent/wrap，区分保守上限和精确估算，不重复加buffer；准备成功后的资产形态进入恢复与退款判断。操作资格及资源模型不能机械复制到其他操作/协议版本。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
 **租金接收人与资产所有者分开判断（2026-11-26，自审）：** [TRD-157](issues/TRD-157.md) 旧站修复中，exchange owner 拥有 GT Bank payout，不代表账户 rent 也归 owner。资格判断应覆盖统计金额/count 和实际交易构造；只隐藏按钮或提交前刷新同一缺失筛选均不足。旧 IDL 将新 receiver 暴露为 reserved 时，先核实协议保留布局及零值语义，再用 shipped IDL 的真实 coder 配合固定字节 fixture 验证；未知/解码错误不得默认可领取。共享 builder 的所有调用方一并接续，并保留 owner 的合法收益。此为旧 GMTrade 修复经验，不授权新 GMX 引入旧 SQD/后端；离线验证与真实链上验收分开。

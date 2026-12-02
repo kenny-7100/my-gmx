@@ -1,11 +1,11 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**，共十一项待统一处理：七项P2业务/合法边界问题、两项P3明确规范问题、两项P3显示/反馈问题。最新证据见[第三轮记录](#第三轮估值新鲜度终态回执与原子输出边界)。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**，共十三项待统一处理：九项P2业务/合法边界问题、两项P3明确规范问题、两项P3显示/反馈问题。最新证据见[第四轮记录](#第四轮glv成员容量与disabled市场动作资格)。
 
 ## 范围与维护方式
 
 - 当前范围为TRD-116增量，排除属于#3337的实现；范围外依赖只记录影响及来源，不混入本任务缺陷。
-- 后续发现继续追加到本文件，下一项从`R012`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
+- 后续发现继续追加到本文件，下一项从`R014`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
 - 区分已证实缺陷、明确规范问题、证据缺口及可选建议。状态可用待统一处理、待补证、已修复待复审、已闭合、已撤回；改变判断时保留原因与对应版本。
 - 统一修复时按条记录开发/交付commit、实际验证与复审结论；不能仅凭代码已改或其他测试通过标记闭合。每轮review在轮次记录追加实际head/base和新增/更新编号。
 - 本文件维护问题正文及后续处理状态；issue记录保留阶段结论与验证历史，通过链接接续，避免两处同步维护同一问题。
@@ -25,6 +25,8 @@
 | [R009](#r009) | 估值RPC账户接受旧slot快照且仍标fresh | P2 | 已证实的估值新鲜度缺陷 | 待统一处理 |
 | [R010](#r010) | 终态回执丢弃keeper执行/取消交易链接 | P3 | 已证实的终态反馈缺陷 | 待统一处理 |
 | [R011](#r011) | 正数GM存入GLV零输出仍可review并构建请求 | P2 | 已证实的原子金额边界缺陷 | 待统一处理 |
+| [R012](#r012) | GLV成员已满/超正cap仍给出可review的有效存入报价 | P2 | 已证实的容量与动作资格缺陷 | 待统一处理 |
+| [R013](#r013) | disabled GM仍显示正常存入预览并允许review | P2 | 已证实的动作资格缺陷 | 待统一处理 |
 
 ## 首轮来源与证据边界
 
@@ -174,6 +176,36 @@
 
 **最小修正与关闭证据：** 在动作所属quote/提交资格边界检查有意义的正数输出与最小接收，复用已有Shift边界原则；按具体动作处理，不能要求所有withdrawal的long/short两侧都非零，也不硬编码最低USD。覆盖零预期输出、正1atom但滑点后minimum为0、刚好产生正的受保护输出、正常GM-as-pay及合法单边取出，断言最终controller资格及unsigned参数。prepare/签名前重算也应保留同一约束，不能仅在格式化显示层隐藏零。
 
+<a id="r012"></a>
+
+## R012 — GLV成员已满/超正cap仍给出可review的有效存入报价
+
+**状态：待统一处理。级别：P2。类别：已证实的容量与动作资格缺陷。**
+
+**位置与触发：** 新增[simulateLiquidity.ts:124](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/simulateLiquidity.ts#L124)调用真实simulate_glv_deposit后直接返回quote；前置只检查isDepositAllowed，没有按成员存入后的GM余额/价值校验maxAmount/maxValue。getGlvMintable已经计算展示容量，但不是选中成员本次输入的guard。[useGmsolLiquidityQuote.ts:49](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/useGmsolLiquidityQuote.ts#L49)接收成功quote，controller:261/450因此允许review。真实WASM的GLV模型仅累加余额、计算mint数量，没有这项协议执行校验；未签名builder/validator也不补此规则。与R002零cap显示语义、R011零输出是不同根因，本例输出和minimum均为正。
+
+**可重建的失败序列与独立预期：** 使用PR固定glvValuation.json及vendor WASM，Date固定为fixture.now。GLV为7r3XADNMW12k8QiLPaFjW1giYMJNZzUjmDA5HiK7hAPu，选中可存成员2dVHXNgzC7vvcsDi89S6crSkX3Y6HzPgZfmWqttEzvmo，原余额35,106,932,177,077atom GM。分别变更真实原始GLV成员字节（entry为456+index×80）：amount cap位于entry+32，设为当前余额、value cap置0；或amount cap置0、entry+48/+56组成的USD20 value cap设为1（合法的已超cap治理状态）。真实decode后输入1GM（1,000,000,000atom），slippage100bps。两个样本均输出665,642,496atom GLV、minimum658,986,071，并通过真实unsigned build/validate，含200,000lamports执行费；“不应提供有效quote”断言失败。正cap已满/当前已超cap时再增加余额，独立协议预期均为拒绝，不依赖生产容量helper生成预期。
+
+同一真实quote hook→SWR→WASM→controller渲染链再验证amount cap=当前余额、钱包10GM、输入1GM，最终error undefined、canReview true，预期禁止review的断言失败。钱包、selector/read model、pools上下文受控，VI来源为fixture；quote hook、SWR和WASM未mock，prepare/submit未调用。另将输入改为1USDC（shortAmount=1,000,000，GM-as-pay为0），真实WASM先mint1,164,332,923atom GM，再报775,029,476atom GLV/min767,279,181，仍未拒绝满amount cap；证明修正不能只覆盖直接GM存入。该collateral样本只验证simulator，不冒充controller/unsigned plan组合验证。
+
+**独立协议核对与影响：** 固定Rust 7fe4008292ffc09061f3a733ad9b5cd2e6235fa8的[SDK GLV model deposit](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/crates/sdk/src/glv/model.rs#L35)没有cap guard；[keeper执行](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/programs/store/src/ops/glv.rs#L448)却按next_market_token_balance及存入后的poolValue/supply调用validate_market_token_balance。后者的[validate_balance](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/programs/store/src/states/glv.rs#L629)独立执行正amount/value cap，零仅关闭该项限制。已核对CreateGlvDeposit账户约束及operation:102–225，创建阶段校验身份、enabled、参数/余额，没有该post-deposit cap校验；创建交易模拟不能替代后续keeper规则。已知无容量仍允许用户走向注定不能执行的请求，存在网络/keeper费用及等待/取消成本风险。未签名/广播，没有证实当前线上配置已触发或本金损失，不把固定源码等同当前部署实测。
+
+**最小修正与关闭证据：** 在GLV动作quote owner按固定协议校验本次存入后的成员GM余额与价值，复用已有容量语义并保留零cap关闭规则；不能仅禁用GLV全局Buyable=0或只看存入前headline。覆盖amount-only/value-only、刚好到cap/多1atom、已有超cap、零cap关闭、GM-as-pay及collateral→GM→GLV的实际post-state，最终quote/controller应拒绝已知违规且合法输入仍可用；准备/签名前数据更新后应保留同一资格约束。builder安全校验不必膨胀成全协议模拟器。
+
+<a id="r013"></a>
+
+## R013 — disabled GM仍显示正常存入预览并允许review
+
+**状态：待统一处理。级别：P2。类别：已证实的动作资格缺陷。**
+
+**位置与触发：** [GmsolLiquidityController.tsx:182](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L182)仅在Shift分支检查poolInfo.isDisabled，deposit路径未接此资格。simulateLiquidity/createPoolSimulator把原始Market转为价格/流动性模型后，真实SDK模拟也未执行Market的Enabled guard。controller:261/450只因quote成功而允许review，未提供disabled错误。该入口可从直接详情访问，或在已打开页面时由enabled转disabled；列表隐藏不是动作边界。与R006的持仓可发现性/共享列表过滤不同，不能以修R006放开disabled存入来解决。
+
+**失败序列与独立预期：** 使用R012同一固定fixture的成员GM，先运行enabled对照，输入1USDC、真实quote/controller允许review；再只清原始Market flags的Enabled位（含discriminator的byte10由17→16，保留其余flags），同步将selector市场读模型isDisabled=true，其他价格/余额/输入不变。固定Rust MarketFlag::Enabled为ordinal0。真实useGmsolLiquidityQuote/SWR/WASM/controller最终仍报1,164,332,923atom GM、minimum1,152,689,593，error undefined、canReview true；预期canReview false断言失败，enabled对照通过。只mock来源/钱包/上下文和未调用的prepare/submit，未mockquote及SWR，未签名或广播。该样本证明的是合法disabled原始账户与API读模型一致时的错误动作资格，未声称当前部署存在该状态。
+
+**独立协议核对与影响：** 固定Rust的[CreateDepositOperation::execute](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/programs/store/src/ops/deposit.rs#L67)在创建时调用market.validate；[Market::validate_with_options](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/programs/store/src/states/market/mod.rs#L337)要求is_enabled，否则DisabledMarket。因此当前UI提供的是程序明确不支持的存入操作，后续创建模拟应能拦截，不声称已成功创建请求、支付keeper费或发生资金损失。命中TRD-116“不出现错误可用动作”和有效preview要求。
+
+**最小修正与关闭证据：** 在动作所属资格边界核对当前市场enabled/disabled并向最终controller提供明确不可用原因，签名前资格不得仅依赖SDK价格模型成功。保留有资产的disabled市场只读身份，不通过全局隐藏或清空持仓处理。覆盖direct link、页面enabled→disabled→恢复、已有review后状态改变，断言最终preview错误/按钮资格；与R006持仓展示和现有Shift guard组合复验。对withdrawal/GLV选中成员及其他状态须按各自固定协议另核资格，不机械复用deposit条件。
+
 ## 独立保留的既有事项
 
 [多步prepare部分成功后的失败与重载恢复验证](issues/TRD-116.md#第三项验证缺口延期接续2026-12-02用户决定)仍按此前用户决定延期，是尚未确认实现缺陷的证据缺口，不将它编号为已证实缺陷。#3337前置与release冲突/实际组合验证继续在issue交付记录维护。
@@ -185,6 +217,7 @@
 | 1 | 2026-12-02 | #3407 `b55e15ba10`，相对#3337 `58669046a4`的116增量 | 新增R001–R004 | 需修改；四项尚未修复 |
 | 2 | 2026-12-02 | 同一head/tree；再次核验需求、PR、评论、协议及真实消费者 | 新增R005–R008；R003追加VI同根证据 | 需修改；合计八项待统一处理 |
 | 3 | 2026-12-02 | 同一head/tree；沿估值账户、终态回执和GM→GLV原子输出追到消费者 | 新增R009–R011；R001补充GM来源失败 | 需修改；合计十一项待统一处理 |
+| 4 | 2026-12-02至03 | 同一head/tree；GLV成员正cap、disabled GM资格及共享消费者 | 新增R012–R013；与R002/R006/R011逐项区分根因 | 需修改；合计十三项待统一处理 |
 
 2026-12-02：按用户要求将四项问题迁入本持续清单，后续多轮review继续在此累积，最终统一处理。此次只整理文档，未重新review源码、执行新业务测试或实施修复。
 
@@ -260,3 +293,39 @@ composition探针最初遭遇Vitest export-star循环导致getPoolUsdWithoutPnl/
 收尾回读#3407/#3337 head均未变；#3407仍Draft、CONFLICTING/DIRTY，无正式review及inline comments，仅两项Pages SUCCESS。官方release branch API仍为`6d6adcab20f0ab5cd19754ed74c59623ef8bded7`，不以PR旧base字段冒充它。前轮同head/release的冲突观察复用，未合并/解决或验证release组合。协议远端HEAD只读核对为`d43f8af9a8f8770c6321309cd279d389b377650f`，固定checkout `29d74d9942619182500a4fedec3ada52f418f2a2`不动；实际语义判断使用vendor SDK对应固定Rust `7fe4008292ffc09061f3a733ad9b5cd2e6235fa8`，没有更新gitlink/依赖。
 
 **当前就绪判断：需修改（NEEDS CHANGES）。** 三轮累计十一项待统一处理，优先修估值/支付余额新鲜度、资产身份及零输出动作边界，再复审协议/组合展示、规范及P3反馈。个人知识已接续，但不等于PR修复、需求验收或release组合通过；延期的实际sender多步恢复与真实页面/钱包范围仍明确保留。当前目标完成指完成本次有证据、去重、可恢复的审查，不承诺人工review零新增问题。
+
+### 第四轮：GLV成员容量与disabled市场动作资格
+
+2026-12-02继续执行用户要求的深度review目标，2026-12-03完成收尾；接续gmx-pr-self-review及现行interface-review/Solana/architecture/tests规范，T3。PR #3407 head仍为b55e15ba108161e1a31ca815e5c66ea77a7e0305，排除祖先#3337 head 58669046a411351e06c2c25af3d25a6490408553；开发v3 head 53a1fab593af8db7b1c59e4eb5c9875186677d42与PR完整tree均为65de68e0e7d588373d25667cee197e888d2a9fd2。沿用已核实的112文件/23commit增量及签名证据，不重审3337实现。
+
+本轮实时读取TRD-116正文、关系与评论，updatedAt仍为2026-12-02T02:40:12.691Z，七条AC及唯一拆分评论未变。新增R012命中当前capacity/有效preview/费用要求，R013命中网络/池状态变化后的动作资格；R001–R011全部去重后保留。配置GM及两种GLV、当前估值/供给/composition/rebalance、wallet+多staking及staking-only、spendable分离、存取/fees/SOL/rent/结果刷新、GLV真实SQD history、导航与EVM保持按前三轮证据及本轮接缝读取核对。TRD-269历史收益范围、Earn验收与用户延期的实际多步sender组合验证不擅自扩回本轮；Shift不重提为缺功能。没有新需求变化或业务修复。
+
+**经验应用账本：** 接续RL-01～07、#3337系统/独立重构复盘与#3193/#3201已取证人工意见，将“真实WASM不等于完整协议资格”追到最终按钮与固定程序阶段。
+
+| 经验/规范 | 当前触发路径 | 最终消费者或外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-03/06：SDK模型成功不替代keeper post-state规则 | 满/超正cap→真实GLV模拟→unsigned plan及真实quote hook/controller | 正输出、付费请求参数、canReview | **已证伪/需修改**：R012，amount/value两个独立协议guard均缺失；GM-as-pay及底层collateral均复现，创建模拟不覆盖keeper校验 |
+| RL-03、#3193：能持有与能存入是不同资格 | 原始Market关闭Enabled且读模型disabled→真实模拟→controller | 存入预览和review按钮 | **已证伪/需修改**：R013，enabled对照通过、disabled仍可review；固定程序在创建时拒绝，影响不扩为keeper费用损失 |
+| RL-02/06：同名容量/价格字段须对照原生定义 | GLV getMintable估值模式→固定MaxAfterDeposit与零cap规则 | 容量headline及本次动作资格 | **已保护（源码限定）/缺口已分开**：固定Rust定价模式与当前owner一致，未另报cap定价问题；展示已有计算不关闭R012，零sentinel显示仍归R002 |
+| RL-01/07、#3201：共享接入须查真实消费者和默认行为 | usePoolsData→EVM/Solana providers→GM/GLV list/detail；容量显式opt-in | EVM/Pools/Earn页面入口、共享渲染 | **已保护（源码及既有定向证据限定）**：真实调用均有provider，未确认新增缺provider崩溃；沿用同tree共享selector/容量测试，不称本轮浏览器或完整EVM QA通过 |
+| RL-04/05：多步事实须由实际sender恢复 | prepare首笔成功→后步失败/拒签/storage失败→重载 | 确认资金、恢复及防重复支付 | **未闭合**：用户明确延期，本轮未执行，未用seeded pending/本次quote探针替代 |
+
+**转换与反证矩阵：**
+
+| 来源/转换 | 最终读取方 | 本轮证据与边界 |
+| --- | --- | --- |
+| GLV成员amount cap=当前余额→再存1GM | simulator→build/validator；真实quote→controller | 两条实际链均未拒绝；正输出与canReview true，R012；未广播 |
+| 仅value cap=1 USD20且amount cap关闭→再存1GM | simulator→build/validator | 动态失败R012；同render controller仅amount case实测，不冒充value case也实测 |
+| GLV成员amount cap已满→1USDC先mint GM再入GLV | simulator最终GLV quote | 动态失败R012；存后成员余额应受限，本样本未运行controller/unsigned plan |
+| enabled→disabled（原始flags与读模型一致） | 真实quote hook/controller | enabled通过、disabled动作断言失败R013；实际同页rerender/既有review再失效待修复闭合 |
+| 共享provider、lazy gate、navigation、SQD history | EVM/Solana列表/详情与Price图 | 源码反证未确认新增独立缺陷；不是本轮真实页面/部署验证 |
+
+本轮继续追共享GmList/GlvList/PoolsDetailsHeader的所有调用及provider覆盖，未确认遗漏provider；Earn无额外GmList孤立调用。导航链接仅带market，未确认误切EVM链；RPC/WASM lazy gate保留。SQD历史的分页、USD20/raw LP到USD30 whole LP精度、timestamp和去重规则未确认新缺陷，不按本地源码推定线上processor部署。GLV固定MaxAfterDeposit定价已反证早期候选；相同long/short抵押的既有side展示未证明重复估值。不因用户要求深度而将无证据候选编号。
+
+**实际执行：** 两个临时scratch文件，四次项目Yarn/Vitest定向运行，命令级NODE_OPTIONS=--max-old-space-size=8192；共六个实际执行的不同用例，五个在预期业务断言失败，一个enabled对照通过。分别为GLV amount/value cap两项（9.43秒）、满cap真实quote→controller一项（8.68秒）、disabled/enable对照两项（8.91秒）、collateral满cap一项（8.05秒）。按名称过滤的其余skip不算通过；React18 legacy render/Browserslist提示不算失败根因。没有setup/import失败冒充发现。前轮同tree的20文件218项通过仅复用其原适用范围，不是本轮重新通过，也不能覆盖本轮反例。
+
+临时源码副本保存在本机/tmp/trd116-round4-probes/，日志为/tmp/trd116-round4-{cap,controller,disabled,collateral}-probe.log。问题正文已保留重建输入、独立预期、固定版本和各链验证范围，不依赖/tmp永久存在。收尾精确移除本任务scratch后v3恢复clean，HEAD/tree未变；无永久业务实现/测试改动，无全量、types/lint/build重跑，无浏览器/钱包/广播/部署。文档diff检查通过；agent:docs-check在本次三文件检查125个local links后返回failed，30条诊断均为该工具不支持既有显式HTML锚点（17条missing-heading-anchor、13条unsupported-link-syntax）。逐条补充核对对应目标锚点存在且唯一，全部通过；没有修改检查器或将标准检查器结果称为passed。
+
+收尾#3407/#3337 head均未变；#3407仍Draft、CONFLICTING/DIRTY，正式reviews及inline comments均为空，仅两项Pages SUCCESS。官方release经git ls-remote仍为6d6adcab20f0ab5cd19754ed74c59623ef8bded7，PR baseRefOid另为ad09005b59c15c6ad53b4aedfb195da14fa9a3d4，不混同。沿用同head/release已知冲突，未merge/解决或验证release组合。参考仓远端仅只读核验，gmx-solana HEAD仍d43f8af9a8f8770c6321309cd279d389b377650f；协议判断使用vendor对应固定Rust 7fe4008292ffc09061f3a733ad9b5cd2e6235fa8，不移动checkout/gitlink。实际sender多步恢复、真实页面/钱包和release组合继续独立未闭合。
+
+**当前结论仍为需修改（NEEDS CHANGES），累计十三项待统一处理。** 本轮目标完成指完成现有授权和环境下有证据、去重、可接续的深度审查及沉淀，不等于业务修复、需求验收或合入批准，不承诺人工review零新增。
