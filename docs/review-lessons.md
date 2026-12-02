@@ -59,6 +59,8 @@
 
 **优化和复用的可信边界（2026-11-30，#3337）：** `02a7741`只缓存验证过的frozen LUT，mutable仍重读、返回副本，SDK预加载失败允许正式调用重试；“减少等待”不能成为取消验证、缓存可变链上状态或污染后续错误路径的理由。`c9ff8f5`复用订单标题结构及本地化，`09060d8`把失败判定抽为可独立验证的纯函数：先识别真正共享的业务决策，再决定抽取范围。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
+**禁用能力不等于完成支持调查（2026-12-02，TRD-116 Shift）：** SDK已有simulate_shift/create_shifts时，前端主动禁用只能证明当前未实现，不能归因为协议不支持或外部阻塞。将某能力延期前，先追真实协议/SDK/页面消费者与AC，区分可开发、缺资源与需要产品选择；需求要求显式支持决定时，不能用禁用文案代替该决定。用户批准实现后，回原需求线补齐报价→请求→keeper→余额；通用经验的“按完整需求评价就绪”已覆盖该原则，此例修正了实际应用遗漏。见[TRD-116](issues/TRD-116.md#shift-补齐实施2026-12-02进行中)。
+
 **按完整需求评价就绪（2026-11-24）：** refining 不能把 TRD-151 的聊天按钮、TRD-110 的 wrap 或 TRD-116 的列表切片当作整条需求 ready。按消费者追踪网络身份与真实能力：Solana provider 保留 EVM `globals.chainId`，共享 Hook 若用该值选 SDK，页面显示 Solana 不代表查询已走 Solana；`isSameAddress` 已支持 base58，避免重复修已解决问题。API merged、生产可请求、历史覆盖完整各自取证；本轮 rates 查询成功但30d只有126小时点。旧项目 SQD rebate 已合并也不证明新框架可直接调用或已部署。具体版本与可复核路径见 [refining 调研](solana-refining-priorities-2026-11-24.md)。
 
 **设计代码的正式成果承接（2026-11-24）：** Unification 的 Pasha 已为 Earn、GT/Stake、Referrals 提供正式 UI PR 与独立 Do not merge Tester。前端先核对并复用已有组件、交互、校验和计算，沿数据 Hook 与确认处理判断剩余范围；UI 类型不等于可用 API，空 Hook 不证明后端未实现，toast 不证明真实交易。产品/体验认可与技术 review、合入、真实功能验收分开报告；正式组合须核对共享路由、菜单、跨页链接和 EVM 消费者。协作方式见[交接入口](agent-collaboration.md#unification-的-ui-与前端协作)，固定版本证据见 [DES-88](issues/DES-88.md)、[DES-89](issues/DES-89.md)、[DES-90](issues/DES-90.md)。不重复实现设计师成果，也不擅自修改其开发线。
