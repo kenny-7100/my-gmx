@@ -196,6 +196,8 @@
 
 **有界历史续查的修复条件（2026-12-03）：** 限制单次条数/时间后，游标须按已成功处理的每条记录推进，不能仅在整页完成后保存，否则慢RPC反复超时会永远停在同页；缺回执保留该记录以便重试。游标包含RPC与request identity、创建签名；找到可信终态清游标，遍历到创建边界后下一次回到head以发现新事件。520条历史跨两次check与runtime重建、missing receipt重试回归已通过；内存游标不宣称跨浏览器重载持久化，重载仍从head有界扫描，durable pending继续可恢复。R017“执行后根本没有Removed”的协议/keeper证据仍未闭合，不能用分页替代，见[本轮修复](trd-116-review-findings.md#p2-verification-20261203)。
 
+**同日新增反证：续查进度不能饿死新head。** 仅在到达创建边界后重置仍不足：较新失败尝试F已保存为cursor，旧创建C的详情持续null时，每次check都停在C；后来产生且完整可读的keeper终态K位于F之前，始终不被查询。真实tracker／runtime／durable的完成和取消反例均保留pending且无终态刷新；健康及旧详情恢复对照有效，见[R049](trd-116-review-findings.md#r049--旧回执缺失时历史游标饿死后来新增的keeper终态)。设计和验证需同时覆盖旧历史有界续查与缺口期间新事件出现，不能用“最终会回到head”的假设代替进度保证；不通过无条件丢游标、清unknown pending或增加页数掩盖。该结论来自116新增tracker，不重报3337；原分页保护与可信事件校验继续保留，生产触发频率未核验。
+
 **固定大小地址历史不是完整终态证据（2026-12-03，TRD-116第五轮）：** getSignaturesForAddress最新20条包含失败/无关引用，可信完成事件可落到下一页；每次从同一页开始，durable pending和Check status就可能永久无法前进。必须沿请求创建边界/游标有界续查并保留进度，区分未查完与未执行，不能只增大常量或因账户消失清pending。真实runtime对照在首页完成、事件被20条较新失败记录覆盖后两次检查仍pending，见[R014](trd-116-review-findings.md#r014)。可信program/authority/identity与成功tx检查继续保留；此证据不替代实际多步sender部分成功恢复。
 
 **终态事实与交易回执分别贯通（2026-12-02，TRD-116第三轮）：** 创建请求与keeper执行/取消是同一用户动作的不同交易。tracker已返回keeper签名，不证明最终链接使用它；检查清pending时保存的terminalSignature、controller和唯一交易链接。实际completed/cancelled两类探针均证明状态正确却仍链接创建交易；按阶段保留两种签名事实，终态可直接核对执行/归还，创建证据仍可追溯。后续R010修复分别保存keeper和creation签名，完成/取消A≠B、换池/new pending/new review及真实Button href对照通过；阶段正确不能替代链接正确。此例限定为P3反馈，不升格成终态判断或签名安全缺陷；见[R010](trd-116-review-findings.md#r010)。

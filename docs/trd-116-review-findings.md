@@ -1,5 +1,41 @@
 # TRD-116 持续 Review 问题清单
 
+## Divhead Review 预测（2026-12-03）
+
+**对象：#3407 `72ccf962a51d8c1400a7cb07085f02424f938ceb`，tree `39c0892e52116827db5d07c42685b6b14e0b3773`；结论：需修改（新增 R049），其余关键证据缺口继续保留。** 用户要求创建目标，尽最大可能结合历史复盘、实际 review 与项目品味预测 Divhead 会问什么。本节是有证据的预测，不是 Divhead 已发表的意见；未修业务、发评论或修改 PR／Linear。下一新问题编号为 R050。
+
+**排除边界：** 以已集成、且经祖先核验的 #3337 `58669046a411351e06c2c25af3d25a6490408553` 到本 head 的直接 diff 为 116 范围，共133文件；GitHub `pr view` 的 commits/files 各返回100条，不据该截断列表计算完整范围。增量39条commit本地验签均G；133文件含99生产文件（6164增／462删）、24测试／fixture（5108增／20删）及10本地化（2780增）。不按总行数宣称一半可删，不把 #3337 后续 `a54b8489ff` 的业务缺陷归给116；只核其与116新增消费者的接口兼容性。
+
+**预测依据：** 重新读取 Divhead 在 [#3193 总评](https://github.com/gmx-io/gmx-interface/pull/3193#pullrequestreview-5789044554)、[缺价与资产完整性](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4466217370)、[切网后 replacement 生命周期](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4469286763)、[复用 freshness](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4483646291)，以及 #3201 的 [setter保留用户意图](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4483355226)、[无区分力测试](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4483355273)、[修复遗漏EVM identity](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4519631690)原始评论。#3337直接修复／独立重构沿[既有逐提交复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)与[职责和异步契约复盘](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)使用，不伪造不存在的 inline 意见。
+
+下列高／中／低表示历史倾向与当前证据对“可能提出该问题”的支持强弱，不是统计概率；与缺陷严重度分开。
+
+| 预测的提问／要求 | 支持强度、性质 | 当前具体依据与应准备的回答 |
+| --- | --- | --- |
+| 分页恢复卡在旧回执时，为什么不再检查新出现的keeper事件？ | 高；已证实P2，R049 | tracker:79从旧游标开始、104遇null返回；真实runtime完成／取消反例均保留pending且没有终态refresh。应修当前tracker并保留历史有界续查，不清未知pending |
+| 单独的Solana交易表单为何丢了USD、价格影响及高影响／高费用确认？ | 高；原R044待产品决策 | `PoolLiquidityForm.tsx:41`只展示原子金额换算，quote的`priceImpactUsd20`无UI消费者；EVM有`GmFees`／`useGmWarningState`。先明确各动作覆盖、unknown、阈值及费用口径，不能说滑点已覆盖不利报价，也不能因此从零重做UI |
+| keeper执行后close未完成时，谁负责恢复？为什么还一直显示等待执行？ | 高；原R017证据／产品缺口 | tracker只认可信Removed，runtime无Removed保持executionPending；协议允许close skip，但真实keeper保证未核验。需部署／运行证据或明确owner恢复方案，不能凭Completed header报到账／清pending |
+| 5秒两次getProgramAccounts是否得到生产RPC支持，为什么必须如此频繁？ | 高；原R039运维证据缺口 | `fetchPoolHoldings.ts:78/110`前后discover用于检测staking集合变动；正常可见轮询约24次／分钟／owner，重试／显式刷新另计。需许可、成本及外部staking变化策略；历史终端403不证明浏览器或单方法被禁，不盲加缓存 |
+| 当前release和最终前置版本组合后真的能编译、交易、保留EVM吗？ | 高；集成前置，不重报3337问题 | 本轮fetch实际release `8d7bff4ce81c64714fd605a82a56c41e38944e43`，只读merge-tree 24文件内容冲突（10 locales）；包括116修改的GmListItem及继承交易路径，不能全部归116。最新3337 transport的broadcast要求abortSignal，wait要求fetchTradingEnabled，当前116调用尚沿固定旧契约；选择最终前置后只适配消费者并验组合，不称当前head本身typecheck失败 |
+| 恢复为何挂在详情controller？重载在列表／Trade时何时恢复pending？ | 中；新观察，源码推理／待行为范围确认 | 全部生产restore调用只有`GmsolLiquidityController.tsx:360`；`SolanaPools`列表不挂controller。已有timer支持同一文档内导航／卸载，但完整重载在列表不会靠该入口自动启动，直到进入详情。未做本轮浏览器反例，不新增P2；需确定页面外恢复契约，再在现有合适owner最小接续 |
+| 取消原因已经解码，为何只看到通用取消提示？ | 中；原R010相关的反馈追问，不重开已修链接 | tracker返回`reason`，runtime:153/160只显示通用取消消息；没有保留reason给表单。若作为产品改进，应映射已知原因并保留未知诊断，不直接显示未经处理的协议字符串；keeper／creation双链接当前保护有效 |
+| 测试是否真正覆盖了runtime／缓存，而非controller mock？ | 高（证据追问）；不等于整批测试应删 | controller正式suite mock quote／prepare／runtime，而tracker有真实runtime与storage；R049证明“旧回执缺失＋新终态”的组合未被现有绿测覆盖。应保留一条能在旧代码失败的紧凑回归，不能用测试总数或复制一套mock harness替代 |
+| render-prop只传静态函数、额外lazy边界、剩余controller推导还能否更直接？ | 低至中；可选品味，接续R032／R034 | 需给出简化前后总维护面与加载边界；R034输出／费用映射和具名handler已实施，广泛input抽取／清理合并仍未证更好。无需因为519行就继续拆文件，也不为免一次提问新增公共框架 |
+
+**反证与不应重新提出的旧建议：** R001/R005/R008/R015/R045–R048已修，不用旧版本复现冒充当前发现。GLV支持名单与LP program id是支持范围／部署身份锚点，不因静态常量判为坏硬编码；严格storage保护pending／floor，吞异常的Storage不能直接替换；估值与持仓已分离，不能再建议删除不存在的双路余额；prepare／签名前后模拟与钱包返回校验各有不同信任边界；raw ABI布局常量、cap零语义、wallet-only支出及EVM默认均需保留。不将历史指标TRD-269、Earn延期或额外Shift支持重新报成116缺功能。
+
+| 经验／规范 | 当前触发路径 | 最终消费者／外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-04有界历史进度不能饿死新事实 | 旧before→旧创建receipt null→新keeper事件插入head | runtime终态／pending／refresh，controller新review资格 | **已证伪：R049**。真实tracker、事件codec、PDA、runtime与durable存储，完成／取消两反例失败，健康两对照通过，旧详情恢复后两反例均能完成 |
+| RL-02／#3193未知与完整性 | 稳定mint身份→LP／staking→估值后合并→共享余额selector／TVL | 资产列表、总额、wallet-only支出 | **已保护（定向范围）**：本轮pool／staking／WASM／selector正式suite通过；源码保留R001/R015/R046，未新验生产数据 |
+| RL-04 floor必须到达实际读方 | confirmed／keeper floor→wallet／LP／account snapshot→controller | 可见余额、Max、review／confirm | **已保护（现有受控范围）**：wallet、floor、snapshot、controller正式回归通过；R049导致终态floor/refresh不到达须独立修复，不以相邻绿测豁免 |
+| RL-04多步部分成功与发送资格 | sender→prepare事实／durable→恢复；session→初发／重发 | 已wrap资金、pending、防重复与广播 | **已保护（现有受控范围）**：sender／order兼容suite通过，R045/R047保护保留；未真实签名广播或keeper |
+| RL-05/07独立反例与最终目标 | 当前head定向tests→真实release／3337契约 | review就绪与交付 | **局部已保护／组合未闭合**：16正式文件126项通过；scratch4项2失败2通过；release24冲突、R017/R039/R044未闭合；不能APPROVE |
+
+**验证边界：** 实际delivery checkout上正式16文件126项通过，覆盖controller、sender、tracker、pool／wallet／staking、真实固定WASM、共享余额selector、snapshot／expiry、订单发送兼容及两个form suites。新scratch先用较宽场景发现，再收敛为下述最小序列；最终4项中2个预期业务断言失败、2个健康对照通过，两失败case内部的receipt恢复对照通过。scratch备份到本机`/tmp/trd116-review/`后移除，业务HEAD/tree不变、checkout clean；未新增永久测试／业务提交。历史当前同tree的type/lint/build证据仍只按原记录复用，本轮没有新跑全量、typecheck、构建、浏览器、真实钱包／广播／keeper／部署。两项Pages SUCCESS只证明已报告的分支构建，不证明最新release组合。#3407仍Draft，无人工review和inline；未发布预测或改变外部状态。
+
+**沉淀检查：** 三文档定向docs-check仍为failed，207项既有诊断（147 missing-heading-anchor／60 unsupported-link-syntax），本轮新增行无诊断；新增R049引用使用真实标题锚点，既有round18显式锚点保持原章节归属。人工核对新增本地链接目标及diff检查通过，不称全篇链接检查通过。只在个人基础维护本次三文档，签名提交并推my-gmx；业务现场保持原样。
+
 **R034 三项局部优化实施（2026-12-03，交付 `72ccf962a5`）：已按用户确认实施，定向新旧行为对照通过；整 PR 仍关键证据不足。** 输出／费用纯映射归入现有金额模块，review／close／confirm／准备恢复 ack 使用局部具名 handler，展示错误和阶段在返回前推导。controller 547→519行，两文件合计净增52行，收益是职责与阅读顺序清晰，不称总代码缩减或性能提升。R034 的广泛 input 抽取与清理 effect 合并仍不采纳；详见[本次实施与复审](#controller-local-optimization-20261203)。下一新编号仍 R049。
 
 **R020 集合精简实施（2026-12-03，交付 `61428163e4`）：可选整理已完成，本次 delta 定向复审通过；整 PR 仍关键证据不足。** VI 筛选与价格覆盖守卫共用现有 memo 返回的 requiredMarkets Set，异常／加载路径仍保留市场作用域；生产仅一个文件17增21删，净少4行。开发／交付各3正式文件37项及1个scratch内54组新旧对照通过，类型／lint／格式与diff通过。原R020保持已闭合，下一新编号R049，细节见[实施记录](#quote-scope-optimization-20261203)。
@@ -156,6 +192,7 @@
 | [R046](#r046) | 市场覆盖部分缺失时将健康子集的和显示为完整总 TVL | P2 | 已证实的数据完整性与展示缺陷 | 已闭合：市场来源错误时完整总 TVL 保持未知 |
 | [R047](#r047) | 已成功创建的请求因后续签名历史为空被判过期并清除恢复记录 | P2 | 已证实的终态恢复与反馈缺陷 | 已修复并定向复审通过（`1de27868d6`） |
 | [R048](#r048) | Pools 支付余额同时由 provider 和 controller 独立读取、合并及刷新 | P3 | 有证据的重复数据 owner／可精简 | 已闭合：provider 单一 qualified owner，共享 tokens 与绑定原 owner/key 的刷新；见优化实施记录 |
+| [R049](#r049--旧回执缺失时历史游标饿死后来新增的keeper终态) | 旧回执缺失时历史游标饿死后来新增的keeper终态 | P2 | 已证实的恢复／进度缺陷 | 待修复；完成／取消最小反例已验证 |
 
 <a id="open-verification-20261203"></a>
 
@@ -1787,6 +1824,25 @@ TRD-269 historical APY/performance/GM history/fees/earnings 与 Earn 本 cycle �
 **更小的归属方案：** 在现有 provider 的 Pools 分支对既有钱包余额读取应用确认 floor／订阅，继续由现有 token hook 合并 balance／walletBalance；通过既有 Pools context 暴露该读取的刷新能力。controller 直接消费 selector 的 token，删除第二次 hook、整表覆盖和普通／qualified 双 key 刷新。Trade 分支仍沿用原默认；LP／staking discovery 继续独立，因为资产集合和可用性契约不同。无需新增通用余额服务、缓存或全仓 token 重构；不能只删除 qualified 读取，把普通快照当作 fresh。
 
 **替代已验证到哪一步：** 同一探针对照仅挂一套 qualified hook：一次刷新读取1次；低于floor时两消费者均未知，追上slot300后恢复90；手动刷新失败撤销data，恢复后重新90。真实 hook、SWR、snapshot tracker参与，数据来源受控；这是单一 owner 契约可用的证明，尚未实际修改／完整渲染生产 provider→token hook→controller，也未验证重构后的卸载回调或钱包／RPC切换全组合。正式修复须补这些接缝，并保持R005/R009/R015、原owner刷新绑定、GM-as-pay独立支付源、严格pending和交易页默认行为。该项与R029的key死条件／holdings闭包重复、R021的ack重复触发、R034的纯函数拆分不同，不借旧编号重复报已修复问题。
+
+## R049 — 旧回执缺失时历史游标饿死后来新增的keeper终态
+
+**状态：待修复。P2，已证实的恢复与反馈缺陷；不是资金损失或重复执行证据。** 固定对象为 #3407 `72ccf962a5`。与R014历史20条窗口同处tracker但失败条件不同：现有有界分页与逐条进度已经有效；本项是保存进度后不再看新head。R047保留确认事实和独立keeper对账仍有效，但不能确保tracker会读取新事件。
+
+**位置：** [trackLiquidityRequest.ts:79](https://github.com/gmx-io/gmx-interface/blob/72ccf962a51d8c1400a7cb07085f02424f938ceb/src/domain/gmsol/pools/trackLiquidityRequest.ts#L79)从缓存before开始；93–95行对失败尝试也推进cursor；[104行](https://github.com/gmx-io/gmx-interface/blob/72ccf962a51d8c1400a7cb07085f02424f938ceb/src/domain/gmsol/pools/trackLiquidityRequest.ts#L104)遇旧交易详情null直接返回，未回到head或释放游标；即便92行已遇创建边界，也尚未运行135行的重置。runtime每5秒或手动Check status继续同一函数，缺失详情持续存在就看不到游标之前后来新增的事件。
+
+**最小合法时序：**
+
+1. 请求创建已确认且pending保留`confirmedRequestSlot=100`；地址历史为较新的失败keeper尝试F，以及较旧创建C。
+2. 第一次check跳过F并记cursor=F；C在签名历史可见，`getTransaction(C)`却为null。返回historyComplete=false，继续保留pending，符合未知保护。
+3. keeper后来成功完成或取消并关闭请求，可信Removed交易K出现在head，历史成为`[K,F,C]`，K详情和program／authority／identity均有效。
+4. 后续每次仍请求`before=F`，只取C，持续在null返回。K完全未被消费；两种终态均保持executionPending、durable pending仍在、终态refresh为0。controller:509因submission仍存在禁止新review，516的Check status沿同一受阻路径；该UI后果为源码推理。
+
+**受控验证与反证：** 在实际delivery运行真实事件codec/PDA、tracker、`LiquidityOperations`、submission与localStorage，替换RPC来源和时钟。完成／取消×旧详情持续缺失／健康共4项；缺失两例在最终runtime／pending／refresh对象断言失败，健康两例通过。两失败case先保留失败时观测，再恢复C详情并check两次，均进入正确终态、清pending、refresh一次，证明是被旧receipt阻塞而非事件身份或测试初始化错误。原tracker/controller正式两文件26项通过，完整相关16文件126项通过；现有missing-receipt测试只恢复原有旧事件，未覆盖缺口期间新head出现的组合。
+
+**影响边界：** 在当前JS模块存活期间可持续卡住，普通页面卸载／重挂和Check status不能清除模块cursor；完整浏览器重载会重新从head开始，有机会读到K。若旧receipt恢复，也能回到head。不声称所有请求必然卡住、线上频率已知或刷新后的普通余额必然陈旧；本轮没有真实RPC／keeper操作，终态刷新缺失与普通5秒轮询分开。潜在影响是误导等待状态、缺失完成／取消反馈和阻断同owner后续Pools review。
+
+**最小修正／关闭证据：** 在现有tracker内让新head观察与有界旧历史续查都能前进，例如每次先检查新head再继续旧cursor；保留每次时间／条数上限和逐条进度、可信终态校验、缺失receipt的未知语义，不仅增加页数、每次无条件丢进度或直接清pending。修复后同一最小序列须在C持续缺失时消费K并正确完成／取消、清pending及刷新；同时保留520条历史／超时续查、缺详情后恢复、无终态不误清、跨请求身份及floor持久化失败保护。未获本轮业务修复指令，未实施。
 
 <a id="round18-20261203"></a>
 
