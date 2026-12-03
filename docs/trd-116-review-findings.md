@@ -1,5 +1,7 @@
 # TRD-116 持续 Review 问题清单
 
+**R034 三项局部优化实施（2026-12-03，交付 `72ccf962a5`）：已按用户确认实施，定向新旧行为对照通过；整 PR 仍关键证据不足。** 输出／费用纯映射归入现有金额模块，review／close／confirm／准备恢复 ack 使用局部具名 handler，展示错误和阶段在返回前推导。controller 547→519行，两文件合计净增52行，收益是职责与阅读顺序清晰，不称总代码缩减或性能提升。R034 的广泛 input 抽取与清理 effect 合并仍不采纳；详见[本次实施与复审](#controller-local-optimization-20261203)。下一新编号仍 R049。
+
 **R020 集合精简实施（2026-12-03，交付 `61428163e4`）：可选整理已完成，本次 delta 定向复审通过；整 PR 仍关键证据不足。** VI 筛选与价格覆盖守卫共用现有 memo 返回的 requiredMarkets Set，异常／加载路径仍保留市场作用域；生产仅一个文件17增21删，净少4行。开发／交付各3正式文件37项及1个scratch内54组新旧对照通过，类型／lint／格式与diff通过。原R020保持已闭合，下一新编号R049，细节见[实施记录](#quote-scope-optimization-20261203)。
 
 **第十九轮维护性／品味 review（2026-12-03，交付 `17786d9a38`）：未发现需要新增编号的维护性缺陷，整 PR 仍关键证据不足。** R048／R020 优化保留；报价 hook 的所需市场集合可以局部合并，最终 Set 副本在54组受控对照中保持报价／错误／加载状态一致，格式化后净少4行，归入 R020 可选后续，不重开、不新增 R049。正式16文件126项通过；release22冲突及 R017／R039／R044 继续开放。详见[第十九轮记录](#round19-20261203)，下一新编号仍 R049。
@@ -228,7 +230,7 @@
 | R031 | Solana表单契约放synthetics、stage重复，成立 | 类型归属和运行态联合易漂移 | 中：迁移文件+type-only引用；修复 | 移至domain/gmsol/pools，stage从LiquidityOperation派生；共享组件仅type import，保留动态加载边界；app types、lint、生产构建通过 |
 | R032 | render-prop回传静态函数确实存在；仅为可选建议 | 未见错误；现结构维持Solana外层lazy Providers导入边界 | 低：替换成本高于收益；跳过 | 共享层静态导入config/gmsol违反现边界，为删callback新增动态loader反而更复杂；保留现有两消费者和lazy owner，不强行重构 |
 | R033 | explorer/LP精度/U64/账户size内联，成立；旧值未证错误 | 相同语义有多份来源，容易后续漂移 | 中：替换现成常量/单位表达；修复 | getExplorerUrl、LP9及派生UNIT、SDK U64_MAX、TOKEN_ACCOUNT_SIZE；GLV历史显式USD20→app单位再乘LP单位，与原10^19完全等价；真实价格/容量/WASM历史回归 |
-| R034 | 内联纯推导/四处clear确实存在；仅为可选建议 | 未发现当前错误，重复少量语句不等于职责失控 | 低：抽拆会增参数/分散生命周期；跳过 | 当前input/output与intent/session/review生命周期紧耦合，广泛抽hooks/helpers暂无独立消费者或失败反例；保留现结构和现有回归，不为形式拆文件 |
+| R034 | 内联纯推导/四处clear确实存在；仅为可选建议 | 未发现当前错误，重复少量语句不等于职责失控 | 原广泛方案跳过；用户后续确认三项局部优化已实施 | 仅将outputs/fees归入已有金额模块、命名局部handler、提前推导展示状态，见[实施记录](#controller-local-optimization-20261203)；input与intent/session/review生命周期及各处清理边界保留，不广泛抽hooks/helpers |
 
 开发签名提交`b898548e5d3dbc5eeb206893c71b0df25cf7d926`，精确cherry-pick为既有交付分支`3c6870f8c8d044510b987b943bbff44b05035064`；两侧完整tree同为`33957a67aceca21c591dd37fd2e0d0a14023e809`，新增commit签名均G，GitHub交付commit验证为verified/valid；TRD-116相对固定前置的27条增量提交本地签名均G，历史及message保留。开发线已推my-gmx，交付已快进推origin并更新原Draft #3407正文；不新建PR或整支升级#3337。实时TRD-116七条AC/唯一拆分评论未变，#3337仍OPEN、最新head `a54b8489ff`，本线继承固定`58669046a4`。
 
@@ -847,7 +849,7 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R034 — controller内联输入构建、输出/费用映射等纯推导，清空输入重复四处
 
-**状态：已评估跳过（保留现状，非误判撤回；见[逐项评估](#p3-verification-20261203)）。级别：P3。类别：可测试性/可选简化，不单独阻断review。**
+**状态：用户后续确认的三项局部优化已实施，见[实施与复审](#controller-local-optimization-20261203)；原广泛 input 抽取及清理合并仍评估跳过，非误判撤回。级别：P3。类别：可测试性/可选简化，不单独阻断review。** 下方保留发现时的位置和原建议，当前取舍不再等同于全部保留现状。
 
 **位置：** `GmsolLiquidityController.tsx`（516行）在一个组件内完成：钱包余额并入tokens（66–77）、`GmsolLiquidityInput`构建（182–243，含slippage合法性、shift/withdrawal/deposit分支与`getGmsolDepositAmounts`）、按quote kind映射`outputs`（351–383，含同币池合并与native SOL替换）、`fees`（404–411）及`balanceError`（384–393）。这些都是纯函数性质的推导，目前只能经过带selector/wallet/SWR mock的controller渲染测试覆盖。同目录已有纯模块`liquidityFormAmounts.ts`（`getGmsolDepositAmounts`），正是这类推导的现成归属。另外三连`setFirstValue("") / setSecondValue("") / setLpValue("")`在100、296、430、506行重复四次，`setPayTokenAddress`和`onModeChange`又各有两连版本。
 
@@ -1929,3 +1931,27 @@ PR接口返回base `ad09005b59`；独立fetch和`ls-remote origin refs/heads/rel
 **验证：** development和delivery分别执行4个Vitest文件38项（3个正式文件37项：controller、pool data、真实GLV/WASM；另1个scratch内54组新旧对照）。scratch直接比较修改后的生产hook与临时保存的旧hook，使用独立SWR cache和固定WASM；5条健康非空路径生成真实报价，覆盖6类输入×9种来源条件，完整比较quote params/minimum、错误和loading。两目录`yarn tscheck`（app＋landing）、目标文件ESLint零warning、Prettier和diff检查通过。scratch及旧hook副本均备份到本机`/tmp/trd116-quote-opt-20261203/`并精确移除，不提交永久测试或新fixture；该局部整理不新增行为，复用既有正式保护，避免给4行净精简增加长期测试体积。
 
 本轮没有全量测试、新production build、浏览器／真实钱包／签名广播／keeper／部署验收。没有导入、依赖、静态资源或构建配置变更，旧build仅属历史证据，不称新head构建通过。刷新TRD-116后正文／关系仍不变；#3337最新head仍`a54b8489ff`、本线固定继承`58669046a4`。实际release `af5e06dca7`的最终delivery只读merge-tree仍22内容冲突，未解冲突或验证组合；R017／R039／R044保持开放，与本局部优化分开判断。development推my-gmx、delivery快进推origin并更新同Draft #3407；任务binding／note和个人基础知识接续，不改Linear、不发review评论／请求或转Ready。
+
+## Controller Local Optimization 20261203
+
+**结论：用户确认的三项局部优化已实施，新旧行为定向对照通过；本次 delta 无新增必须修改的问题，整 PR 仍关键证据不足。** 接续 R034，不另建 finding。只改 `GmsolLiquidityController.tsx` 和已有 `liquidityFormAmounts.ts`，不引入新文件、hook、状态或公共表单框架。
+
+1. 输出／费用映射归入现有金额模块的 `getGmsolLiquidityQuoteAmounts`，显式处理五种 quote kind，复用 native token 配置。保留缺 LP 时费用仍可展示、同 mint 合并、未知 minimum 不当作零、SOL 接收选择及缺目标的原行为；原 `getGmsolDepositAmounts` 不变。
+2. review、close、confirm 和准备恢复 ack 在 controller 内使用局部具名 handler。保留所有原 guard、intent/session 快照、迟到结果保护、提交调用、输入清理和 callback 可用条件；ack 的局部 guard 只约束其原可用条件。没有 `useCallback` 或依赖变化。
+3. 按原表达式先推导 `displayError`／`displayStage`，最终 form state 只组装字段；错误优先级、终态／review 取舍不变。输入 builder、各处清理 effect、quote 来源和 sender／pending 生命周期均保留。
+
+controller 547→519行，金额模块32→112行；两个生产文件164增112删，**净增52行**。收益是消除 controller 内嵌的长映射与回调、明确纯推导归属，不是总代码缩减或性能改进。输入抽取及清理合并会扩大生命周期参数与维护面，仍不实施。已有 #3193 对无消费者 mapper／包装及复述实现测试的裁剪，不应被解释为所有纯函数都不得抽取；本次已有模块与真实 form 消费者，不新增框架或永久测试体积。
+
+| 经验／规范 | 当前触发路径 | 最终消费者／外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-01／architecture：现有 owner 与最小充分拆分 | quote→已有金额模块→form outputs／fees | review 收到资产、minimum 和费用展示 | 已保护：9,000组旧表达式对照，另用独立18／8／5数量锚点；缺 LP 仍保留费用，未知 minimum 不清零。无新模块或运行时反向依赖 |
+| RL-04/05：异步身份、部分准备事实和状态清理分别保护 | review prepare→intent/session/mounted→prepared；pending ack→清理 | 迟到结果不可恢复旧 review、不得丢准备资金身份或误发交易 | 已保护：12组迟到成功／失败和8组有／无签名、native／non-native ack对照；96组完整 form 状态对照。原 controller 14项回放与当前均通过，未合并清理 effect |
+| RL-05/07：旧行为对照不等于全部验收，验证实际交付身份 | 原开发签名提交→精确 delivery→类型／构建 | 同Draft代码与局部结论，release组合另计 | 局部已保护：两边同tree、正式46项与临时19项；目标目录分别检查。R017／R039／R044和release22冲突仍未闭合 |
+
+**版本：** 开发 `78c99753bfc981e0c57ddcdb56c742a2d2325e41` 精确签名 cherry-pick 为交付 `72ccf962a51d8c1400a7cb07085f02424f938ceb`，完整 tree 均为 `39c0892e52116827db5d07c42685b6b14e0b3773`。两条新提交及固定前置之后39条116增量提交验签全 G；开发8个既有无关 dirty 文件 SHA256 未变，不混入本次提交。临时源码归档后移除，delivery clean。
+
+**验证：** 两目录各4个正式文件46项（controller14、金额4、固定真实GLV/WASM15、sender13），另3个临时文件19项：原controller回放14、映射对照2、完整controller对照3。临时探针覆盖9,000组输出／费用、96组完整表单状态、12组异步迟到、8组准备恢复确认；既比较旧实现，也保留独立金额锚点。开发首次组合为64项，追加ack对照后重跑该scratch3项；交付最终一次7文件65项全通过，不把探针组合数写成it数量。机械对照确认handler前缀／review-close-confirm主体／展示错误与阶段表达式未改变。临时fixture在首次交付types中有类型错误，归档并移除后针对正式源码重验，不以Vitest通过替代tscheck。两目录app/landing类型、两文件ESLint零warning、Prettier和diff通过，生产app分别构建成功；既有依赖注解、locale import、Sass／Browserslist／chunk警告仍存在。证据与临时源码留本机 `/tmp/trd116-controller-opt-20261203/`，不提交重复测试或原实现副本。
+
+**范围边界：** TRD-116已刷新，正文／关系无变化；固定继承#3337 `58669046a4`不变，开放上游最新仍`a54b8489ff`。实际release更新为`23cc1c4048be293e896cdf34e21b0cf6fc816525`，最终head只读merge-tree仍22内容冲突，未解冲突或验证组合。R017／R039／R044继续开放，无全量测试、新浏览器／真实钱包签名、广播、keeper或部署验收。开发推my-gmx、交付推origin并更新同Draft #3407；个人基础只记录知识，不转Ready、不请求reviewer、不改Linear或发送外部评论。
+
+**收尾核对：** 远端Draft head已确认`72ccf962a5`，最后观察Pages检查仍IN_PROGRESS，不声称CI绿色。development／delivery binding与note接续。两份知识文档链接检查有179项既有语法／锚点诊断（119 missing-heading-anchor／60 unsupported-link-syntax），本次新增或修改行无诊断，新标题唯一且目标链接有效；diff检查通过，不称全篇链接检查通过。个人基础单独签名提交并推my-gmx，不将这些记录混入业务PR。
