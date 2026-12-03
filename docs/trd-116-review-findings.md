@@ -709,6 +709,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 **关闭证据：** 五类真实SDK交易经新调用链validate/prepare/send通过；LUT、签名者、blockhash、canonical、未知program、超限优先费、错误ATA程序等反例仍拒绝；sender签名前后模拟和wallet assertion测试不变。
 
+**用户追问原文件大量删除（2026-12-03，`61428163e4`）：** `transactions/validateWalletTransaction.ts` 从224行缩至23行，是将钱包消息／Lighthouse通用策略迁到 `lib/solana/validateWalletMessage.ts`，订单及Pools sender共同消费，不是删除保护。与继承祖先`58669046a4`直接文本对照：Lighthouse常量／CompactU64／assertion解析／权限／LUT／canonical helpers仅替换reader和assert函数名后完全一致；主指令比较仅适配messageBytes入参及返回包装后完全一致。原wrapper仍对original和signed调用decodeGmsolTransaction，保留协议decoder和公开调用入口；Pools传自己的plan并独立校验请求ABI／金额等。当前delivery重跑原订单wallet mutation和Pools sender两个正式文件29项通过，未签名广播真实交易。迁移扩大了#3337文件的可见diff，但修改目的属于116复用边界；review时应成对查看旧文件与新增lib文件。
+
 <a id="r025"></a>
 
 ## R025 — store指令解码器按ABI表复制一份，reader迁移后保留两处别名转发
