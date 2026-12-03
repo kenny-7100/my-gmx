@@ -758,6 +758,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 **关闭证据：** 改动后Pools prepare/send/reconcile/holdings既有测试通过；genesis不符时prepare与send仍拒绝（若选a）；超时值与订单一致。
 
+**用户追问genesis常量（2026-12-03，`61428163e4`）：** `lib/solana/mainnet.ts` 的 `SOLANA_MAINNET_GENESIS_HASH` 是主网固定网络身份，不是随区块变化的latest blockhash；本轮对官方 `https://api.mainnet-beta.solana.com` 只读调用 `getGenesisHash`，返回与常量完整一致的`5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d`。继承#3337祖先`58669046a4`的rpc.ts已存在相同私有常量，本次将其集中共享给tracker及Pools主动prepare/send校验，未新增第二套网络身份。固定预期值合理；若从待校验RPC自身获取预期值会失去网络判别作用。它能拒绝误配到其他cluster的RPC，不能证明RPC诚实或所有响应正确。未来支持devnet须连同部署和资产配置显式扩展，不应单独放宽此检查。本轮复用紧邻追问中刚完成的Pools sender测试（含wrong-network拒绝），未重复运行、签名或广播。
+
 <a id="r028"></a>
 
 ## R028 — pending记录的失败降级与prepare累加分散在sender与runtime多处且形状不一致
