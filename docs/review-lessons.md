@@ -178,6 +178,8 @@
 
 ## RL-04 入口与状态生命周期
 
+**长期pending不能丢掉当前步骤已知成功的事实（2026-12-03，TRD-116第十七轮）：** 多阶段流程中，sender成功返回与keeper完成之间可能隔很久；durable只保留原始签名／lifetime及前序prepare签名，会让恢复再次把当前请求当从未确认的广播。已finalized创建之后，后续signature history为空且超过旧blockhash lifetime，不应覆盖已知成功或让可验证terminal事件连查询机会都没有。实际sender→storage→live/restore反例与健康／未过期对照见[R047](trd-116-review-findings.md#r047)。修正在现有owner保留当前步骤成功事实／slot，区分broadcast unknown、confirmed、finalized和keeper terminal；confirmed仍可能reorg，不能机械推广为永不回滚。拿不到终态继续可恢复，初次未知广播的真正过期仍应可退出；不以删除expiry、seeded pending或只检查签名查询调用代替串联验证。此问题归本次长期keeper恢复接续，不将继承的共享expiry helper整项算给前置PR；未证明生产RPC频率、自动重复执行或资金损失。
+
 **首次广播的guard不覆盖后续重发（2026-12-03，TRD-116第十五轮）：** 签名前和发送前检查owner/network，不能证明confirmation定时器仍检查资格。逐个枚举首次广播、同签名重发和只读对账，caller的shouldResend既保留pending身份，也须接续当前owner/network／会话策略。停止主动重发与保留unknown pending分别验证：切钱包／离开网络后发送计数应停止，仍跟踪晚确认并保留恢复；不能清pending、标取消或宣称已广播可撤销。同签名多次发送不等于重复执行。真实sender/runtime/session与本地签名受控反例见[R045](trd-116-review-findings.md#r045)；共享transport执行caller策略的遗漏不得归成前置PR缺陷。
 
 修复时须先核对 predicate 的完整含义：原 runtime 将 session identity 与输入／报价 intent 混合在 `isCurrentSession` 内，直接复用会让普通改输入也停止已签交易的重发。现已在原 runtime→sender 契约拆开两者：签名前／首次广播前仍检查 intent，广播后的重发只消费原发送 session、网络和 durable 身份。正式及补充回归覆盖失效、同会话改输入、断连、同地址换连接器、网络离开再返回、pending 保留和晚确认；见[修复复审](trd-116-review-findings.md#r045-r046-repair-20261203)。不新建全局 session，也不把停止重发解释为取消已上链请求。
