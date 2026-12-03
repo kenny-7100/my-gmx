@@ -1011,6 +1011,12 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 **实际验证：** 一份临时 probe 4 个用例，健康与未过期两项通过，live／restore 两项在10处目标 soft 断言失败；最终日志 `/tmp/trd116-round17-confirmed-recovery-final.log`，临时源码备份 `/tmp/trd116-round17-probes/confirmedRequestRecovery.scratch.spec.ts` 后精确移除。真实 SDK/WASM、验证器、本地签名字节、sender、durable storage、runtime 与 tracker 参与，RPC／计时／flag 为受控边界；不是真实钱包／链上广播／线上发生证明。早期“未过期应保持 executionPending”的测试预期已按现有合法 confirming 行为纠正，不将它列成另一缺陷；早期 blanket reload-not-idle 断言已移除，避免与正常完成后可清记录相矛盾。
 
+**真实性与实际影响补核（2026-12-03，用户追问）：保留P2、建议修复；已证实代码故障，不称线上已发生。** 为排除“null history是随意mock出来的不可能响应”，独立核对已安装`@solana/rpc-api`的getSignatureStatuses契约：searchTransactionHistory=true会查local block storage，再查“if available”的archival storage，不保证全部旧历史存在。进一步读取[Agave固定源码812c7f9的get_signature_statuses](https://github.com/anza-xyz/agave/blob/812c7f9c76916aff194cb89b235f6301c3a4b204/rpc/src/rpc.rs#L1598)：recent cache未找到后查rooted blockstore；本地未找到且无bigtable返回None；有bigtable时查询结果`.await.ok()`也会把归档错误变成None，而response context可继续使用当前bank.slot。因此，两次null加较新的context.slot不能证明旧交易从未成功。此为真实RPC实现允许的响应路径，不代表GMX代理当前部署相同Agave版本或已经触发归档故障；关闭transaction history通常会报错，普通RPC抛错也不是本项触发。
+
+补充probe将后续context推进为10001、finalized absoluteSlot=10000／height=9000，keeper事件slot=9998，创建仍为此前finalized slot200；排除事件slot晚于受控当前读取slot的时序疑问，并模拟创建历史已超出recent cache。live/restore仍在10处目标断言失败，健康／未过期两项对照通过，最终4项中2失败2通过，10.04秒；日志`/tmp/trd116-r047-authenticity-controls.log`。真实SDK/WASM／本地合成签名／sender／storage／runtime／tracker参与、RPC受控，临时文件备份`/tmp/trd116-r047-authenticity-probes/`后移除，业务HEAD/tree未变且clean。未对生产RPC注入故障或新增资金交易。
+
+实际影响严格限定：错误报“未上链过期”、丢失请求恢复记录／检查入口和keeper回执，未消费terminal slot。**expired分支仍会调用普通余额refresh，不能称余额必定不刷新或永久陈旧。** 正常创建与keeper通常很快完成，且签名历史始终可查时不触发；更相关的是页面关闭／切网暂停后长期恢复、RPC历史不完整或归档失败。即使keeper也查不到，抹掉已知成功创建仍是错误；可信keeper可查的probe证明该前置分支还会阻断独立终态证据。允许用户再次review只代表pending这一层阻断解除，余额／报价等其他限制仍在，没有证明自动重试、重复执行或资产损失。生产触发频率未核实，按**有条件的恢复与状态准确性缺陷**处理，不升P1、不宣称每笔交易都会受影响。
+
 ## 独立保留的既有事项
 
 多步 prepare 部分成功后的失败／存储失败／重建 runtime 已在后续[P3处理切片](#p3-verification-20261203)补入实际 sender 的受控组合证据；早期“延期”记录仅属历史，不能继续列为当前未执行项。真实浏览器、钱包、广播和 keeper 组合仍未验；R017“已执行未关闭”是另一条独立恢复边界。#3337 前置及 release 冲突／最终组合继续在 issue 交付记录维护。
