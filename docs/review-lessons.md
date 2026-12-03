@@ -162,6 +162,8 @@
 
 ## RL-04 入口与状态生命周期
 
+**复用交易入口也须接续页面生命周期（2026-12-03，TRD-116第十轮）：** 新Solana box复用header/输入/Modal，却绕过旧GmSwapBox的未提交金额自动刷新blocker；pending持久化不能保护尚未提交的useState输入。沿实际box→blocker→自动更新决策核验，区分可见Modal已有保护与普通输入阶段。真实controller/决策反例及现成hook正向对照见[R022](trd-116-review-findings.md#r022)；未执行真实浏览器重载，不推断广播丢失或重复支付。
+
 **自动fallback不能重新解释旧币种输入（2026-12-03，TRD-116第八轮）：** 默认值用于初始化，不代表已有选择失效时可直接沿用原数字。GLV成员刷新使有效支付币从GM变USDC，controller按新decimals解析旧firstValue，旧review虽正确废弃，新review却仍可使用被重解释的金额。应在有效mint变化的状态owner处清空/要求重新选择，并同时保留intent失效保护；同mint正常价格/余额tick不应清空。真实React状态与WASM quote反例、显式切币和恢复对照见[R018](trd-116-review-findings.md#r018)，方法对应[#3201旧状态与setter意见](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4483355226)。新quote有效不等于保留了用户原始支出意图；不据此声称旧review能签名或自动广播。
 
 **固定大小地址历史不是完整终态证据（2026-12-03，TRD-116第五轮）：** getSignaturesForAddress最新20条包含失败/无关引用，可信完成事件可落到下一页；每次从同一页开始，durable pending和Check status就可能永久无法前进。必须沿请求创建边界/游标有界续查并保留进度，区分未查完与未执行，不能只增大常量或因账户消失清pending。真实runtime对照在首页完成、事件被20条较新失败记录覆盖后两次检查仍pending，见[R014](trd-116-review-findings.md#r014)。可信program/authority/identity与成功tx检查继续保留；此证据不替代实际多步sender部分成功恢复。
@@ -202,6 +204,8 @@
 **交易金额展示精度（2026-11-27，TRD-116 真实验收）：** 不凭组件的displayDecimals参数判断保留精度。AmountHumanValue内部formatAmountHumanParts先走默认4位formatAmount，再补6位，会把0.000669098显示成0.000700、微额费用显示为0；minimum显示同样受影响。Solana池表单/确认使用显式token decimals直接格式化bigint，unknown保持unknown，并以实际渲染测试核对输出、minimum及1 atom费用；不要为局部问题修改所有共享/EVM显示。来源：[TRD-116](issues/TRD-116.md#gm-取出完成与金额精度修复2026-11-27)，业务提交1c8a1f975d。
 
 **2026-11-26 只读样本与验收边界：** [TRD-157](issues/TRD-157.md#测试协作经验2026-11-26) 中，可实施不等于已验收；单测证明 fixture 下的逻辑，真实 RPC 数据回放证明该样本的数据链路，均不能自动扩大为页面、钱包或未取得的特殊账户验收。缺少罕见样本时，先明确现有证据与缺口，再由验收负责人决定是否接受当前测试依据，不自行宣称“单测就够”。公共 owner 地址可用于只读校验，不代表能连接或控制该钱包。挑选样本须确认它经过实际 Store/season/索引/vault 等筛选后能到达目标分支；程序扫描的零结果仅覆盖所记录网络、布局、slot 和现存账户，不能推断历史或其他部署不存在该状态。
+
+**TRD-116第十轮具体裁剪（2026-12-03）：** mock Button/Modal配手填review状态，只断言onReview/onConfirm回调次数的it不能替代真实controller review→prepare→confirm保护；按现行测试准入删前者，保留后者及真实小额/unknown渲染。不能因一个冗余it就按行数删除WASM/字节回归，来源见[R023](trd-116-review-findings.md#r023)。
 
 **要保护的判断：** 通过的测试要能说明目标行为。先问“旧实现或缺少该 guard 时，这个输入是否仍通过？”对关键保护可定向做反例验证，不要求普遍 mutation testing，不以 mock 调用次数或样例数量代替业务结果。
 

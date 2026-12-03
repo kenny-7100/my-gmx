@@ -1,11 +1,11 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**。原十七项问题仍待统一处理；第九轮新增三项P3维护/简化问题R019–R021，合计二十项待处理，另有R017一项P2恢复证据缺口待补证/待决策。三项维护问题不等于三项新增业务缺陷，也不单独阻断人工review；整PR的需修改结论仍由既有业务问题支持。最新证据见[第九轮记录](#第九轮维护性架构复用与局部精简)。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**。第十轮新增R022（P2，未提交输入未接自动刷新保护）及R023（P3，重复mock回调用例），R020补充VI身份推导的依赖收窄证据，合计二十二项待处理，另有R017一项P2恢复证据缺口待补证/待决策。维护/测试精简意见不等于新增资金缺陷，也不单独阻断人工review；整PR仍有既有业务问题待修。最新证据见[第十轮记录](#第十轮计算依赖与既有生命周期复用)。
 
 ## 范围与维护方式
 
 - 当前范围为TRD-116增量，排除属于#3337的实现；范围外依赖只记录影响及来源，不混入本任务缺陷。
-- 后续发现继续追加到本文件，下一项从`R022`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
+- 后续发现继续追加到本文件，下一项从`R024`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
 - 区分已证实缺陷、明确规范问题、证据缺口及可选建议。状态可用待统一处理、待补证、已修复待复审、已闭合、已撤回；改变判断时保留原因与对应版本。
 - 统一修复时按条记录开发/交付commit、实际验证与复审结论；不能仅凭代码已改或其他测试通过标记闭合。每轮review在轮次记录追加实际head/base和新增/更新编号。
 - 本文件维护问题正文及后续处理状态；issue记录保留阶段结论与验证历史，通过链接接续，避免两处同步维护同一问题。
@@ -33,8 +33,10 @@
 | [R017](#r017) | 已执行但未关闭请求的恢复策略尚未闭合 | P2风险 | 协议已核实的恢复证据缺口 | 待补证/待决策 |
 | [R018](#r018) | GLV成员自动回退更换支付币却复用原币金额 | P2 | 已证实的输入单位与交易意图缺陷 | 待统一处理 |
 | [R019](#r019) | Pools费用准备绕过已有Solana费用与rent读取入口 | P3 | 有证据的维护/复用问题 | 待统一处理 |
-| [R020](#r020) | 容量计算依赖整个pools快照而随输入重复执行WASM | P3 | 有证据的维护/计算边界问题 | 待统一处理 |
+| [R020](#r020) | 容量与VI身份推导依赖过宽，随无关输入重复计算 | P3 | 有证据的维护/计算边界问题 | 待统一处理 |
 | [R021](#r021) | 准备确认动作由runtime与controller重复发起刷新 | P3 | 已验证的重复工作与owner问题 | 待统一处理 |
+| [R022](#r022) | Solana Pools未提交输入未接入既有自动更新刷新保护 | P2 | 已证实的输入生命周期接缝缺陷 | 待统一处理 |
+| [R023](#r023) | 表单保留仅验证mock回调转发的重复用例 | P3 | 明确测试准入不符合/可精简 | 待统一处理 |
 
 ## 首轮来源与证据边界
 
@@ -306,7 +308,7 @@
 
 <a id="r020"></a>
 
-## R020 — 容量计算依赖整个pools快照而随输入重复执行WASM
+## R020 — 容量与VI身份推导依赖过宽，随无关输入重复计算
 
 **状态：待统一处理。级别：P3。类别：有证据的维护/计算边界问题，未量化用户延迟。**
 
@@ -315,6 +317,10 @@
 **真实补证与边界：** scratch组合真实`useGmsolPoolData`、SWR、`GmsolPoolsContext`、`GmsolPoolsDataProvider`和固定WASM，外部账户/SDK来源受控，selector与wallet边界受控。稳定GM容量加载后，仅令同一上层React输入状态依次变为`1`、`12`，生产`getGmsolPoolSellable`用spy委托真实实现，计数为2；poolAccounts及depositMarketTokensData引用、最终sellable数值均不变且无error。无需重算预期0的断言失败。这是与真实provider同构的输入重渲染证据，不是完整SyntheticsStateProvider/page运行或GLV耗时基准；未证明可感知卡顿。
 
 **最小简化：** 让capacity计算只依赖实际sdk/account/price/selected-pool输入，展示provider再组合timeRange/持仓/错误；可以在现有provider内单独memo容量，无需新cache class、全局WASM实例或通用服务。余额与mintable可能通过目前混合token对象耦合，先保留必要引用变化，勿为躲重算遗漏价格/供给更新。验收时输入/周期更新不重建容量，但pool、账户、供给、价格更新必须重算；保留GLV成员隔离、error恢复和每次可变模拟器独立释放。该建议不要求缓存quote模拟器。
+
+**第十轮同类依赖边界补证（独立修正位点，不重复编号）：** `useGmsolLiquidityQuote.ts:18–35`的VI身份推导依赖整个`input`。实际只消费marketAddress、glvAddress、shift的toMarketAddress及账户/GLV成员来源；金额、slippage、native pay/receive变化不改变VI地址，却重做筛选、base64解码、完整Market布局校验及pubkey提取。真实hook/SWR/WASM探针先用固定GLV与1 USDC报价，再仅改为2、3 USDC；两次地址推导，预期零次的断言失败，报价确实递增且最终params为3,000,000 atom、error undefined。没有证明RPC重复发送或用户可感知卡顿。
+
+**已验证的局部替代及边界：** 在临时模块副本中将该memo依赖收窄为`accounts、marketAddress、glvAddress、toMarketAddress、glvAccounts`，报价memo仍依赖完整input。相同真实WASM探针通过：金额变更时地址推导零次，报价及params更新；poolAccounts或glvAccounts引用变更各触发一次推导。正式文件未改，副本验完删除。这一对照没有覆盖全部shift目标、缺失输入、成员内容变更、RPC失败/slot及完整页面；修复后仍须按真实来源变化复验。此处和capacity是两个局部修改点，关闭R020不能只改其中一个；不新建缓存、共享可变simulator或跳过账户字节校验。
 
 <a id="r021"></a>
 
@@ -327,6 +333,30 @@
 **实际补证：** 真实controller、真实单例LiquidityOperations及submission持久化；wallet/selector、quote、池refetch与SWR mutate边界受控。使用有效owner与配置mint，合法seeded无signature的prepare记录；mount后调用一次onAcknowledgePreparation。pending清除、runtime idle和输入清空均通过，同一动作的pool refetch=2、mutate=2，期望单次刷新断言失败。该用例只验证已有prepare记录的确认动作，不替代已延期的实际sender多步部分成功组合；未签名/广播，也未证明旧余额覆盖新值（floor仍必须保护）。
 
 **最小简化：** 保留runtime作为清pending及owner-scoped刷新责任方，删除controller额外的`void refresh()`；controller保留SOL→WSOL选择、金额和本地review/error重置。runtime仍应捕获刷新失败并提供现有反馈；不要将刷新迁回页面或以删除恢复跟踪作为简化。关闭时验证有效确认只刷新一次、无效/过期request不重复刷新、错误可见、身份隔离与卸载后行为。
+
+<a id="r022"></a>
+
+## R022 — Solana Pools未提交输入未接入既有自动更新刷新保护
+
+**状态：待统一处理。级别：P2。类别：已证实的输入生命周期接缝缺陷；实际浏览器重载未执行。**
+
+**位置、归属与可达条件：** 新增`SolanaLiquidityBox.tsx:13–28`用controller/form替代EVM `GmSwapBox`入口，却未接续后者44行的`useBlockAutoReload(hasPendingInput)`。共享`selectPoolsDetailsHasPendingInput`已从同一first/second/LP输入计算资格，通用`lib/pwa/blockAutoReload.ts`已提供计数及清理。Solana的金额来自`useGmsolPoolsDetailsState`中的useState，刷新会清空。应用有新build且在线、允许记录重载、未曾重载该build，用户已操作后将标签隐藏至少5分钟时，`getAppUpdateAction`可返回reload，`useAppUpdateBanner`会调用reloadFromNetwork。此时即使输入金额非零也没有blocker。属于116新入口漏接共享生命周期，不要求修改#3337。
+
+**证据与反证：** 真实controller输出有效的Pay="1"、idle、busy=false、canReview=true，配合真实`useIsAutoReloadBlocked`及`getAppUpdateAction`，结果为false/reload，期望true/offer的两项soft断言失败。钱包、selectors、报价、prepare/submit及数据源受控，没有真实重载或钱包操作。正向对照在同一树挂载现有`useBlockAutoReload(true)`后得到true/offer，卸载恢复false/reload。完整Solana box/page、浏览器隐藏计时和reloadFromNetwork未动态执行，丢失金额的后果由真实useState及更新消费者源码确认。
+
+**不能扩大的结论：** 实际Modal已在可见时注册刷新保护，故不能写成review弹窗也无保护；本反例限定未提交且无可见Modal的输入阶段，不证明广播后重复支付或pending丢失。交易持久化和页面输入生命周期是不同责任，不能用durable pending代替此保护。
+
+**最小修正与关闭证据：** 在Solana box现有入口组合`selectPoolsDetailsHasPendingInput`与`useBlockAutoReload`，沿用共享金额判定和卸载清理，不新增自有timer/storage/window监听。验证空输入→有效first/second/LP输入→清空、pool/网络切换及卸载的最终blocker/update决策；与已有Modal阻断计数共存。保留交易runtime卸载后跟踪及pending恢复，不将生命周期保护误实现为取消已广播交易。
+
+<a id="r023"></a>
+
+## R023 — 表单保留仅验证mock回调转发的重复用例
+
+**状态：待统一处理。级别：P3。类别：明确测试准入不符合/可精简，不单独阻断人工review。**
+
+**位置与具体删减：** `PoolLiquidityForm.spec.tsx:71–79`的`requires the confirmation button separately from the form button TRD-116`使用mock Button（直接渲染onClick）和mock Modal（按传入isVisible返回children），手填stage=review，再仅断言onReview/onConfirm两个mock的调用次数。它覆盖静态回调转发，未触及controller的准备、签名或确认资格；与共享testing policy的“mock asserting a mock”和trivial forwarding排除项相符。当前没有该用例修复过已发布生产故障的证据，不能援引生产回归例外。#3193 Divhead对仅复述实现的spec裁剪意见在此有具体落点。
+
+**最小简化与保护：** 删除这一个it，移除仅服务它的fireEvent、回调返回值及独立mock设置；保留同文件的真实formatAmount小额output/minimum/1 atom fee及unknown minimum渲染回归。`GmsolLiquidityController.spec.tsx:164`已实际执行review→prepare完成→显式confirm，并检查review前不submit、不请求钱包；后续金额/connector改变废弃review、失败重试等用例具有真实状态转换，不能一并删除。本轮原表单3项及controller8项通过，判定来自源码和准入规则，而不是“当前测试失败”。正式删除未实施，关闭时复验保留的金额渲染及controller行为即可，不增加替代的mock按钮spec。
 
 ## 独立保留的既有事项
 
@@ -344,6 +374,8 @@
 | 6 | 2026-12-03 | 同一head/tree；价格保留快照、来源错误及review后最终资格 | 新增R016；与R005/R009/R015区分根因 | 需修改；合计十六项待统一处理 |
 | 7 | 2026-12-03 | 同一head/tree；请求执行/关闭边界与重载后的最终操作状态 | 新增R017恢复证据缺口；未新增独立已证实业务缺陷 | 需修改；十六项待统一处理，另有一项待补证/待决策 |
 | 8 | 2026-12-03 | 同一head/tree；自动fallback、有效支付mint及原单位输入 | 新增R018；旧review失效、恢复和显式切币对照通过 | 需修改；十七项待统一处理，另有R017待补证/待决策 |
+| 9 | 2026-12-03 | 同一head/tree；维护性、架构复用与局部精简 | 新增R019–R021；PDA旧建议补证 | 需修改；二十项待统一处理，另有R017待补证/待决策 |
+| 10 | 2026-12-03 | 同一head/tree；计算依赖、自动更新生命周期及测试准入 | R020补VI推导/临时候选对照；新增R022–R023 | 需修改；二十二项待统一处理，另有R017待补证/待决策 |
 
 2026-12-02：按用户要求将四项问题迁入本持续清单，后续多轮review继续在此累积，最终统一处理。此次只整理文档，未重新review源码、执行新业务测试或实施修复。
 
@@ -630,3 +662,47 @@ composition探针最初遭遇Vitest export-star循环导致getPoolUsdWithoutPnl/
 **集成与收尾：** 开始/结束3407、3337、release head均未变化。3407 OPEN Draft/CONFLICTING、正式review与inline均空，仅两个Pages SUCCESS。本轮merge-tree复核release组合仍12文件冲突；与最新3337组合冲突在GmListItem、GmsolSyntheticsStateProvider、sendSignedTransaction三文件。最新前置的broadcast新增必需abortSignal，confirmation新增fetchTradingEnabled，networkCosts改用slot-scoped fee cache；未来承接时适配116调用并复验，不能声称当前65项证明新接口组合可用。本轮只读预演，没有merge/解冲突、改依赖/子仓库或业务提交；没有全量、types/lint/build、浏览器/钱包、签名/广播、keeper、部署或外部评论。原23commit签名及增量diff检查通过；知识文档另按链接/diff检查后签名推送个人基础。
 
 **本轮文档检查：** agent:docs-check精确选择三份文档，检查145个本地链接；原报告failed，53项诊断为32条missing-heading-anchor、21条unsupported-link-syntax。逐项核对诊断行、目标文件及唯一显式HTML rNNN id，全部存在；新增6项也是R019–R021的HTML锚点及对应链接，属于既有检查器的语法支持边界。没有修改检查器或历史锚点，也不将原报告写成passed；git diff --check通过，外链可达性未验证。
+
+### 第十轮：计算依赖与既有生命周期复用
+
+2026-12-03。按本轮用户指定的可维护性、简洁和架构复用重点，创建并执行T3深度review目标。业务保持只读，继续积累问题。#3407 head为`b55e15ba108161e1a31ca815e5c66ea77a7e0305`；按实际已集成#3337祖先`58669046a411351e06c2c25af3d25a6490408553`之后的112文件、23commit审归属。开发v3 head为`53a1fab593af8db7b1c59e4eb5c9875186677d42`，完整tree与PR仍同为`65de68e0e7d588373d25667cee197e888d2a9fd2`。开工前两个目录均clean；知识入口读取个人基础最新问题表、RL和失败复盘。
+
+**需求与去重：** 实时TRD-116正文、关系、唯一评论未变，updatedAt仍2026-12-02T02:40:12.691Z。对照七条AC检查共享列表/details/navigation、当前估值/composition/capacity、wallet+staking与spendable分离、quote/unsigned request/fee/rent、网络/钱包/错误/pending/恢复、真实GLV历史及EVM保持；TRD-269、Earn和实际sender多步prepare组合延期保持原边界。先对照R001–R021，未重报已有slot/价格/容量/disabled/fallback/终态问题。新增R022为输入生命周期接缝，R023为测试准入尾项；VI依赖补入R020，明确它和capacity是两个修正位点。
+
+**维护性判断与可执行的删减：**
+
+- R019已有公共fee/rent owner、R021已有runtime刷新owner，仍是改动窄、收益明确的删减，不重新编号。R020可在现有provider/hook内收窄计算依赖；金额仍必须改变真实quote，账户/GLV成员/市场变化仍必须更新身份。临时候选只提供有限对照，不建设新cache或共享可变simulator。
+- R022组合已有输入selector与自动刷新blocker；durable交易恢复不替代未提交输入保护。实际Modal可见时已有blocker，已作为反证保留。R023只删具体mock转发it，真实controller状态保护及小额/unknown渲染须保留。
+- 可选、未编号：本地unknown→Uint8Array复制及prepare/sender中的相同cast可接已有`lib/solana/bytes.ts`的`copySolanaBytes`，主体实现相同，主要减少重复断言；未替换验证。`QuoteDetails`的零填充输出、无人读取的quote层priceImpact传播可在触及时收窄至各kind真实字段，不要求新泛型框架或删除协议report解码。四份Pools spec复制WASM初始化，可共享纯初始化部分；现有交易测试helper还生成钱包，不能为复用直接引入无关副作用。这些仅为可选整理，不新增阻断。
+- 保留controller/form和runtime的职责、共享PoolsData、session token、wallet validator、严格pending/floor存储、准备及签名前后的独立校验/模拟。sender activeOwners与共享gate不能机械合并：gate在session切换时释放，旧sender仍可能未退出；删除局部锁需另证同owner切回的竞争。Storage吞异常、Classic-only ATA和不同舍入minimum继续作为错误复用的反例；少代码不能作为撤销这些保护的依据。
+
+**经验应用账本：**
+
+| 经验/规范 | 当前触发路径 | 最终消费者或外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| architecture最小设计、RL-01计算归属 | amount→input→VI身份memo；accounts/GLV→同一memo | 地址集合、真实WASM quote/params | **维护需修改**：原实现2次重解析；候选零次且quote更新，来源引用变化仍重算；补入R020 |
+| RL-04入口生命周期、已有GMX owner优先 | Solana box输入→blocker缺席→自动更新决策 | 未提交金额与reload/offer | **已证伪/需修改**：R022最终false/reload；现有blocker对照true/offer，实际浏览器重载未执行 |
+| RL-05及#3193人工意见：测试要能暴露错误 | mock Button/Modal→手填review→mock回调 | 静态点击转发，未到准备/签名资格 | **准入需修改**：R023只删具体it；controller和金额渲染本轮通过，不能扩大删除范围 |
+| RL-02/04新事实到最终消费者、部分成功分阶段 | floor/来源失败→holdings/quote/review；sender→pending/keeper | 可花费金额、资格与重复支付保护 | **既有缺陷仍开放/证据受限复用**：同tree保留R001/R005/R009/R015/R016；相邻suite通过不关闭它们，实际多步组合仍延期 |
+| RL-01/07必要边界与最终组合 | gate/session、wallet校验/双模拟→sender；release/新前置→集成 | 钱包竞争、安全字节及生产组合 | **局部保护/组合未闭合**：真实wallet validator/send suite通过，未删防线；release仍12文件冲突，不能把head验证写成组合通过 |
+
+历史意见本轮实际重读#3193总评5789044554及#3201 inline4483355226，结合本地两次#3337失败/独立重构复盘，分别作用到复制策略、低价值测试、输入语义、共享owner和必要校验边界；不把#3337已有实现重新归因到116。
+
+**实际验证：** Node22.17.0、Yarn4.12.0；全部运行命令级`NODE_OPTIONS=--max-old-space-size=8192`。vendor与node_modules WASM摘要均匹配配置`e82184caacc60828f024743f88a0a92d97b9d3d55db6839e0d3fab8a9b46c840`，依赖/子仓库未改变。
+
+| 批次 | 精确有效范围 | 结果与限制 |
+| --- | --- | --- |
+| isolated输入生命周期 | controller、PoolLiquidityForm、autoReload scratch，3文件13例 | 11项既有通过，1项scratch正常blocker对照通过，1项反例在2个soft业务断言失败；真实controller/blocker/决策，source边界受控 |
+| isolated报价依赖 | composeGlvs真实WASM、sendLiquidityTransactions、订单validateWalletTransaction及quoteDependencies scratch，4文件39例 | 38项既有通过，1项scratch在VI推导2而非0次处失败；真实quote输出/params及error对照通过，未证明RPC重复或延迟 |
+| shared更新决策 | `src/lib/pwa/appUpdateDecision.spec.ts`，1文件9例 | 9项通过；isolated因shared-worker标记收集0例，随后按实际配置只跑此文件，不将零收集称通过 |
+| isolated临时候选 | quoteDependenciesCandidate scratch，1文件1例 | 金额更新零次VI推导、quote更新，poolAccounts/glvAccounts引用变化各一次；仅临时副本，不是正式修复或全矩阵 |
+
+第一批命令误含不存在的`src/lib/pwa/__tests__/appUpdateDecision.spec.ts`，实际只执行表中3文件；定位真实路径及shared标记后独立执行9项。四次有效运行分别9.00s、10.29s、0.365s、8.78s，不合称一次全套。共58项既有定向测试通过，另2项scratch对照通过、2项反例失败。React18旧render及Browserslist提示不当作业务发现。日志`/tmp/trd116-round10-{reload,quote,update-decision-shared,quote-candidate}.log`；scratch及候选备份`/tmp/trd116-round10-probes/`后精确移除，永久记录保留可重建序列，不依赖临时目录长期存在。
+
+**转换和未闭合：** idle输入→新build+隐藏五分钟只验证真实blocker/决策，未实际reload；已有blocker挂载/卸载对照通过，可见Modal由源码确认保护。报价1→2→3 USDC验证真实GLV WASM及params；候选只验证金额和账户/GLV来源引用变化，未动态覆盖全部shift目标、成员内容、无输入、错误/slot或完整页面。实际sender多步首笔成功后拒签/失败/存储失败/重载继续延期。其他来源/slot/fallback既有反例按同tree受限复用，不称本轮重跑。
+
+**版本和集成：** 收尾3407/3337 head未变，3337最新仍`a54b8489ff847b43c615b7eb63c088bc9b241d74`，不直接作为相减基线。PR元数据base.sha/baseRefOid为`ad09005b59c15c6ad53b4aedfb195da14fa9a3d4`；分支API与git ls-remote共同确认官方release仍`131547ea9d7db3b6c58b00878216b42c1fe370dd`，不能据PR payload断言本轮release又前进。以实际branch head只读merge-tree仍12文件冲突，日志`/tmp/trd116-round10-merge-tree.txt`；未合并、解冲突或验证最终组合。3407仍OPEN Draft/CONFLICTING，review/inline均0，只有app/home两项Pages SUCCESS。未重新逐提交验签，同一23commit沿用前轮证据；知识提交另显式签名核验。
+
+开发v3最终clean、HEAD/tree未变。未全量、types/lint/build、浏览器/桌面移动、真实钱包、签名/广播、keeper、部署或外部评论；结论仍**需修改（NEEDS CHANGES）**。本轮目标完成只指审查、反证、去重和个人知识收尾，不代表统一修复、完整AC验收或可合入。
+
+**本轮文档检查：** agent:docs-check精确选择三份文档，检查150个本地链接；原报告failed，59项诊断为36条missing-heading-anchor、23条unsupported-link-syntax。逐条按诊断行核对，全部对应已存在且唯一的显式HTML rNNN锚点或指向该锚点的链接，属于沿用的语法支持边界；未改检查器或既有锚点，不将原报告写成passed。23个问题id唯一、下一项R024；其余支持语法的链接无诊断，git diff --check通过，外链可达性未验证。
