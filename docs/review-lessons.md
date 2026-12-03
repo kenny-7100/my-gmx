@@ -144,7 +144,11 @@
 
 **同地址也可能换了钱包连接器（2026-11-27）：** TRD-116自审发现，地址/网络/金额相同不代表签名会话相同；Phantom与Solflare可暴露同一owner。把明确选中的walletId发布到session，并作为review、异步结果与发送guard的依赖；不要用每render变化的sign函数identity代替业务会话identity。受控测试应覆盖同地址切连接器后旧review失效，以及签名等待期间guard变false。见[TRD-116回归](issues/TRD-116.md#同地址钱包切换保护与共享回归2026-11-27)。
 
+**P2修复后的具体保护（2026-12-03，TRD-116）：** 执行确认floor与各来源普通读取watermark必须分开：前者跨来源约束已发生事实，后者只保证本来源不倒退。把每次holdings轮询slot广播成全来源floor，会让另一读源持续“落后”；重载时也不能用较新的普通poll水位覆盖已持久化的execution floor。Market/Mint、GLV、VI、collateral均保留owner/RPC/来源范围context并在接受结果时重查floor，最终字段与review资格消费同一判断。另核实SWR手动mutate拒绝可能保留旧data且不更新hook error；本轮估值与qualified余额将成功快照/失败作为同一key的显式结果发布，失败撤销可交易资格，独立可核验的持仓身份/数量继续展示。真实hook失败→恢复和late result反例见[十四项P2修复](trd-116-review-findings.md#p2-verification-20261203)，不能只断言mutate被调用或RPC参数正确。
+
 ## RL-03 资格条件属于具体用途
+
+**GLV正cap修复的精度边界（2026-12-03）：** 成员amount/value cap针对post-deposit持有量；GM-as-pay与新minted GM都计入。value须按固定SDK的post-deposit池价值/供给算到USD20，不能先截断整GM价格再乘余额，也不能无依据“price+1”以保守代替精确判断。独立GM-as-pay样本exact cap通过、cap少1atom拒绝；正常collateral路径仍受同一guard。Model不校验的Market Enabled位在quote入口补齐，API disabled在controller最终资格再次消费，资产后备展示继续保留。此条不代表真实keeper验收，详见[R012/R013修复](trd-116-review-findings.md#p2-verification-20261203)。
 
 **真实SDK报价成功不代表协议动作资格完整（2026-12-03，TRD-116第四轮）：** 固定WASM的GLV model累加余额/计算mint，不校验keeper的成员post-deposit amount/value cap；已有容量headline也不是本次动作guard。满正cap仍可产生正输出、通过unsigned build/validate并在真实quote hook/controller中允许review，见[R012](trd-116-review-findings.md#r012)。原始Market关闭Enabled并同步API disabled后，价格/流动性模型仍可报价，而创建程序会拒绝，见[R013](trd-116-review-findings.md#r013)。逐项对照SDK模型、创建阶段与keeper阶段，沿同一条链检查最终按钮；不要用创建simulate替代keeper规则，也不要因后续simulate可拒绝就显示已知不可用动作。保留资产身份与禁止存入分开；每条按实际可达阶段限定费用/资金影响，不把模型缺guard外推为已发生损失。
 
@@ -167,6 +171,8 @@
 **复用交易入口也须接续页面生命周期（2026-12-03，TRD-116第十轮）：** 新Solana box复用header/输入/Modal，却绕过旧GmSwapBox的未提交金额自动刷新blocker；pending持久化不能保护尚未提交的useState输入。沿实际box→blocker→自动更新决策核验，区分可见Modal已有保护与普通输入阶段。真实controller/决策反例及现成hook正向对照见[R022](trd-116-review-findings.md#r022)；未执行真实浏览器重载，不推断广播丢失或重复支付。
 
 **自动fallback不能重新解释旧币种输入（2026-12-03，TRD-116第八轮）：** 默认值用于初始化，不代表已有选择失效时可直接沿用原数字。GLV成员刷新使有效支付币从GM变USDC，controller按新decimals解析旧firstValue，旧review虽正确废弃，新review却仍可使用被重解释的金额。应在有效mint变化的状态owner处清空/要求重新选择，并同时保留intent失效保护；同mint正常价格/余额tick不应清空。真实React状态与WASM quote反例、显式切币和恢复对照见[R018](trd-116-review-findings.md#r018)，方法对应[#3201旧状态与setter意见](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4483355226)。新quote有效不等于保留了用户原始支出意图；不据此声称旧review能签名或自动广播。
+
+**有界历史续查的修复条件（2026-12-03）：** 限制单次条数/时间后，游标须按已成功处理的每条记录推进，不能仅在整页完成后保存，否则慢RPC反复超时会永远停在同页；缺回执保留该记录以便重试。游标包含RPC与request identity、创建签名；找到可信终态清游标，遍历到创建边界后下一次回到head以发现新事件。520条历史跨两次check与runtime重建、missing receipt重试回归已通过；内存游标不宣称跨浏览器重载持久化，重载仍从head有界扫描，durable pending继续可恢复。R017“执行后根本没有Removed”的协议/keeper证据仍未闭合，不能用分页替代，见[本轮修复](trd-116-review-findings.md#p2-verification-20261203)。
 
 **固定大小地址历史不是完整终态证据（2026-12-03，TRD-116第五轮）：** getSignaturesForAddress最新20条包含失败/无关引用，可信完成事件可落到下一页；每次从同一页开始，durable pending和Check status就可能永久无法前进。必须沿请求创建边界/游标有界续查并保留进度，区分未查完与未执行，不能只增大常量或因账户消失清pending。真实runtime对照在首页完成、事件被20条较新失败记录覆盖后两次检查仍pending，见[R014](trd-116-review-findings.md#r014)。可信program/authority/identity与成功tx检查继续保留；此证据不替代实际多步sender部分成功恢复。
 

@@ -1,6 +1,6 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**。第十一轮新增R024–R034共十一项P3维护/复用问题（流动性交易层复制订单交易层、逐交易事实重复推导、RPC原语与submission转换分散、刷新key与错误分类未复用、契约放置及常量字面量等），R003/R014补同根位点，合计三十三项待处理，另有R017一项P2恢复证据缺口待补证/待决策。维护/测试精简意见不等于新增资金缺陷，也不单独阻断人工review；整PR仍有既有业务问题待修。最新证据见[第十一轮记录](#第十一轮与已有交易层和lib原语逐层对照)。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。用户于2026-12-03授权逐项复核十四项已证实P2，并实施值得修复的条目。本轮十四项原反例均重现，未发现可撤回的误判，全部决定修复；修复、验证和影响边界见下表。当前剩余十九项P3待处理，另R017仍待补证/待决策。最新整PR结论仍为**关键证据不足，尚不能宣称验收或可合入**：本轮解决P2行为，不代替R017、实际多步sender恢复、最新release冲突解决后的组合验收。完整历史见[TRD-116](issues/TRD-116.md)，原始review正文与各轮历史保留。
 
 ## 范围与维护方式
 
@@ -14,28 +14,28 @@
 
 | 编号 | 问题 | 级别 | 类别 | 状态 |
 | --- | --- | --- | --- | --- |
-| [R001](#r001) | 池账户源失败后已知GM/GLV持仓身份消失 | P2 | 已证实业务缺陷 | 待统一处理 |
-| [R002](#r002) | Solana零cap被composition解释为零容量 | P2 | 已证实的合法配置边界错误 | 待统一处理 |
+| [R001](#r001) | 池账户源失败后已知GM/GLV持仓身份消失 | P2 | 已证实业务缺陷 | 已闭合（P2） |
+| [R002](#r002) | Solana零cap被composition解释为零容量 | P2 | 已证实的合法配置边界错误 | 已闭合（P2） |
 | [R003](#r003) | GLV与Market解码仍有内联ABI布局数字 | P3 | 明确规范不符合 | 待统一处理 |
 | [R004](#r004) | slot tracker使用private methods | P3 | 明确规范不符合 | 待统一处理 |
-| [R005](#r005) | 支付代币余额绕过已知确认slot下限 | P2 | 已证实的展示与review资格缺陷 | 待统一处理 |
-| [R006](#r006) | 有价格的disabled GM持仓从列表与后备行同时消失 | P2 | 已证实业务缺陷 | 待统一处理 |
-| [R007](#r007) | GLV backing composition未按vault实际持有份额加权 | P2 | 已证实的组合展示缺陷 | 待统一处理 |
+| [R005](#r005) | 支付代币余额绕过已知确认slot下限 | P2 | 已证实的展示与review资格缺陷 | 已闭合（P2） |
+| [R006](#r006) | 有价格的disabled GM持仓从列表与后备行同时消失 | P2 | 已证实业务缺陷 | 已闭合（P2） |
+| [R007](#r007) | GLV backing composition未按vault实际持有份额加权 | P2 | 已证实的组合展示缺陷 | 已闭合（P2） |
 | [R008](#r008) | GM composition CAP与Buyable使用不同价格口径 | P3 | 已证实的显示口径不一致 | 待统一处理 |
-| [R009](#r009) | 估值RPC账户接受旧slot快照且仍标fresh | P2 | 已证实的估值新鲜度缺陷 | 待统一处理 |
+| [R009](#r009) | 估值RPC账户接受旧slot快照且仍标fresh | P2 | 已证实的估值新鲜度缺陷 | 已闭合（P2） |
 | [R010](#r010) | 终态回执丢弃keeper执行/取消交易链接 | P3 | 已证实的终态反馈缺陷 | 待统一处理 |
-| [R011](#r011) | 正数LP输入产生零输出仍可review并构建请求 | P2 | 已证实的原子金额边界缺陷 | 待统一处理 |
-| [R012](#r012) | GLV成员已满/超正cap仍给出可review的有效存入报价 | P2 | 已证实的容量与动作资格缺陷 | 待统一处理 |
-| [R013](#r013) | disabled GM仍显示正常存入预览并允许review | P2 | 已证实的动作资格缺陷 | 待统一处理 |
-| [R014](#r014) | 终态事件移出最新20条地址历史后持续pending | P2 | 已证实的终态恢复缺陷 | 待统一处理 |
-| [R015](#r015) | 普通支付币余额源失败使LP卖出被无提示禁用 | P2 | 已证实的可用性与错误反馈缺陷 | 待统一处理 |
-| [R016](#r016) | 价格来源失败后保留报价仍允许review与确认 | P2 | 已证实的价格可用性与动作资格缺陷 | 待统一处理 |
+| [R011](#r011) | 正数LP输入产生零输出仍可review并构建请求 | P2 | 已证实的原子金额边界缺陷 | 已闭合（P2） |
+| [R012](#r012) | GLV成员已满/超正cap仍给出可review的有效存入报价 | P2 | 已证实的容量与动作资格缺陷 | 已闭合（P2） |
+| [R013](#r013) | disabled GM仍显示正常存入预览并允许review | P2 | 已证实的动作资格缺陷 | 已闭合（P2） |
+| [R014](#r014) | 终态事件移出最新20条地址历史后持续pending | P2 | 已证实的终态恢复缺陷 | 已闭合（P2） |
+| [R015](#r015) | 普通支付币余额源失败使LP卖出被无提示禁用 | P2 | 已证实的可用性与错误反馈缺陷 | 已闭合（P2） |
+| [R016](#r016) | 价格来源失败后保留报价仍允许review与确认 | P2 | 已证实的价格可用性与动作资格缺陷 | 已闭合（P2） |
 | [R017](#r017) | 已执行但未关闭请求的恢复策略尚未闭合 | P2风险 | 协议已核实的恢复证据缺口 | 待补证/待决策 |
-| [R018](#r018) | GLV成员自动回退更换支付币却复用原币金额 | P2 | 已证实的输入单位与交易意图缺陷 | 待统一处理 |
+| [R018](#r018) | GLV成员自动回退更换支付币却复用原币金额 | P2 | 已证实的输入单位与交易意图缺陷 | 已闭合（P2） |
 | [R019](#r019) | Pools费用准备绕过已有Solana费用与rent读取入口 | P3 | 有证据的维护/复用问题 | 待统一处理 |
 | [R020](#r020) | 容量与VI身份推导依赖过宽，随无关输入重复计算 | P3 | 有证据的维护/计算边界问题 | 待统一处理 |
 | [R021](#r021) | 准备确认动作由runtime与controller重复发起刷新 | P3 | 已验证的重复工作与owner问题 | 待统一处理 |
-| [R022](#r022) | Solana Pools未提交输入未接入既有自动更新刷新保护 | P2 | 已证实的输入生命周期接缝缺陷 | 待统一处理 |
+| [R022](#r022) | Solana Pools未提交输入未接入既有自动更新刷新保护 | P2 | 已证实的输入生命周期接缝缺陷 | 已闭合（P2） |
 | [R023](#r023) | 表单保留仅验证mock回调转发的重复用例 | P3 | 明确测试准入不符合/可精简 | 待统一处理 |
 | [R024](#r024) | 流动性交易解码与钱包校验复制订单交易层，且字面量偏离已具名策略 | P3 | 有证据的重复策略/可删减 | 待统一处理 |
 | [R025](#r025) | store指令解码器按ABI表复制一份，reader迁移后保留两处别名转发 | P3 | 有证据的重复实现/转发层 | 待统一处理 |
@@ -49,6 +49,52 @@
 | [R033](#r033) | 已有具名常量/工具时仍内联explorer、LP精度、U64上限与账户尺寸 | P3 | 明确规范尾项/可删减 | 待统一处理 |
 | [R034](#r034) | controller内联输入构建、输出/费用映射等纯推导，清空输入重复四处 | P3 | 可测试性/可选简化 | 待统一处理 |
 
+<a id="p2-verification-20261203"></a>
+
+## 十四项P2逐项复核与修复（2026-12-03）
+
+复核起点：开发`53a1fab593`、交付`b55e15ba10`，完整tree同为`65de68e0e7`；已继承前置#3337 `58669046a4`。逐项先尝试反证，再按固定协议/SDK `7fe4008292ff`与最终消费者判断。十四份受控探针在原版本共39例，20个业务断言失败、19例通过，十四个目标反例全部成立；它们证明合法输入或来源故障下的可达行为，不证明线上已发生同样故障，更不证明资金损失。
+
+| 编号 | 真实性／是否误判 | 实际影响与边界 | 修复价值与决定 | 已实施的修复与关闭证据 |
+| --- | --- | --- | --- | --- |
+| R001 | GM/GLV估值源失败会撤销已知持仓身份，成立 | 用户资产从正常行与后备行消失；不是链上资产丢失 | 高：资产可发现性必须保留；修复 | 持仓mint与估值来源解耦；保留owner/RPC范围已知身份，数量失格为unknown；分别验证GM/GLV失败→恢复、健康GM独立、真实后备展示 |
+| R002 | Solana零cap被当作零容量，成立；当前fixture未含零cap | 合法配置下TVL/CAP错误；未证实线上已用零cap | 中：协议合法边界成本小且明确；修复 | Solana显式opt-in，各零cap独立不限制；双零使用u64协议上界；单零/双零/正值与EVM默认回归 |
+| R005 | 支付余额未消费确认slot floor，成立 | 旧余额可进入Balance/Max/review；未证明能绕过prepare/模拟广播 | 高：影响可花费数量与动作资格；修复 | 余额读取带minContextSlot，按owner/RPC单调接受并在最终字段/review消费；低slot、floor提高、手动刷新失败及追上恢复验证 |
+| R006 | 有价格disabled GM同时被正常/后备列表排除，成立 | 持仓身份隐藏；不是资产归零或已证实无法取出 | 高：不能因禁止新存入隐藏已有资产；修复 | Solana后备列表接纳有余额或已知身份的disabled项；区分市场禁用与无估值文案；真实provider/列表反例复验 |
+| R007 | backing忽略vault持有GM份额，成立 | 组合敞口图不随真实持仓权重变化；不参与结算 | 中：影响组合判断；修复 | Solana显式按gmBalance/totalSupply加权；9:1→1:9→零份额及EVM默认验证；非零成员缺数据不发布完整100%图 |
+| R009 | Market/Mint/GLV/VI读取丢弃slot，旧估值仍fresh，成立 | 供给、估值、容量与报价输入可倒退；未证明资金损失 | 高：估值资格须接上已知执行事实；修复 | 账户批读取传floor并保留context范围，快照跨刷新单调，按owner/RPC/来源隔离；低slot、在途floor变化、恢复与最终hook撤销价格验证；多批不宣称原子快照 |
+| R011 | 正LP输入仍可得到零输出/滑点后零minimum，成立 | 无有效接收量仍可进入收费请求计划；未执行真实交易 | 高：原子金额边界直接影响有效交易；修复 | quote拒绝无正minimum的输出，plan再次校验；GM/GLV存取、1atom/滑点边界、正常正输出及合法单边取出验证 |
+| R012 | SDK模型不校验GLV成员正cap，成立 | 已知超限请求仍可review，keeper规则不能由模型成功替代 | 高：避免已知不可执行请求；修复 | 校验post-deposit成员amount与精确SDK pool value/supply（USD20）；包含GM-as-pay和collateral→GM路径；等于cap通过，多1atom／value少1atom拒绝 |
+| R013 | API/raw Market禁用仍能获得存入报价，成立 | 用户可review已知会被创建程序拒绝的动作；未证明费用损失 | 高：动作资格与协议一致；修复 | 模拟入口核对固定Market Enabled位，controller消费API disabled并撤销review资格；enabled→disabled、旧确认不提交与恢复对照 |
+| R014 | 可信事件落到最新20条之外即漏查，成立 | pending无法通过重复查首页推进；与R017“根本没有Removed事件”不同 | 高：恢复路径必须能遍历到已有事实；修复 | before分页、创建签名边界、单次500条/20秒上限，保留逐条扫描进度并隔离RPC；20/60/520条、missing receipt重试、runtime重建、完成/取消及持久化失败保护验证；未查完保留pending并提示同步 |
+| R015 | 无关collateral余额错误阻断LP卖出，成立 | 已有可核验LP不能卖出且无提示；不是应给无关错误再加阻断文案 | 高：按动作依赖恢复可用性；修复 | collateral错误只阻断deposit；withdraw/shift仍依赖LP、报价和prepare资金预算；余额失败→卖出仍可review、LP不足仍阻断验证 |
+| R016 | 价格源失败后grace内旧报价仍有提交资格，成立 | 旧价格被当作当前可交易依据；旧快照可展示与可交易分开 | 高：贯通最终review/confirm/predicate；修复 | quote消费市场来源request/stale/coverage错误；coverage仅阻断本次依赖市场；真实价格hook→WASM→controller错误/恢复及旧review不submit验证 |
+| R018 | fallback改mint后把原数字解释为新币单位，成立 | 旧review已失效，但新review仍可使用错误支出意图；没有自动扣款 | 高：币种与金额必须属于同一意图；修复 | 有效first/pair mint改变时即时撤销input并清空金额；初始化、暂时缺来源及同mint tick不误清；GM→USDC fallback、新review禁止及恢复验证 |
+| R022 | Solana box漏接已有输入自动刷新blocker，成立 | 尚未提交的金额可能被自动更新重载清掉；Modal已有独立保护 | 中高：复用现有生命周期保护即可；修复 | 实际SolanaLiquidityBox接useBlockAutoReload与hasPendingInput selector；有输入offer、清空/卸载释放验证；未执行真实浏览器重载 |
+
+本轮业务提交均GPG签名有效（`%G?=G`），原历史保持不变：
+
+| 逻辑切片 | 开发提交 | 同一Draft PR交付提交 |
+| --- | --- | --- |
+| 快照／身份与动作资格 | `ba784c823236559d045b689791fe6f550d604bf2` | `a3f8b056ff0e207a161d071adacb4b318cb0dfdc` |
+| 输出／成员cap与组合 | `db5396de7ae743059be289cc2345e319997ce479` | `b85ba607ae6fabd14778b34ae454925a72b3abcc` |
+| 终态分页／输入生命周期与文案 | `3938495039705ed8ab9135a18006a92a01084072` | `1963acf6759d43fe523c7d4db493cffb65e17b97` |
+
+逐提交及最终tree均一致，最终`a57c99234d151e8a4c54e0d0cf63b1a14c9231c3`。开发分支已推`my-gmx`，交付分支已快进推`origin`，#3407正文按最终范围/验证/限制重写，保持Draft。十四项均完成本轮行为复审，没有“因为优先级低而跳过”的条目。R014第十一轮附带的重复事件扫描原语仍属后续维护建议，不能因P2功能关闭推断该维护建议已落实；其余十九项P3也未顺带关闭。
+
+实际验证：原始十四个反例修复后与相关既有套件共31文件139项通过；临时探针已备份后移除，永久回归留在所属模块（余额/快照/持仓源失败/估值/零输出与cap/组合/runtime恢复/controller）。最终交付目录正式回归18文件105项全部通过（含新增多批RPC context与实际Box永久回归），开发目录PWA shared决策9项通过。两目录app TypeScript与本次所有源码/测试零warning ESLint均通过；开发目录Lingui和production app build通过（约65秒），交付源码/tree、lockfile、配置、WASM与开发完全相同，复用构建结果而不冒称交付目录重建。`git diff --check`通过。过程中的renderHook测试API错误、BigInt/import/lazy-boundary lint及增强反例失败均已修正并复跑；139项集合中一份临时probe退出出现fork终止警告，最终正式105项集合无该警告，不用临时进程退出警告掩盖测试结果。原始基线、最终139项与后续增量日志分别为本机`/tmp/trd116-p2-baseline.log`、`/tmp/trd116-p2-final-verified.log`、`/tmp/trd116-p2-final-delta.log`；临时文件可能清理，因此可重建条件与独立预期保留在各原条目和永久测试中。
+
+| 经验／约束 | 当前触发链 | 最终消费者／效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-02：身份、数量、价格和动作资格分离 | 估值失败／disabled→progressive身份→Solana后备列表 | 已有GM/GLV身份数量仍可见，未知不冒充0或旧价 | 来源失败/恢复、真实provider与后备渲染，已保护 |
+| 确认事实与轮询水位分离 | keeper slot→持久execution floor→各读取minContextSlot→接受时重查 | 钱包Balance/Max、估值与quote/controller资格 | owner/RPC隔离、低slot与迟到结果、reload后普通poll不抬执行floor，已保护 |
+| RL-06：有效输出与协议cap | 输入→真实WASM→post-state cap/minimum→plan二次校验 | review与未签名计划 | 独立原子边界、exact cap、合法单边与EVM默认回归，已保护 |
+| RL-03：按用途依赖 | 价格源/余额错误→quoteReady→review/confirm→提交predicate | 有关错误阻断，无关collateral错误不阻断LP卖出 | 真实价格/quote/controller与余额consumer组合；链上执行未测，代码资格已保护 |
+| RL-04：终态依据与恢复 | 创建签名→有界历史游标→可信成功事件→持久floor→清pending→刷新 | completed/cancelled与余额资格 | 520条续查、缺回执重试、runtime重建、storage失败不清pending；R017仍未闭合 |
+| RL-04：输入生命周期 | 有效mint变化／未提交金额→清空单位旧值／全局刷新blocker | 新review不重用旧单位、PWA决策offer | 真实React状态/WASM/Box/blocker对照，已保护；浏览器/真实钱包未测 |
+
+未运行全仓测试、浏览器钱包签名/广播、keeper或部署。本轮未执行实际sender“prepare部分成功后失败/存储失败/页面重载”的完整组合；既有seeded pending/runtime恢复测试不冒充该证据。最终交付head对release `131547ea9d`的只读merge-tree仍报告12文件冲突，未合并前置仍为`58669046a4`；须单独解决冲突并验收，不能拿本需求分支通过替代。最终105项、types、lint及merge预演日志在`/tmp/trd116-p2-delivery-{regression,types,eslint}.log`与`/tmp/trd116-p2-final-release-combination.log`。本轮26个TRD-116交付增量提交本地签名验证全部G；前置与其祖先的历史信任/缺key状态不由本轮改写。
+
 ## 首轮来源与证据边界
 
 发现日期：2026-12-02。审查PR head `b55e15ba108161e1a31ca815e5c66ea77a7e0305`，排除的前置#3337 head `58669046a411351e06c2c25af3d25a6490408553`。开发v3 head `53a1fab593af8db7b1c59e4eb5c9875186677d42`，与PR完整tree均为`65de68e0e7d588373d25667cee197e888d2a9fd2`。以下行号属于该版本，后续定位以模块/行为为准。
@@ -59,7 +105,7 @@
 
 ## R001 — 池账户源失败后已知GM/GLV持仓身份消失
 
-**状态：待统一处理。级别：P2。类别：已证实业务缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实业务缺陷。**
 
 **P2，已证实：GLV账户源失败会移除已知持仓身份。** `useGmsolPoolData.ts:188`将GLV失败转为`glvs: []`；54/94行又以成功解码的glvs作为余额mint列表及progressive身份全集。健康GM保留，但两个GLV的正常行和UnavailablePoolHoldings后备行都失去输入。真实hook探针先加载wallet123/staked456 GLV，再仅令GLV账户源失败：GM wallet100保留、glvError明确，但GLV progressive项变undefined；经真实GmsolPoolsDataProvider/UnavailablePoolHoldings渲染，mint身份也不存在。页面仍有警告，不是静默显示零，但警告不能替代资产身份。最小修正：将已配置且已核验的mint身份/余额读取与估值账户可用性解耦；估值失败仍保留不可估值持仓，身份/余额未知时明确unknown、禁止交易，保留owner/floor隔离，不使用旧估值冒充新鲜。单个GLV账户解码失败当前还会使整个fetchGlvAccounts拒绝，两个GLV一起受影响。
 
@@ -73,7 +119,7 @@
 
 ## R002 — Solana零cap被composition解释为零容量
 
-**状态：待统一处理。级别：P2。类别：已证实的合法配置边界错误。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的合法配置边界错误。**
 
 **P2，合法配置边界已证实：composition误读Solana零cap。** `composeGlvs.ts:69`将原始maxValue/maxAmount直接放入共享GlvMarket；`useCompositionData.ts:94`调用EVM `getMaxUsdCapUsdInGmGlvMarket`取两cap的min，任一零即显示`TVL/$0`。固定协议`7fe4008292ff:programs/store/src/states/glv.rs`的validate_balance仅在对应cap>0时校验；零是该项不限制，getGlvMintable已正确实现这一点，composition未接续。探针修改真实fixture的首个constituent value-cap字节为0，经真实decoder和WASM compose，再走共享cap helper；amount cap为2,000,000 GM、独立$1价格时应为$2,000,000，实际0。两份原始fixture当前所有cap均正，未证实线上已出现零cap；这是合法协议配置下的显示错误，未证明错误签名或资金损失。最小修正是在Solana适配/容量owner统一此语义供composition消费，EVM保留原默认；两cap均零时明确表达不限制/协议上界，不伪造零容量。
 
@@ -109,7 +155,7 @@
 
 ## R005 — 支付代币余额绕过已知确认slot下限
 
-**状态：待统一处理。级别：P2。类别：已证实的展示与review资格缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的展示与review资格缺陷。**
 
 **位置与触发：** 新增[GmsolLiquidityController.tsx:65](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L65)直接把useGmsolWalletBalances成功数据当作可花费余额；quoteReady（261行）只检查普通balances.error与LP pools.isStale，最终450行canReview未检查支付余额的slot资格。已实现的PoolHoldingsSlotTracker保护LP持仓，未传入这条支付代币读取链。既有余额hook的key仅networkId/owner，fetchSolanaBalances经SolanaRpcTracker.fetchAccounts读取confirmed账户，未传minContextSlot，并丢弃RPC context.slot。完成回调中的mutate会重新读取，但不会补上这个契约。应用有5秒全局刷新，问题不是完全不轮询。
 
@@ -123,7 +169,7 @@
 
 ## R006 — 有价格的disabled GM持仓从列表与后备行同时消失
 
-**状态：待统一处理。级别：P2。类别：已证实业务缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实业务缺陷。**
 
 **位置与触发：** 116新Pools页面接入共享useFilterSortPools；其[178行](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/components/GmList/useFilterSortPools.tsx#L175)无条件排除isDisabled，默认排序的sortGmTokensDefault:31也提前排除。上游composeGmsolMarkets有意保留API仍返回的disabled market，新增composeMarketTokens能保留其wallet/staked及价格；但[GmsolPoolsDataProvider.tsx:52](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/GmsolPoolsDataProvider.tsx#L52)只将无价格的正持仓交给UnavailablePoolHoldings。因此有价格且有持仓的disabled GM在正常列表与后备列表均无身份。
 
@@ -137,7 +183,7 @@
 
 ## R007 — GLV backing composition未按vault实际持有份额加权
 
-**状态：待统一处理。级别：P2。类别：已证实的组合展示缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的组合展示缺陷。**
 
 **位置与触发：** 新增composeGlvs:66–71正确提供成员gmBalance；116的PoolsDetailsContent:89直接接入共享useCompositionData。[useCompositionData.ts:104](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/components/MarketStats/hooks/useCompositionData.ts#L104)的backing分支逐一取得每个成员池全部long/short backing，再按token相加，全程未消费vault所持gmBalance或成员GM supply/价值权重。market图使用了gmBalance，但这不能保护另一个backing消费者；零持有成员也照样贡献整个池。
 
@@ -163,7 +209,7 @@
 
 ## R009 — 估值RPC账户接受旧slot快照且仍标fresh
 
-**状态：待统一处理。级别：P2。类别：已证实的估值新鲜度缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的估值新鲜度缺陷。**
 
 **位置与触发：** 新增`fetchPoolAccounts.ts`、`fetchGlvAccounts.ts`和`fetchVirtualInventories.ts`沿用`fetchSolanaAccounts`读取Market/Mint/GLV/VI；继承的`SolanaRpcTracker.fetchAccounts`（`lib/solana/rpc.ts:100–110`）只取value，丢弃context.slot且没有minContextSlot。`useGmsolPoolData.ts:41–46`据SWR墙钟freshness接受这批估值，50行的持久floor仅保护另一路holdings。于是“刚收到响应”和“LP数量追上执行slot”均不能证明估值账户快照已追上或未倒退。
 
@@ -189,7 +235,7 @@
 
 ## R011 — 正数LP输入产生零输出仍可review并构建请求
 
-**状态：待统一处理。级别：P2。类别：已证实的原子金额边界缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的原子金额边界缺陷。**
 
 **位置与触发：** `simulateLiquidity.ts:132–137`直接接受GLV deposit的output_amount并按滑点生成min_receive_amount，未检查正数输入是否产生正数输出；相邻Shift路径101行已明确拒绝零minimum。`GmsolLiquidityController.tsx:261/450`只要求quote对象及一般余额/状态资格，零输出quote仍可以review；真实builder及`validateGmsolLiquidityPlan`也接受其零minimum。
 
@@ -205,7 +251,7 @@
 
 ## R012 — GLV成员已满/超正cap仍给出可review的有效存入报价
 
-**状态：待统一处理。级别：P2。类别：已证实的容量与动作资格缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的容量与动作资格缺陷。**
 
 **位置与触发：** 新增[simulateLiquidity.ts:124](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/simulateLiquidity.ts#L124)调用真实simulate_glv_deposit后直接返回quote；前置只检查isDepositAllowed，没有按成员存入后的GM余额/价值校验maxAmount/maxValue。getGlvMintable已经计算展示容量，但不是选中成员本次输入的guard。[useGmsolLiquidityQuote.ts:49](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/useGmsolLiquidityQuote.ts#L49)接收成功quote，controller:261/450因此允许review。真实WASM的GLV模型仅累加余额、计算mint数量，没有这项协议执行校验；未签名builder/validator也不补此规则。与R002零cap显示语义、R011零输出是不同根因，本例输出和minimum均为正。
 
@@ -221,7 +267,7 @@
 
 ## R013 — disabled GM仍显示正常存入预览并允许review
 
-**状态：待统一处理。级别：P2。类别：已证实的动作资格缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的动作资格缺陷。**
 
 **位置与触发：** [GmsolLiquidityController.tsx:182](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L182)仅在Shift分支检查poolInfo.isDisabled，deposit路径未接此资格。simulateLiquidity/createPoolSimulator把原始Market转为价格/流动性模型后，真实SDK模拟也未执行Market的Enabled guard。controller:261/450只因quote成功而允许review，未提供disabled错误。该入口可从直接详情访问，或在已打开页面时由enabled转disabled；列表隐藏不是动作边界。与R006的持仓可发现性/共享列表过滤不同，不能以修R006放开disabled存入来解决。
 
@@ -235,7 +281,7 @@
 
 ## R014 — 终态事件移出最新20条地址历史后持续pending
 
-**状态：待统一处理。级别：P2。类别：已证实的终态恢复缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的终态恢复缺陷。**
 
 **位置与触发：** [trackLiquidityRequest.ts:56](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/trackLiquidityRequest.ts#L56)只请求getSignaturesForAddress(request, limit:20)，跳过失败交易后查找可信CPI终态，没有before游标或续页。[liquidityOperations.ts:153](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/liquidityOperations.ts#L153)将未找到事件继续设为executionPending并保留durable submission；下一次Check status/5秒轮询仍从同一首页开始。地址历史包含失败及无关引用，最新20条不是该请求生命周期的完整历史。若合法完成/取消事件早于20条较新记录，终态将无法被发现，重载也不能改变查询窗口。
 
@@ -251,7 +297,7 @@
 
 ## R015 — 普通支付币余额源失败使LP卖出被无提示禁用
 
-**状态：待统一处理。级别：P2。类别：已证实的可用性与错误反馈缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的可用性与错误反馈缺陷。**
 
 **位置与触发：** [GmsolLiquidityController.tsx:261](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L261)的quoteReady对所有动作无条件要求!balances.error。withdrawal实际支付wallet LP来自独立withdrawalTokens/holdings，prepare还会独立读取SOL、LP tokenSpends及费/rent预算；普通collateral余额并非本次取出的支出来源。最终error链没有接入balances.error，于是这一路源失败可使完整LP余额及有效报价的卖出按钮false，却无可见原因。Shift静态上也受同一全局条件影响，本轮未动态验证Shift。
 
@@ -265,7 +311,7 @@
 
 ## R016 — 价格来源失败后保留报价仍允许review与确认
 
-**状态：待统一处理。级别：P2。类别：已证实的价格可用性与动作资格缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的价格可用性与动作资格缺陷。**
 
 **位置与触发：** 既有useGmsolTokensData在刷新失败后的短暂grace内保留最后正常价格供展示，同时返回error及unavailableReason=request；GmsolSyntheticsStateProvider:157–190已将该状态提供为marketsInfo.error，并有意保留展示数据。116新增[useGmsolPoolData.ts:27](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/useGmsolPoolData.ts#L27)只接收tokensData，没有价格可用性契约，isStale:179也不含价格来源。新增[useGmsolLiquidityQuote.ts:54](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/useGmsolLiquidityQuote.ts#L54)的error链未消费tokensDataResult/marketsInfo错误，因此保留价格仍能形成正报价。[GmsolLiquidityController.tsx:261](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L261)据此保持quoteReady，450行canReview及487–495行onConfirm/提交意图predicate都继续允许；最终PoolLiquidityForm:208/253也只按busy/canReview禁用按钮。
 
@@ -297,7 +343,7 @@
 
 ## R018 — GLV成员自动回退更换支付币却复用原币金额
 
-**状态：待统一处理。级别：P2。类别：已证实的输入单位与交易意图缺陷。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的输入单位与交易意图缺陷。**
 
 **位置与触发：** [GmsolLiquidityController.tsx:148](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L148)按isDepositAllowed过滤GLV存入成员，原成员失效即使用第一个可用成员；162–177行据新成员生成支付币options，原firstAddress不在其中就回退options[0]；178行使用新币decimals解析未改变的firstValue。显式setPayTokenAddress:81及onMarketChange会清空输入，但数据刷新引发的自动回退不经过这些setter。改变有效支付mint后仍复用原数字，且新quoteReady/canReview允许直接进入新review。
 
@@ -353,7 +399,7 @@
 
 ## R022 — Solana Pools未提交输入未接入既有自动更新刷新保护
 
-**状态：待统一处理。级别：P2。类别：已证实的输入生命周期接缝缺陷；实际浏览器重载未执行。**
+**状态：已闭合（本轮P2复核；见[逐项评估](#p2-verification-20261203)）。级别：P2。类别：已证实的输入生命周期接缝缺陷；实际浏览器重载未执行。**
 
 **位置、归属与可达条件：** 新增`SolanaLiquidityBox.tsx:13–28`用controller/form替代EVM `GmSwapBox`入口，却未接续后者44行的`useBlockAutoReload(hasPendingInput)`。共享`selectPoolsDetailsHasPendingInput`已从同一first/second/LP输入计算资格，通用`lib/pwa/blockAutoReload.ts`已提供计数及清理。Solana的金额来自`useGmsolPoolsDetailsState`中的useState，刷新会清空。应用有新build且在线、允许记录重载、未曾重载该build，用户已操作后将标签隐藏至少5分钟时，`getAppUpdateAction`可返回reload，`useAppUpdateBanner`会调用reloadFromNetwork。此时即使输入金额非零也没有blocker。属于116新入口漏接共享生命周期，不要求修改#3337。
 
