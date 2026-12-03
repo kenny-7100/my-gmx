@@ -96,6 +96,8 @@
 
 ## RL-02 数据含义与完整性
 
+**来源错误按动作消费，阻断原因须到最终用户（2026-12-03，TRD-116第五轮）：** 共用余额hook不代表每种动作都依赖全部余额。withdrawal支出wallet LP且prepare独立核对SOL/LP/fee/rent时，普通collateral读取失败不应无条件撤销其review资格；若确实必须阻断，错误须进入最终error，不能只得到无原因的false。成功→仅该源失败→恢复的真实余额/SWR/controller反例见[R015](trd-116-review-findings.md#r015)。与R005的支付余额freshness同时保留：不能为了恢复可用性删除deposit支付未知或LP过期保护。
+
 **持仓数量fresh不证明估值账户fresh（2026-12-02，TRD-116第三轮）：** 将确认/keeper floor接入LP holdings后，还要单独枚举Market/Mint/GLV/VI等估值来源。通用RPC helper丢弃context.slot、SWR按响应墙钟更新freshness时，数量可已追上slot300，估值却接受slot100并改变供给/价格，最终hook仍isStale=false。按来源保留身份/slot与接受资格，验证新事实后旧响应、跨刷新、RPC切换及最终估值/quote，不能只检查holdings floor或一次mutate。账户源失败也须从资产身份全集反证：仅pool accounts error撤销current可能让GM progressive与GLV一样消失，估值撤销不应抹掉已知身份。真实RPC/WASM/hook反例及归因见[R009](trd-116-review-findings.md#r009)和[R001补证](trd-116-review-findings.md#r001)；未据此证明绕过模拟或资金损失。
 
 **带 key 的 SWR 仍可能返回别的范围的数据（2026-12-01，旧 GMTrade #1110）：** 审查新 Hook 时同时检查上层 SWRConfig。`keepPreviousData: true` 会在新 key 缺缓存时返回上一 key 的数据，key 含 duration/owner 本身不能证明返回值归属；请求失败且 loading 结束后，忽略 error 的消费者会将旧范围冒充当前范围。按数据身份局部关闭保留，或显式标记旧身份并阻止误展示；覆盖“旧 key 成功→新 key 失败”的消费者路径。此例仅静态追踪，见 [TRD-226](issues/TRD-226.md#2026-12-01--pr-1110-代码审查)。
@@ -154,6 +156,8 @@
 
 ## RL-04 入口与状态生命周期
 
+**固定大小地址历史不是完整终态证据（2026-12-03，TRD-116第五轮）：** getSignaturesForAddress最新20条包含失败/无关引用，可信完成事件可落到下一页；每次从同一页开始，durable pending和Check status就可能永久无法前进。必须沿请求创建边界/游标有界续查并保留进度，区分未查完与未执行，不能只增大常量或因账户消失清pending。真实runtime对照在首页完成、事件被20条较新失败记录覆盖后两次检查仍pending，见[R014](trd-116-review-findings.md#r014)。可信program/authority/identity与成功tx检查继续保留；此证据不替代实际多步sender部分成功恢复。
+
 **终态事实与交易回执分别贯通（2026-12-02，TRD-116第三轮）：** 创建请求与keeper执行/取消是同一用户动作的不同交易。tracker已返回keeper签名，不证明最终链接使用它；检查清pending时保存的terminalSignature、controller和唯一交易链接。实际completed/cancelled两类探针均证明状态正确却仍链接创建交易；按阶段保留两种签名事实，终态可直接核对执行/归还，创建证据仍可追溯。此例限定为P3反馈，不升格成终态判断或签名安全缺陷；见[R010](trd-116-review-findings.md#r010)。
 
 **状态封装与异步契约分别核对（2026-12-01，独立重构）：** class 汇总字段与操作，仍须明确实例、owner/network、缓存可信范围及清理时机；模块单例不自动成为跨 tab 锁，单次 progress 不应全局化。新 watcher 由 onUpdate 改为单一 outcome，最终 `cdfbc5b287` 又修正 sleepWithSignal 的 AbortError 及终态/slot guard，说明重构自身也需逐消费者检查 await、resolve/reject、取消和迟到结果。不要按“只是移动”豁免行为验证；原共享 session/lock/store 多来自 Divhead 前轮 `3ded93847e`，此次封装不能全归因于 Kenny 初稿。证据见[异步与归因](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)。
@@ -207,7 +211,7 @@
 
 ## RL-06 原生单位与计算顺序
 
-**正数输入还须检查原生输出与最小接收（2026-12-02，TRD-116第三轮）：** 真实固定WASM中1atom GM存入已存在GLV可舍入出0 GLV，SDK计划仍可编码min_receive_amount=0并含执行费；“输入>0”和“quote对象存在”不能证明动作有有效输出。按动作在quote/最终review/签名前重算处保持同一约束，并对照固定程序是否也接受0≥0；不能假定链上一定替UI拒绝。区分零预期输出、正1atom但滑点后minimum为0、刚够正数及正常数值，不硬加USD门槛，也不误禁合法单边取出的另一侧0。两段动态证据与未广播边界见[R011](trd-116-review-findings.md#r011)。
+**正数输入还须检查原生输出与最小接收（2026-12-02，TRD-116第三轮）：** 真实固定WASM中1atom GM存入已存在GLV可舍入出0 GLV，SDK计划仍可编码min_receive_amount=0并含执行费；“输入>0”和“quote对象存在”不能证明动作有有效输出。按动作在quote/最终review/签名前重算处保持同一约束，并对照固定程序是否也接受0≥0；不能假定链上一定替UI拒绝。区分零预期输出、正1atom但滑点后minimum为0、刚够正数及正常数值，不硬加USD门槛，也不误禁合法单边取出的另一侧0。两段动态证据与未广播边界见[R011](trd-116-review-findings.md#r011)。 第五轮同一固定fixture的1atom GM/GLV取出也得到两侧输出/minimum均0，真实unsigned计划仍通过并含执行费；独立GM controller仍canReview。检查应覆盖withdrawal两侧合计有效输出，同时保留合法单边取出，不能仅修GLV deposit分支；未推断GLV中间舍入后的keeper结果或实际burn。
 
 **显示归一化不可直接反写协议值（2026-11-30，#3337）：** `a924bf7`的unlimited price已经过API/共享mapper的decimals变换，不能只与手填EVM常量做相等比较；`8b7dbfc`只改价格时保留原sizeDeltaUsd/full-close sentinel，避免显示用仓位大小覆盖“全仓”语义。沿API→mapper→display→editor→builder追有限值、无限值、0、未指定和未修改；只改一字段时断言其他字段的存储含义保留，用真实转换输入验证。见[值语义复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
