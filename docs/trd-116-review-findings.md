@@ -869,6 +869,10 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 **证据边界：** 两项 scratch 测试共三个目标 soft 断言失败。真实 signer、SDK/WASM、sender、transport loop、durable storage 与第二例 runtime/session 参与；RPC、flag getter、计时和 status 受控，未连接真实钱包、RPC 或广播。日志 `/tmp/trd116-r15-resend-runtime.log`，辅助源码备份至本机 `/tmp/trd116-round15-probes/`，不将临时文件作为仓库永久回归或可移植证据。
 
+**真实性／影响复核（2026-12-03，用户追问）：** 当前 PR head 仍为 `4aadde8281`。另加两项按“现有行为”断言的受控验证，首次 RPC 正常返回原签名（不注入 timeout）、确认仍 pending；随后真实 publish 第二个本地密钥的 wallet session，或真实 `setIsSolanaNetworkSelected(false)` 离开 Solana。两例均确认原 session 失效、五秒发送三次、全部 wire 相同、A 的 pending 保留且 B 无请求。说明该行为不依赖首次异常或人为替换 session predicate；生产 wallet publisher 和 networkChange 也会更新同一个 active session，但没有取消 sender 的等待 loop。源码还限定重发到 confirmed／failed／expired／约90秒超时，不是永久后台重发。
+
+**影响判断：保留 P2、建议修复，但限定为发送生命周期／既有 owner-network 策略不一致。** 确认很快、切换时已结束则无此影响；只有仍等待确认时发生。原交易仍由 A 已签名授权，内容和金额不变，不会向 B 扣款，也不证明重复支付。首次是否被节点接受未知时，后续重发可能促成原交易落链，这是实际金融副作用的条件性风险，不是已发生的线上损失。停止重发仍不能承诺取消已广播交易。`solanaNetwork` 是本地网络功能 flag，不能将本验证扩大为 keeper `solanaTrading` 紧急开关的实测。两例通过表示复现现有错误行为，非修复通过；日志 `/tmp/trd116-verify-r045.log`，未真实广播。
+
 <a id="r046"></a>
 
 ## R046 — 市场覆盖部分缺失时将健康子集的和显示为完整总 TVL
@@ -884,6 +888,10 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 **最小修正方向与关闭证据：** 复用已有市场覆盖／可估值完整性，在无法证明总额完整时给 unknown；如产品明确需要 subtotal，须明确标识范围。健康市场局部展示和交易可用性应保留，勿引入新缓存、补零或替代数据。以完整 1000→仅缺 900 市场→恢复 1000 验证最终总额 unknown／明确 partial，健康池仍可用；另核对合法 disabled 排除、价格缺项、首次加载及 EVM 既有行为，不机械把所有局部错误扩成全页阻断。
 
 **证据边界：** 一项 scratch 的三个目标 soft 断言失败；真实 merge/coverage、React18 provider/context 和页面 TVL 渲染参与。selectors、wallet/timeRange 以及无关列表/布局受控，USD30 金额为独立手算 fixture；未在该探针运行真实 API 网络请求、全部 markets compose、RPC、余额或交易，也不冒称浏览器验收。源码追踪补足 coverage 进入 selector 的可达性。最终日志 `/tmp/trd116-r15-tvl-react18-final.log`，辅助源码备份位置同上。
+
+**真实性／影响复核（2026-12-03，用户追问）：** 补充接入真实 `useGmsolPoolData`／SWR／固定 WASM GM估值及真实 `composeGmsolMarkets`，不再只手工提供空 pool context。以完整捕获 API 行的字段形状构造两份真实配置 market（估值金额100/900为受控fixture），经过真实 merge/coverage 和 composer传至 selector边界；RPC账户源按实际请求地址过滤返回固定账户fixture。健康 A 有有效 LP 价格、`marketErrors` 为空时，缺B后 provider/context/真实页面仍显示 $100 总 TVL，完整和恢复均 $1,000，证明 pool hook 的加载／估值 guard 不会持续拦住该状态。wallet未连接，说明本公共总额问题不以用户持仓或交易为前提。该一项按现有行为断言的测试通过；一次探索运行因harness原地裁剪复用账户对象导致恢复期缺B，已改复制及等待恢复后重验，不计业务缺陷。日志 `/tmp/trd116-verify-r046-final.log`；辅助测试备份至 `/tmp/trd116-verification-probes/` 后删除。
+
+**影响判断：保留 P2、建议修复。** 部分缺项／缺价导致数值低估且完整总额标签不变，是可见的金融数据准确性问题；正常全覆盖时不触发，全部失效／加载中的unknown保护也不能反证部分缺项路径。现有通用banner已提示失败，故不能称为无任何警告；它没有交代部分和的含义。未证实或声称该值参与min-output／签名金额，也未证明线上实际已发生此次缺项。最小修复仍只处理总额完整性，不扩大全页／健康池的禁用范围。
 
 ## 独立保留的既有事项
 
