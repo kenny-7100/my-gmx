@@ -1,5 +1,18 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## 每日讨论文档全表刷新（2026-12-03 14:13，北京时间）
+
+角色：协调状态核验。按用户明确要求更新同一[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，原文保持英文，聊天提供完整中文。核验时点14:12，保存后线上updatedAt为`2026-12-03T06:13:13.582Z`。回读确认五表数据行23＋15＋7＋10＋1，原34个TRD/DES/INF引用完整保留；另核对272最新范围。34条原issue的正文、关系、附件、负责人、cycle和全部评论已实时读取，评论均无下一页；文档无评论。Trading Cycle2分页结束，项目18项排除207普通维护与119重复，余16条有效Solana需求；151新增进本cycle，共同事项仍7条。未修改issue字段或发外部评论。
+
+- #3337 `a54b8489ff`、Swap #3377 `8b1c7e9793`、Send/Receive #3378 `77d3362f4a`均OPEN/非Draft/REVIEW_REQUIRED/MERGEABLE，六成功一失败。三份失败日志均指向AccountDashboard“titles the page Trader Profile for a valid address”，缺`SyntheticsStateContextProvider`；只确认同一失败，不判断责任改动。撤掉旧head全绿与仍冲突结论。#3362 `d278ca5d51`仍六检查成功，但当前CONFLICTING。
+- #3335已于12月3日13:54由Sulliven关闭，未合并；其早期保证金提交`664fa1ac5c`已在3337当前完整提交历史中，撤掉独立待合并项。83仍In Review/Sulliven/Cycle2，保证金最终覆盖及完整父任务验收继续跟踪，未声称关闭等于完成。[归属记录](TRD-83.md)。
+- 116已有Draft [#3407](https://github.com/gmx-io/gmx-interface/pull/3407)，`3c6870f8c8`、CONFLICTING、两Pages成功。更新本地27文件381项/历史真实钱包与Shift证据，并明确非新修复版本链上验收；最新本地自审R013/R015重开、R035及P3待处理，R017/R039/R044待证据或决策。前置仍58669046a4，未集成最新3337；release组合12文件冲突，尚未验证。撤掉浏览器不可用、无PR及Chloe待确认旧阻碍，Earn依赖验收本期延期不当已完成。具体事实复用[116记录](TRD-116.md)与[统一清单](../trd-116-review-findings.md)，本轮未重做代码review。
+- 151为Rainer/In Progress/Cycle2，移除旧“必须新volume后端”的依赖结论，按12月1日正文/交接评论记录独立客服可实施、SQD允许、volume口径待确认、交易错误待release、272增强未承诺。210为Sulliven/Todo/无cycle，补共享Privy session新设计；269仍Refining/无负责人/cycle，272仍Backlog/无负责人/cycle。四项151/158/222/210的GitHub全状态检索无专属PR，不等于无本地或未关联实现。
+- API新#401（v1 replay）、#402（opt-in预取，默认off）、#404（重叠部署重试文档）均12月3日合main且两检查通过；404说明此前重叠build未完成401 indexer更新，合并触发重试，不据此宣称实际部署成功。373/380/384/341仍merged；107/108仍In Progress，负载/恢复/受控交易/消费者sign-off未闭合。[107记录](TRD-107.md)。
+- 主表10灰5绿（136约定灰色例外），实际9行PR已合并；3318仍Draft/CONFLICTING，8成功2跳过；固定1932baa9/source1a16e19552未重新验证。157仍Kenny/Refining/无cycle，旧站1108仍merged，V2真实样本待验。release实时head为131547ea9d。
+
+GitHub原始PR/提交/事件/CI日志及更新前后文档保存在忽略目录`.local/table-refresh-20261203/`。本次只做协调核验与文档更新，没有运行产品测试、负载测试、构建、浏览器、钱包签名/广播或部署；已合并、部署报告、本地自审、当前head CI和功能验收分别标注。12月4/7–9/10/11–14原条件时间线保留，未扩大首发范围或承诺。
+
 ## 每日讨论文档全表状态刷新（2026-12-01 14:00，北京时间）
 
 按用户明确授权更新同一[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，不再让旧三表停留于11月27日快照。实时读取文档内33条TRD/DES引用的正文、关系、附件、负责人、cycle及全部评论，评论均无下一页，文档评论为空；核对Trading cycles、20条当前前端/API/旧前端PR及前端open列表，另全状态检索116/151/158/222，未找到专属交付PR。GitHub原始响应在忽略目录`.local/table-refresh-20261201-latest/`。未改issue/PR属性、发评论或运行产品测试、部署、签名广播。

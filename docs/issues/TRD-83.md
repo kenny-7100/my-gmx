@@ -1,5 +1,9 @@
 # TRD-83 — Solana 仓位操作与保证金存取
 
+## 每日协调核验：原PR关闭（2026-12-03）
+
+角色：只读交付跟踪，非实现负责人。实时Linear仍Sulliven/In Review/Cycle2，正文与评论已重读。[#3335](https://github.com/gmx-io/gmx-interface/pull/3335)于北京时间12月3日13:54由Sulliven关闭，mergedAt为空，旧head `f82c912793`；GitHub事件及PR响应均确认未合并。其早期保证金实现提交`664fa1ac5c`已在[#3337](https://github.com/gmx-io/gmx-interface/pull/3337)当前完整提交历史中，后续状态不再沿用“3335独立待合并”。没有据此证明3335最后版本的全部改动已等价迁入或父任务已验收；最终保证金覆盖、SOL/WSOL/费用/刷新及组合验收仍须核对。3337当前`a54b8489ff`、OPEN/非Draft/MERGEABLE/REVIEW_REQUIRED，六检查成功、一项AccountDashboard测试失败。已按用户要求更新每日文档；未改他人代码、issue/PR属性或发评论。核验范围见[本轮总记录](FESOL-109.md#每日讨论文档全表刷新2026-12-03-1413北京时间)。
+
 ## 协调表状态刷新（2026-11-26）
 
 只读核对仍Sulliven/In Review，实时cycle为Cycle1，修正协调表旧Cycle2。#3335当前`4359c0682f`，OPEN/Ready/CONFLICTING/REVIEW_REQUIRED，六项checks成功；作者仍报告preview手测，不作为本轮独立验收。保证金交付与#3337分开，未改他人业务/PR或验证完整父任务AC。见[三表核验](FESOL-109.md#三表完整刷新2026-11-26-1411北京时间)。
