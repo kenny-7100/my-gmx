@@ -156,7 +156,7 @@
 
 **支付来源与错误scope按真实消费者划界（2026-12-03，TRD-116）：** GM-as-pay的资格取实际LP支付字段余额，不能继承无关collateral源失败；同一readiness须贯通review、confirm回调与sender，已有review后余额变unknown也撤销资格，不能仅禁按钮。owner级pending继续全局阻断，无pending失败绑定opaque intent，已知失败恢复保留经验证pool identity；全局storage/refresh/gate错误清旧失败scope，避免被上一intent隐藏。保留SOL/rent独立预算、严格存储及钱包锁，见[逐项评估R015/R037](trd-116-review-findings.md#open-verification-20261203)。
 
-**同一来源隔离要双向验证（2026-12-03，TRD-116第十六轮）：** 修复“普通collateral错误不阻GM-as-pay”后，还须反证“LP/staking失败不阻普通collateral存入”。混合 `pools.isStale` 即使只在一处定义，也会把无关holdings失败传到review/confirm；最终error不消费balancesError时只剩静默禁用。真实pool hook/WASM/quote/controller的健康→已有review→仅holdings失败→恢复证据见[R015](trd-116-review-findings.md#r015)，必要支付余额／估值失败对照仍阻断。不能通过删除整个stale guard修复，须保持每路来源和实际用途的资格边界。
+**同一来源隔离要双向验证（2026-12-03，TRD-116第十六轮）：** 修复“普通collateral错误不阻GM-as-pay”后，还须反证“LP/staking失败不阻普通collateral存入”。混合 `pools.isStale` 即使只在一处定义，也会把无关holdings失败传到review/confirm；最终error不消费balancesError时只剩静默禁用。真实pool hook/WASM/quote/controller的健康→已有review→仅holdings失败→恢复证据见[R015](trd-116-review-findings.md#r015)，必要支付余额／估值失败对照仍阻断。不能通过删除整个stale guard修复，须保持每路来源和实际用途的资格边界。 复核“无提示”须检查表单以外的page/provider：本例详情页已有通用警告，缺的是动作相关原因；不能把局部error undefined写成整页静默。
 
 **GLV正cap修复的精度边界（2026-12-03）：** 成员amount/value cap针对post-deposit持有量；GM-as-pay与新minted GM都计入。value须按固定SDK的post-deposit池价值/供给算到USD20，不能先截断整GM价格再乘余额，也不能无依据“price+1”以保守代替精确判断。独立GM-as-pay样本exact cap通过、cap少1atom拒绝；正常collateral路径仍受同一guard。Model不校验的Market Enabled位在quote入口补齐，API disabled在controller最终资格再次消费，资产后备展示继续保留。此条不代表真实keeper验收，详见[R012/R013修复](trd-116-review-findings.md#p2-verification-20261203)。
 

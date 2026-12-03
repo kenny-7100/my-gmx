@@ -357,6 +357,10 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 **第十六轮可重建反例：** 配置内 GM/GLV 地址，GM 9位、supply 20,000 GM，价格 min=$1/max=$1.01；成员持有9,950 GM、amount cap 10,000 GM、value cap=0（独立不限制）。真实 `getGmsolGlvMintable` 得 Buyable $50.5；真实 hook 的 TVL=$10,049.5、CAP=$10,000。按同页已选 max 口径应为 CAP=$10,100。真实 React18 `CompositionTable` 渲染 `$10.0k/$10.0k`，应有的 `$10.1k` 不存在；数值和 DOM 两处目标断言失败。等价 min=max 时 CAP=$10,000，以及 EVM 既有默认换算的对照通过。金额为 USD30；有效受控 read model，不是线上行情捕获或真实WASM完整估值串联。固定协议 `GlvMarketConfig::validate_balance` 的正 amount cap／零 value cap 语义仍已独立核对；这证明展示政策不一致，不证明错误签名、链上 cap 被绕过或资金损失。
 
+**真实性／实际影响复核（2026-12-03，用户追问）：保留P3，影响收窄。** 补充使用仓库 `glvValuation.json` 捕获的原始账户、供给、抵押品价格与时间（2026-11-27T06:54:15.303Z；记录源为rpc.gmx.io/solana/dev及oracle tickers，不冒称当前生产状态），接真实固定WASM `composeGmsolMarketTokens`／`composeGmsolGlvs`、真实CAP/Buyable函数及hook／React18表格。没有手填GM价格或修改GLV cap：WSOL-USDC vault的11个成员中5个CAP与同一max口径独立预期不同。例如 `2dVHX…` GM min约$0.8571980833／max约$0.8573174931，amount cap=2,000,000GM、value cap=$2,000,000，现实现CAP约$1,714,396.17，同max口径约$1,714,634.99，低约$238.82；另三例低约$85.60／$273.42／$126.48。GM价差是实际模型输出可达，并非只由上一轮人为1%价差制造。
+
+将CAP替换成一致口径后重新渲染，**该历史快照的缩写DOM完全相同**：百万美元量级的一位缩写掩盖了差额。本轮没有证明当前线上可见“超限”；上一轮近cap样本是合法条件下的展示反例。影响是CAP美元口径偏差，价差更大或接近舍入边界时才可能肉眼可见；该字段不参与quote、minimum、签名金额或交易资格。建议作为小范围展示一致性修正，优先级低于R015，不能升级成交易安全或交易阻断。一项按当前行为断言的scratch通过，日志 `/tmp/trd116-r16-verify-real-v4.log`，精确数值 `/tmp/trd116-r008-captured-observations.json`，探针备份 `/tmp/trd116-r16-verification-probes/` 后删除；无真实网络／浏览器／交易验收。
+
 **最小修正／关闭条件：** 将 Solana 明确选择的容量估值政策传至 GLV CAP 最终消费者，或用明确产品文案解释不同政策；保留 EVM 既有默认和零 cap sentinel。补 GLV 非零价差、amount/value cap 主导、零 cap、接近满额与真实表格对照；不只测 GM 分支或新增参数存在。不得为本 P3 去改协议数量上限或不必要地重构共享 helper。
 
 **以下为旧轮次历史：**
@@ -432,6 +436,12 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 ## R013 — disabled Market 动作资格未覆盖全部真实消费者
 
 **最新状态：重开（第十六轮，`967f2d97c9`），P2。** [开放项逐项评估](#open-verification-20261203)修复的“普通 collateral 错误不影响 GM-as-pay”仍有效；反向的“LP/staking 来源失败不影响普通 collateral 存入”仍遗漏。根因同属按实际支付资产限定来源依赖，继续用 R015，不新编号。
+
+**真实性／实际影响复核（2026-12-03，用户追问）：保留P2，值得修复。** 补入真实 `fetchGmsolPoolHoldings`，有效base58 owner、支持mint/ATA推导、真实tracker/SWR、固定WASM pool估值/quote、真实controller、`GmsolPoolsDataProvider`及 `PoolLiquidityForm`。受控RPC初始对staking discovery返回成功空集合、LP ATA返回null，真实读取确认wallet/staking均0，说明没有已有LP也可触发；主动成功刷新后进入1USDC存入review。只使 `getProgramAccounts.send` 抛错，池账户／VI和100USDC支付余额仍正常：实际form的购买按钮与review确认按钮都disabled、输出878,042,526atom GM不变、controller error仍undefined，调用onConfirm不进入submit。恢复该RPC方法后LP读取、资格及确认按钮恢复；必要支付余额／池估值失败对照仍禁止review。按现有行为断言的一项补证测试通过，非业务已修复；日志 `/tmp/trd116-r015-real-final.log`，观察 `/tmp/trd116-r015-real-observations.json`。
+
+**纠正“没有提示”的范围：** 真实provider的page error会收到holdings错误；源码中 `PoolsDetailsContent` 因此显示通用 `Pool data is unavailable. Please try again.` 警告。实际缺口是表单／确认框无具体原因，不能说整页完全无提示。通用警告也不改变“不必要的LP来源失败阻断普通collateral存入”的事实。方法级失败可来自独立限流、超时、服务方法权限或读取时持仓变化，本轮不声称这些已在当前生产RPC发生。来源恢复前会阻断新购买及已有review确认；该操作没有广播，不产生该动作的网络费或资金损失。
+
+边界：RPC响应、pool/VI来源、支付余额hook和selector仍受控，prepare stub／submit spy不触发签名；Modal/Button及无关布局使用受控壳，最终禁用逻辑来自真实form，不称原生浏览器点击验收。首次探索未等真实holdings快照就绪，已改为先完成一次真实成功refetch、确认LP零余额再注入失败，未把初始化时序当业务finding。scratch备份到 `/tmp/trd116-r16-verification-probes/` 后删除，业务HEAD/tree未变。
 
 **当前定位：** [useGmsolPoolData.ts:229](https://github.com/gmx-io/gmx-interface/blob/967f2d97c9ca7ffd417944fb895d3a814935dee5/src/domain/gmsol/pools/useGmsolPoolData.ts#L229) 的混合 `isStale` 包含 `holdings.freshness.isStale`；[controller:344](https://github.com/gmx-io/gmx-interface/blob/967f2d97c9ca7ffd417944fb895d3a814935dee5/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L344)对所有动作无条件要求 `!pools.isStale`，:505 的 canReview 及 :543 的 onConfirm 都消费该混合资格。当前 error 链未消费 `pools.balancesError`。普通 USDC→GM 支出不依赖已有 GM/staking 持仓数量，prepare 仍独立读取支付 ATA、SOL/fee/rent。
 
