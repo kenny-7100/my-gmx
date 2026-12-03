@@ -867,6 +867,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 **最小修正方向与关闭证据：** 在现有重发 predicate 中同时保留 pending 身份检查，并核对当前网络开关／owner／有效发送会话；不要新建另一套全局 session，不以页面卸载等同交易取消。失效后停止主动重发，仍保留 pending 和只读确认／恢复，不清记录或标为 cancelled。以健康→首次广播未知→切钱包／离开 Solana／关闭开关的实际 sender+runtime 回归验证发送计数不再增长；另证健康重发继续、晚确认可对账且 pending 不因切换丢失。连接器同 owner 换会话的策略若不同须明确，而非通过放宽 owner/network 保护解决。
 
+**实施条件核对（2026-12-03）：具备，可局部实施。** 原开发线 `53b1f43bdc` 与 delivery `4aadde8281` 均 clean、完整 tree同为 `1a225e7373`。所需 active session、network flag、durable pending 和 confirmation入口均已存在，无需 SDK／协议／API升级。一个实现注意点是当前 runtime传入的 `isCurrentSession` 同时包含 session相等和 `isIntentCurrent()`；不能直接将其整体复制到重发predicate，否则输入／报价变化也会停止已签原交易的重发。应在现有 runtime→sender契约里区分发送会话资格与签名前意图资格：重发消费会话／网络及pending身份，签名前继续检查两者；沿既有session identity处理owner/connector/network离开并保留只读确认。关闭证据补切换失效、同会话输入／报价变化、健康重发、pending保留和晚确认对账。该取舍可复用现有session契约，无需新增产品取消语义。
+
 **证据边界：** 两项 scratch 测试共三个目标 soft 断言失败。真实 signer、SDK/WASM、sender、transport loop、durable storage 与第二例 runtime/session 参与；RPC、flag getter、计时和 status 受控，未连接真实钱包、RPC 或广播。日志 `/tmp/trd116-r15-resend-runtime.log`，辅助源码备份至本机 `/tmp/trd116-round15-probes/`，不将临时文件作为仓库永久回归或可移植证据。
 
 **真实性／影响复核（2026-12-03，用户追问）：** 当前 PR head 仍为 `4aadde8281`。另加两项按“现有行为”断言的受控验证，首次 RPC 正常返回原签名（不注入 timeout）、确认仍 pending；随后真实 publish 第二个本地密钥的 wallet session，或真实 `setIsSolanaNetworkSelected(false)` 离开 Solana。两例均确认原 session 失效、五秒发送三次、全部 wire 相同、A 的 pending 保留且 B 无请求。说明该行为不依赖首次异常或人为替换 session predicate；生产 wallet publisher 和 networkChange 也会更新同一个 active session，但没有取消 sender 的等待 loop。源码还限定重发到 confirmed／failed／expired／约90秒超时，不是永久后台重发。
@@ -886,6 +888,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 **实际影响与去重：** 公共总 TVL 因单市场缺项骤降却仍使用完整总额标签，通用错误提示没有说明这是 subtotal；用户无法区分真实资金流出和数据丢失。它不证明资金损失或错误交易。R001 保护的是用户持仓身份／用户 GM 总持仓，本项是另一数据全集的公共 TVL 聚合；最新 R001 修复未改此聚合，保持已闭合。#3337 按市场局部降级本身是有效契约，不能为修总额而将其整体封禁。
 
 **最小修正方向与关闭证据：** 复用已有市场覆盖／可估值完整性，在无法证明总额完整时给 unknown；如产品明确需要 subtotal，须明确标识范围。健康市场局部展示和交易可用性应保留，勿引入新缓存、补零或替代数据。以完整 1000→仅缺 900 市场→恢复 1000 验证最终总额 unknown／明确 partial，健康池仍可用；另核对合法 disabled 排除、价格缺项、首次加载及 EVM 既有行为，不机械把所有局部错误扩成全页阻断。
+
+**实施条件核对（2026-12-03）：具备，可局部实施。** 现有 `marketsError` 已传到TVL聚合owner，coverage/request/stale的来源契约明确；在来源不能证明完整时保持总额undefined，可直接复用 `UsdValue` 的未知展示，不需要设计新subtotal文案或等待产品决定。只收紧Solana provider的总额资格，不用混合的 `base.error`（含wallet余额错误）无条件隐藏公共TVL；健康池局部数据／交易及EVM provider保持既有契约。定向补完整→缺项／缺价→恢复、合法disabled排除、无关余额错误及EVM对照即可证明本修复，不依赖真实钱包或生产RPC负载。
 
 **证据边界：** 一项 scratch 的三个目标 soft 断言失败；真实 merge/coverage、React18 provider/context 和页面 TVL 渲染参与。selectors、wallet/timeRange 以及无关列表/布局受控，USD30 金额为独立手算 fixture；未在该探针运行真实 API 网络请求、全部 markets compose、RPC、余额或交易，也不冒称浏览器验收。源码追踪补足 coverage 进入 selector 的可达性。最终日志 `/tmp/trd116-r15-tvl-react18-final.log`，辅助源码备份位置同上。
 
