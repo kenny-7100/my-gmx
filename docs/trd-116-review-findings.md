@@ -1,5 +1,7 @@
 # TRD-116 持续 Review 问题清单
 
+**R020 集合精简实施（2026-12-03，交付 `61428163e4`）：可选整理已完成，本次 delta 定向复审通过；整 PR 仍关键证据不足。** VI 筛选与价格覆盖守卫共用现有 memo 返回的 requiredMarkets Set，异常／加载路径仍保留市场作用域；生产仅一个文件17增21删，净少4行。开发／交付各3正式文件37项及1个scratch内54组新旧对照通过，类型／lint／格式与diff通过。原R020保持已闭合，下一新编号R049，细节见[实施记录](#quote-scope-optimization-20261203)。
+
 **第十九轮维护性／品味 review（2026-12-03，交付 `17786d9a38`）：未发现需要新增编号的维护性缺陷，整 PR 仍关键证据不足。** R048／R020 优化保留；报价 hook 的所需市场集合可以局部合并，最终 Set 副本在54组受控对照中保持报价／错误／加载状态一致，格式化后净少4行，归入 R020 可选后续，不重开、不新增 R049。正式16文件126项通过；release22冲突及 R017／R039／R044 继续开放。详见[第十九轮记录](#round19-20261203)，下一新编号仍 R049。
 
 **R048／R020 授权优化（2026-12-03，交付 `17786d9a38`）：R048 已闭合，R020 的估值／持仓可选精简已实施；本次 delta 定向复审通过，整 PR 仍关键证据不足。** 复用 provider 的 qualified 支付余额及共享 token 合并，刷新绑定原 owner/key；GM／GLV composer 只负责估值，持仓集中后置合并。细节、证据与恢复约束见[优化实施记录](#r048-与-r020-优化实施与定向复审2026-12-03)。下一新编号仍 R049。以下第十八轮记录保留实施前版本的审查结论。
@@ -632,6 +634,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 ## R020 — 容量与VI身份推导依赖过宽，随无关输入重复计算
 
 **状态：已闭合（本轮P3复核；见[逐项评估](#p3-verification-20261203)）。级别：P3。类别：有证据的维护/计算边界问题，未量化用户延迟。**
+
+**后续实施：** 本段可选集合整理已在交付 `61428163e4` 完成，详见[实施与复审](#quote-scope-optimization-20261203)。下文保留实施前判断。
 
 **第十九轮可选后续（`17786d9a38`）：** 报价 hook 在 VI memo 和 price coverage 守卫分别拼接主市场／Shift目标／GLV成员。可在现有 memo 中保留一份 `requiredMarkets: Set<string>`，由账户筛选和 coverage 守卫共同消费；无需新增 helper、缓存或模块。54组真实hook／SWR／固定WASM对照通过，格式化后113→109行。集合必须在缺账户和解码异常时仍返回，不能让价格错误的作用域依赖 VI 解码成功；保留现有身份依赖和 `.has` 查询。收益小，维持可选且未实施，不改变本项已闭合状态，不另报重复问题。具体边界见[第十九轮](#round19-20261203)。
 
@@ -1902,3 +1906,22 @@ PR接口返回base `ad09005b59`；独立fetch和`ls-remote origin refs/heads/rel
 **验证与恢复：** 正式isolated先11文件80项，再兼容3文件40项，再共享GLV1文件1项和isolated selector1文件5项，合计16文件126项。shared命令只收集GLV文件，selector随后按真实isolated归属补跑，没有把未收集项算通过。scratch为1个it内54组；早期数组副本app TypeScript通过，最终Set副本定向ESLint零warning、格式和对照通过，未另做副本build。生产源码未变，现有同head的两目录types／lint／build证据仍有效；本轮没有重复构建或执行全量。
 
 本机证据目录`/tmp/trd116-review-20261203/`保存focused、compat-isolated、compat-shared、selector、quote-set-alternative、prototype-types／lint、release-merge日志及两个临时副本；它是本机审查辅助，不是永久可移植依赖。两个临时源码已精确移除，delivery恢复clean，HEAD/tree未变。知识只接续个人基础的本表和issue，未新增通用规则、业务提交、PR评论、Linear写入、reviewer请求或部署；按现有授权签名提交并推my-gmx。保持Draft和BLOCKED，不将没有新finding解释为需求验收或可合并。
+
+
+<a id="quote-scope-optimization-20261203"></a>
+
+## R020 所需市场集合精简实施与定向复审（2026-12-03）
+
+用户明确要求实施前述可选优化。**该项已完成，本次delta定向复审通过，整PR仍关键证据不足。** 不重开原R020、不新编号。生产仅修改`useGmsolLiquidityQuote.ts`：在原VI memo内推导一次主市场／Shift目标／GLV成员的Set，同时提供给账户筛选和price coverage守卫。缺accounts／market和VI解码异常仍返回requiredMarkets；保留原有身份依赖、报价memo、inventory key、floor及错误优先级，无新helper／cache／公共接口／产品文案。格式化后17增21删，113→109行；减少重复策略，无页面性能提升结论。
+
+**版本和现场：** development `e18c399b14`→签名提交`0dae8669b8fa032be593b39a6e8c0eee48e30146`；原顺序精确签名cherry-pick至delivery `17786d9a38`→`61428163e46585c067e6f3404bbc56a5abf5b11f`。两个新commit验签有效，最终完整tree同为`4c7bb6bb823b43eafb9da7765e18896588836b82`，116相对固定#3337祖先之后38条commit本地验签全部G。开发8个既有无关dirty文件逐文件SHA256核对未变，未暂存或带入delivery；交付最终clean。SDK/WASM、依赖锁、Vite及类型配置相同且未改，不升级#3337。
+
+| 经验／规范 | 当前触发路径 | 最终消费者／外部效果 | 证据和结论 |
+| --- | --- | --- | --- |
+| RL-01：收敛实际重复策略、避免转发抽象 | 一份requiredMarkets→VI筛选与price coverage | 查询范围和报价资格 | 已保护：两个消费者同源，不新增module/helper；只减少本hook维护面 |
+| RL-02/03：局部来源失败保持正确作用域 | 缺accounts／解码失败／主与成员与目标缺价 | error／quote／loading，controller ready与confirm | 已保护：两目录实际新hook对照旧hook各54组一致，成员／目标及无关缺价区别保留；controller源码仍以preview.error限制资格 |
+| RL-04/05/07：不撤销生命周期边界，验证真实交付 | 原身份memo／floor→quote→controller；开发→交付 | min-output params、加载／错误与历史保护 | 已保护：两目录正式3文件37项＋scratch1项54组通过，tree相同；整体release组合与真实链上验收未闭合 |
+
+**验证：** development和delivery分别执行4个Vitest文件38项（3个正式文件37项：controller、pool data、真实GLV/WASM；另1个scratch内54组新旧对照）。scratch直接比较修改后的生产hook与临时保存的旧hook，使用独立SWR cache和固定WASM；5条健康非空路径生成真实报价，覆盖6类输入×9种来源条件，完整比较quote params/minimum、错误和loading。两目录`yarn tscheck`（app＋landing）、目标文件ESLint零warning、Prettier和diff检查通过。scratch及旧hook副本均备份到本机`/tmp/trd116-quote-opt-20261203/`并精确移除，不提交永久测试或新fixture；该局部整理不新增行为，复用既有正式保护，避免给4行净精简增加长期测试体积。
+
+本轮没有全量测试、新production build、浏览器／真实钱包／签名广播／keeper／部署验收。没有导入、依赖、静态资源或构建配置变更，旧build仅属历史证据，不称新head构建通过。刷新TRD-116后正文／关系仍不变；#3337最新head仍`a54b8489ff`、本线固定继承`58669046a4`。实际release `af5e06dca7`的最终delivery只读merge-tree仍22内容冲突，未解冲突或验证组合；R017／R039／R044保持开放，与本局部优化分开判断。development推my-gmx、delivery快进推origin并更新同Draft #3407；任务binding／note和个人基础知识接续，不改Linear、不发review评论／请求或转Ready。
