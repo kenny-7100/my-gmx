@@ -22,7 +22,7 @@
 
 3337复审核对TRD-78、gmx-api与固定程序：keeper执行成功但关闭失败时，completed/cancelled账户仍可能持有escrow/rent，owner close负责补建ATA并完成归还。update的pending限制不能不加区分地复用于close/cancel；mapper/按钮即使正确拒绝“修改已成交订单”，也须保留协议支持的终态账户清理入口。检查API筛选→compose→操作guard→builder，而非把终态视为可直接从列表丢弃。既有过滤与本次新加守卫分别归因，静态契约证明与真实链上验收区分。见[复审证据](solana-trading-dependencies.md#最新head复审2026-11-24-晚间)。
 
-**Pools适用边界（2026-12-03，TRD-116第七轮）：** 固定协议的withdrawal执行可先设置completed/cancelled，独立close在接收ATA缺失等条件下允许skip且不发Removed。只观察Removed的Pools runtime在无事件时仍executionPending，seeded pending重建及补可信Removed对照已验证；真实keeper是否自动补ATA/重试、合法执行后close失败的组合及线上触发尚未核实，故记为[R017恢复证据缺口](trd-116-review-findings.md#r017)，不能泛化成已证实永久卡单。SDK创建本来会准备ATA，不得推断普通首次取出必然触发。终态header不等于资产已归还，不能直接清pending放开重提；先核实际keeper与恢复责任，再决定owner-close/人工路径。与R014“已有事件被历史窗口漏读”及延期的实际sender多步prepare恢复分别处理，不因继承3337经验重复报告3337缺陷。
+**Pools适用边界（2026-12-03，TRD-116第七轮）：** 固定协议的withdrawal执行可先设置completed/cancelled，独立close在接收ATA缺失等条件下允许skip且不发Removed。只观察Removed的Pools runtime在无事件时仍executionPending，seeded pending重建及补可信Removed对照已验证；真实keeper是否自动补ATA/重试、合法执行后close失败的组合及线上触发尚未核实，故记为[R017恢复证据缺口](trd-116-review-findings.md#r017)，不能泛化成已证实永久卡单。SDK创建本来会准备ATA，不得推断普通首次取出必然触发。终态header不等于资产已归还，不能直接清pending放开重提；先核实际keeper与恢复责任，再决定owner-close/人工路径。与R014“已有事件被历史窗口漏读”及实际sender多步prepare恢复分别处理，不因继承3337经验重复报告3337缺陷。
 
 ## 跨网络共用表单须核对validation消费点（2026-11-24）
 
@@ -61,7 +61,7 @@
 
 **维护性review要给能落地的删减边界（2026-12-03，TRD-116第九轮）：** 先比较真实owner的输入/单位/未知与失败语义，再建议复用。Pools费用/rent读取可承接已有Solana成本入口，PDA/ATA包装可接已有原语，但Token-2022不能套Classic-only helper，Storage吞异常不能替代fail-closed pending/floor，向上/向下舍入的同名minimum也不能机械合并。跨runtime/controller的一个副作用只保留一个owner；memo依赖整个新快照时，输入或周期render仍可能反复构造WASM，先缩窄实际依赖而非共享可变simulator。对照/探针支持局部简化不等于已经修复、量化性能或验证新上游组合。具体来源、已复现的双刷新/重算与最小方案见[第九轮维护性review](trd-116-review-findings.md#第九轮维护性架构复用与局部精简)；此前PDA建议只补证，不重复登记。
 
-**新网络流水线要与同仓库已有流水线逐层对照（2026-12-03，TRD-116第十一轮）：** 为同一协议新增第二条交易流水线（如Pools对照订单）时，逐层检查已有实现：交易解码与canonical校验、钱包消息校验、store指令解码、预算/费用常量、RPC超时与主网校验、签名状态、pending记录转换、SWR刷新key、错误分类、explorer与精度常量。只看新文件内部是否整洁，会漏掉“同一策略两份副本”的问题；还要确认已具名的上限没有被写成字面量。用小差分探针证明可替换（本轮订单解码器以空LUT替换流动性解码器，真实SDK交易12项一致），再建议删除。同时保留必要差异：slot语义不同的tracker、需要minContextSlot的分批读取、协议不同的事件布局都不应合并。见[第十一轮](trd-116-review-findings.md#第十一轮与已有交易层和lib原语逐层对照)。
+**新网络流水线要与同仓库已有流水线逐层对照（2026-12-03，TRD-116第十一轮）：** 为同一协议新增第二条交易流水线（如Pools对照订单）时，逐层检查已有实现：交易解码与canonical校验、钱包消息校验、store指令解码、预算/费用常量、RPC超时与主网校验、签名状态、pending记录转换、SWR刷新key、错误分类、explorer与精度常量。只看新文件内部是否整洁，会漏掉“同一策略两份副本”的问题；还要确认已具名的上限没有被写成字面量。用小差分探针证明可替换（本轮订单解码器以空LUT替换流动性解码器，真实SDK交易12项一致），再建议删除。同时保留必要差异：slot语义不同的tracker、需要minContextSlot的分批读取、协议不同的事件布局都不应合并。 后续P3复核已用六种实际计划funding逐字段差分及订单/Pools回归落地共享原语；保留空LUT、独立ABI白名单、主动主网检查、严格存储和签名前后校验。render-prop/lazy边界与controller纯推导抽拆则因收益不足跳过，不把源码重复一律升级为必须重构。取舍见[十九项评估](trd-116-review-findings.md#p3-verification-20261203)。见[第十一轮](trd-116-review-findings.md#第十一轮与已有交易层和lib原语逐层对照)。
 
 **优化和复用的可信边界（2026-11-30，#3337）：** `02a7741`只缓存验证过的frozen LUT，mutable仍重读、返回副本，SDK预加载失败允许正式调用重试；“减少等待”不能成为取消验证、缓存可变链上状态或污染后续错误路径的理由。`c9ff8f5`复用订单标题结构及本地化，`09060d8`把失败判定抽为可独立验证的纯函数：先识别真正共享的业务决策，再决定抽取范围。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
@@ -176,7 +176,7 @@
 
 **固定大小地址历史不是完整终态证据（2026-12-03，TRD-116第五轮）：** getSignaturesForAddress最新20条包含失败/无关引用，可信完成事件可落到下一页；每次从同一页开始，durable pending和Check status就可能永久无法前进。必须沿请求创建边界/游标有界续查并保留进度，区分未查完与未执行，不能只增大常量或因账户消失清pending。真实runtime对照在首页完成、事件被20条较新失败记录覆盖后两次检查仍pending，见[R014](trd-116-review-findings.md#r014)。可信program/authority/identity与成功tx检查继续保留；此证据不替代实际多步sender部分成功恢复。
 
-**终态事实与交易回执分别贯通（2026-12-02，TRD-116第三轮）：** 创建请求与keeper执行/取消是同一用户动作的不同交易。tracker已返回keeper签名，不证明最终链接使用它；检查清pending时保存的terminalSignature、controller和唯一交易链接。实际completed/cancelled两类探针均证明状态正确却仍链接创建交易；按阶段保留两种签名事实，终态可直接核对执行/归还，创建证据仍可追溯。此例限定为P3反馈，不升格成终态判断或签名安全缺陷；见[R010](trd-116-review-findings.md#r010)。
+**终态事实与交易回执分别贯通（2026-12-02，TRD-116第三轮）：** 创建请求与keeper执行/取消是同一用户动作的不同交易。tracker已返回keeper签名，不证明最终链接使用它；检查清pending时保存的terminalSignature、controller和唯一交易链接。实际completed/cancelled两类探针均证明状态正确却仍链接创建交易；按阶段保留两种签名事实，终态可直接核对执行/归还，创建证据仍可追溯。后续R010修复分别保存keeper和creation签名，完成/取消A≠B、换池/new pending/new review及真实Button href对照通过；阶段正确不能替代链接正确。此例限定为P3反馈，不升格成终态判断或签名安全缺陷；见[R010](trd-116-review-findings.md#r010)。
 
 **状态封装与异步契约分别核对（2026-12-01，独立重构）：** class 汇总字段与操作，仍须明确实例、owner/network、缓存可信范围及清理时机；模块单例不自动成为跨 tab 锁，单次 progress 不应全局化。新 watcher 由 onUpdate 改为单一 outcome，最终 `cdfbc5b287` 又修正 sleepWithSignal 的 AbortError 及终态/slot guard，说明重构自身也需逐消费者检查 await、resolve/reject、取消和迟到结果。不要按“只是移动”豁免行为验证；原共享 session/lock/store 多来自 Divhead 前轮 `3ded93847e`，此次封装不能全归因于 Kenny 初稿。证据见[异步与归因](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)。
 
@@ -185,7 +185,7 @@
 
 **交易运行状态的所有权（2026-11-30，#3337复盘）：** 复用同一hook不等于共享状态，内部useRef/useState仍按实例隔离。提交资格按实际竞争资源共享；原生钱包会话、交易跟踪、表单与toast生命周期分别判断。`3ded938`先acquire再显示通知/请求钱包，remount不终止有效会话交易，关toast不终止成交刷新，切owner/network即废弃旧会话（包括切回）；其module锁不证明跨tab互斥，此版本owner/network也不证明同地址换connector已覆盖。`0bcff1f`/`aeda7f1`/`799ef32`分别处理有证据的过期、同签名字节重发、首次广播前重签、钱包无响应及迟到签名；未知广播先对账，不靠时间到或RPC失败断言未执行。数值超时为该实现参数，旧存储记录的兼容策略另行核对。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
-**部分成功须可恢复到同一事实（2026-11-30，#3337）：** 多笔交易返回已确认步骤/entry及保留签名，不用boolean抹掉TP成功SL失败、新单成功旧撤单失败。持久化前序与当前准备交易各自的wrap事实，已确认资产变化不因后续失败回滚；查旧交易不等于当前新动作完成，origin决定对应弹窗能否关闭。未知附加UI来源不能阻断核心状态查询，核心签名/金额损坏仍拒绝。通知用同一证据分类prepared/unknown/failed，给本地化动作与交易链接，原始错误另保留诊断。来源`a924bf7`/`9932aeb`/`b4c57ab`/`9101434`，见[恢复与测试边界](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
+**部分成功须可恢复到同一事实（2026-11-30，#3337）：** 多笔交易返回已确认步骤/entry及保留签名，不用boolean抹掉TP成功SL失败、新单成功旧撤单失败。持久化前序与当前准备交易各自的wrap事实，已确认资产变化不因后续失败回滚；查旧交易不等于当前新动作完成，origin决定对应弹窗能否关闭。未知附加UI来源不能阻断核心状态查询，核心签名/金额损坏仍拒绝。通知用同一证据分类prepared/unknown/failed，给本地化动作与交易链接，原始错误另保留诊断。来源`a924bf7`/`9932aeb`/`b4c57ab`/`9101434`，见[恢复与测试边界](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。 2026-12-03在R028复核中已补实际sender串联：真实SDK指令拆为独立prepare/request、真实本地签名，首笔确认后七种拒签/链上失败/preflight/过期/存储失败，再新建runtime，核验confirmedSignatures/wrappedLamports/未知字段清除及ack前阻断。受控组合通过，未宣称真实广播/页面重载/keeper验收，R017另保留；见[本轮评估](trd-116-review-findings.md#p3-verification-20261203)。
 
 **项目判断：** UI 可见性、请求启停、业务状态归属及在途任务存活分别决定。隐藏入口不等于关闭所有入口；CSS 隐藏或丢弃 Hook 返回值仍可能请求。暂停新读取不应无条件销毁在途交易 watcher，关闭整页也可能误伤网络中立设置。
 
