@@ -65,6 +65,8 @@
 
 **共享hook不等于单一数据owner（2026-12-03，TRD-116维护性review）：** 上层provider已经读取余额，下层为floor另开qualified SWR key再逐token覆盖时，同名hook仍是两套请求、快照、错误与刷新责任。先核对是否能在现有provider分支应用所需约束，再通过共享tokens/context供消费者使用；不能只删qualified保护或把不同资产／用途的LP/staking源硬并入。真实hook/SWR拓扑验证2次读与单owner1次读，并检查低slot／失败撤销与恢复；这只支持局部精简可行性，不替代实际provider重构验收。纯估值与余额附加也可分开，但临时原型减少WASM调用、同时增加映射时，尚无净简化或性能证据就保留可选。来源：[R048及第十八轮](trd-116-review-findings.md#round18-20261203)，R020原capacity／VI修复不重开，不按新名称重复报同根问题。
 
+**授权落地后的生命周期补充：** 对 pending 操作需要在页面卸载／切钱包后调用的刷新，SWR bound `mutate` 读取的是当前 `keyRef.current`，保存函数不等于绑定旧 owner；仅 `mutate(key)` 也依赖仍挂载的 revalidator。应在已有余额 owner 复用同一 fetcher，捕获原 key／owner／floor，主动读取并向同一仍存续的 app cache 发布；RPC 改变时不能将当前节点读数标成旧 scope。用原A／当前B的独立数量及卸载重挂载验证，不能只数调用。此次真实provider／token／pool hook／WASM／controller组合通过。估值拆分同时删除composer余额参数和重复GLV后备拼装、统一数量合并后，才获得可保留的净简化；不推广为全局缓存可变simulator或所有钱包更新均免重算。来源：[R048／R020实施](trd-116-review-findings.md#r048-与-r020-优化实施与定向复审2026-12-03)。
+
 **优化和复用的可信边界（2026-11-30，#3337）：** `02a7741`只缓存验证过的frozen LUT，mutable仍重读、返回副本，SDK预加载失败允许正式调用重试；“减少等待”不能成为取消验证、缓存可变链上状态或污染后续错误路径的理由。`c9ff8f5`复用订单标题结构及本地化，`09060d8`把失败判定抽为可独立验证的纯函数：先识别真正共享的业务决策，再决定抽取范围。见[系统复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
 
 **禁用能力不等于完成支持调查（2026-12-02，TRD-116 Shift）：** SDK已有simulate_shift/create_shifts时，前端主动禁用只能证明当前未实现，不能归因为协议不支持或外部阻塞。将某能力延期前，先追真实协议/SDK/页面消费者与AC，区分可开发、缺资源与需要产品选择；需求要求显式支持决定时，不能用禁用文案代替该决定。用户批准实现后，回原需求线补齐报价→请求→keeper→余额；通用经验的“按完整需求评价就绪”已覆盖该原则，此例修正了实际应用遗漏。见[TRD-116](issues/TRD-116.md#shift-补齐实施2026-12-02进行中)。
