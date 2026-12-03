@@ -1,6 +1,32 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新第十七轮深度 review（2026-12-03，交付 head `df6090a825`）：需修改（NEEDS CHANGES），新增 R047（P2）。** 已 finalized 的请求创建在后续签名历史为空且超过旧 lifetime 时被错误判为未上链过期，可信 keeper 终态未查询便清除 pending；详见 [R047](#r047)及[第十七轮记录](#round17-20261203)。下一新编号 R048。R015／R008、R001、R045、R046 的最新修复保护保留；R017/R039/R044 补证／决策及 release 最终组合仍未闭合。历史判断只对应各自版本，不代表本版需求验收或合并就绪。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新 R047 授权修复与定向复审（2026-12-03，交付 head `1de27868d6`）：R047（P2）已闭合，修复 delta 通过；整 PR 仍关键证据不足。** 成功创建事实已持久化，可信 keeper 终态独立对账；长期空历史／确认写入失败不再误清 pending，近期真实过期保留退出路径。详见[修复复审](#r047-授权修复与定向复审2026-12-03)及原[R047](#r047)。下一新编号 R048。R015／R008、R001、R045、R046 的最新修复保护保留；R017/R039/R044 补证／决策及 release 最终组合仍未闭合。历史判断只对应各自版本，不代表本版需求验收或合并就绪。
+
+## R047 授权修复与定向复审（2026-12-03）
+
+**结论：R047（P2）已闭合，本次修复 delta 定向复审通过；整 PR 仍关键证据不足。** 用户明确授权实施，继续原开发线并精确转入既有 delivery／同一 Draft #3407；排除继承 #3337 的业务归因，不升级前置，不改其他开放项或 release 冲突。原失败序列和真实性依据保留在 [R047](#r047)，下一新编号仍 R048。
+
+**修复契约：** 现有 durable submission 在广播前保存 `broadcastSlot`，成功确认后保存 `confirmedRequestSlot`；后者是观察到的确认及余额 floor，不声称 finalized 或 keeper 已执行。恢复不会用后来的 null history 抹掉确认事实。runtime 先查询现有可信 tracker，成功完成／取消可独立确立结果；在异步返回后复核 request＋signature，保留终态 floor、刷新、交易链接和反馈路径。没有终态且证据不足继续保留 pending，controller 继续阻断重复 review／提交并保留 Check status；confirmed 的明确链上错误仍按失败处理，没有把 confirmed 变成永不回滚。
+
+**存储失败与旧记录：** 初版仅加格式版本和成功字段，复审发现确认写入失败后仍可误过期，因此追加一条有独立提交的补强，不改写首条历史。最终不依赖版本号：旧记录缺少广播／成功事实时保留未知；新记录即使确认字段写入失败，广播前已保存的 slot 仍限制过期证明。只有最终签名读取处于广播后小于300个绝对slot、读取节点不落后于广播和finalized slot、且finalized height已超过lifetime时，null才可用于退出。超出近期缓存时保守保留请求，而不是声称从未上链；旧代码已经删除的记录无法自动找回。prepare 原退出政策及已确认 wrap 的降级／确认保护保留，确认失败不触发新签名／自动重付。
+
+独立常量依据：[Agave固定812c7f9的status_cache](https://github.com/anza-xyz/agave/blob/812c7f9c76916aff194cb89b235f6301c3a4b204/runtime/src/status_cache.rs#L20)以MAX_RECENT_BLOCKHASHES控制root条数，[purge_roots](https://github.com/anza-xyz/agave/blob/812c7f9c76916aff194cb89b235f6301c3a4b204/runtime/src/status_cache.rs#L239)按root cutoff移除旧条目；[solana-sdk固定9f76afc的clock](https://github.com/anza-xyz/solana-sdk/blob/9f76afc40236a96d722a330e5962748721611d20/clock/src/lib.rs#L149)定义300。使用小于300的绝对slot差，按标准recent-cache保留契约取保守范围；不假定归档可用、不用墙钟推导旧记录。共享expiry helper只新增可选范围证明、参数改为对象；订单与短时发送调用不传该范围，原政策不变，全部生产调用和既有测试适配。
+
+**版本与交付：** 原开发起点 `eeff632a6e`，delivery起点 `df6090a825`，同tree `1851e402d5`。开发两条签名提交 `aead43d18f`→`19925723c6`，精确签名cherry-pick为delivery `d81e14dedf`→`1de27868d6763d65bbf5b745fc1c2c1ed550eb38`，保留顺序、message及逐提交tree；首对tree `b6d3807275`，最终同tree `e250ffda1733d4b2e3db9bd052618fc113c72688`。四条新提交均验签G，开发8个既有无关格式文件逐一SHA256原样保留、不混入业务提交，delivery clean。两条业务线分别推my-gmx／origin，同Draft正文更新实际契约与验证。
+
+| 经验／规范 | 当前触发路径 | 最终消费者／外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-04：成功事实和未知不能互相覆盖 | sender→strict storage→live／restore→creation reconcile | executionPending／confirming、重复提交阻断和检查入口 | 已保护：真实sender＋SDK/WASM＋本地合成签名；新／旧／确认写入失败×live／reload×完成／取消／无终态18组，断言runtime与durable结果 |
+| RL-04/05：多步部分成功不能丢准备资金 | 首prepare确认→后续拒签／链上失败／preflight／过期／写入失败→restore | prepared/wrappedLamports与ack前阻断 | 已保护：复用已有实际sender七种失败组合，正式suite通过；恢复检查不重新签名或广播 |
+| RL-02/04：外部未知不是确定失败 | 最终状态读取→recent-cache边界＋finalized lifetime | 近期真实过期可退出，长期未知仍可恢复 | 已保护：共享既有table扩展299／300／301边界、落后节点；scratch检查两次读取跨过边界、初次未知真实过期及长期模糊广播 |
+| RL-04/07：独立终态与迟到身份保护 | trusted tracker→request＋signature重查→terminal slot floor→refresh | completed／cancelled、原创建与keeper回执、余额新鲜度 | 已保护：完整终态无需creation历史；scratch注入creation RPC抛错、替换signature／迟到结果，原记录不被旧结果清理；tracker与floor既有suite通过。最终UI消费为源码追踪，未新做浏览器 |
+| RL-05/07：能失败的反证与实际交付身份 | 旧缺陷→新增回归→两目录验证→逐提交tree | 修复闭合判断与同Draft；release组合独立 | 已保护／组合未闭合：新增持久化回归it初版在旧代码有36处目标断言失败；修复后两目录各6文件141项通过。release仍22冲突，不把delta通过当整PR APPROVE |
+
+**实际验证：** 开发和clean delivery各6文件／141项通过（sender、tracker、controller、holdings slot tracker、共享expiry、order sender）；两处app TypeScript、8文件零warning ESLint、定向Prettier和diff检查通过。生产app build两目录分别成功（开发 56.40 秒／交付 52.99 秒），8GiB命令级Node设置。新增一个R047 table it，扩展共享expiry既有table，没有新测试框架。11项补充scratch覆盖确认写入失败、legacy升级、近期真过期、confirmed后链上错误、终态独立于creation RPC、异步替换、malformed记录、history失败及cache边界；备份后精确移除。首次补充组合中一个真过期断言撞上fake timer触发的并行check，等待已有check退出后重验通过，不改生产语义。现有依赖注解、locale import、Sass、Browserslist及chunk-size警告保留；无新增产品本地化文案。
+
+**文档与远端：** 三文档定向链接检查仍报193项（137 missing-heading-anchor、56 unsupported-link-syntax），来自既有显式HTML锚点／复杂语法限制；变更行中的三项对应已存在的R047显式锚点，新增修复标题链接无诊断，人工核对目标和diff通过，不称全篇文档检查通过。远端已核对最新head，仍OPEN Draft／CONFLICTING；本次推送自动触发的Pages检查仍运行，不冒充CI已通过。
+
+**边界：** 没有全量测试、新浏览器／真实钱包／广播／keeper／部署，也未证明生产RPC出现历史缺失的频率。R017、R039、R044、开放前置 #3337（本线继承固定 `58669046a4`）和release `af5e06dca7`的22冲突继续独立；最新前置仍 `a54b8489ff`，未将其新增差异算入116。个人基础只沉淀本表／issue／RL，不混入业务PR，不改Linear、不发review评论／请求、不转Ready或合并。
 
 ## R015／R008 修复与定向复审（2026-12-03）
 
@@ -118,7 +144,7 @@
 | [R044](#r044) | Solana LP表单缺价格影响、USD值及高影响/高费用确认 | P2风险 | EVM产品一致性/待决策 | 待决策 |
 | [R045](#r045) | 广播后切换钱包／网络资格失效仍自动重发同签名交易 | P2 | 已证实的交易生命周期缺陷 | 已闭合：发送会话与意图分离，重发复核会话／网络 |
 | [R046](#r046) | 市场覆盖部分缺失时将健康子集的和显示为完整总 TVL | P2 | 已证实的数据完整性与展示缺陷 | 已闭合：市场来源错误时完整总 TVL 保持未知 |
-| [R047](#r047) | 已成功创建的请求因后续签名历史为空被判过期并清除恢复记录 | P2 | 已证实的终态恢复与反馈缺陷 | 待统一处理 |
+| [R047](#r047) | 已成功创建的请求因后续签名历史为空被判过期并清除恢复记录 | P2 | 已证实的终态恢复与反馈缺陷 | 已修复并定向复审通过（`1de27868d6`） |
 
 <a id="open-verification-20261203"></a>
 
@@ -990,7 +1016,7 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R047 — 已成功创建的请求因后续签名历史为空被判过期并清除恢复记录
 
-**状态：待统一处理。级别 P2，已证实的终态恢复与错误反馈缺陷。** 2026-12-03 第十七轮在 #3407 `df6090a825dc5aad7f9bdf5055a83e6050e4851e` 复现；AC4 最终结果／执行后刷新、AC5 pending／失败恢复直接相关。触发条件是成功创建后再次查询签名历史得到空结果，不是普通的 RPC 抛错；本轮未证明生产 endpoint 出现该组合的频率。
+**状态：已修复并定向复审通过（2026-12-03，交付 `1de27868d6`）；级别 P2，原缺陷已证实。** 修复、旧记录／存储失败兼容、recent-cache依据、验证及剩余限制统一见[修复复审](#r047-授权修复与定向复审2026-12-03)。以下保留修复前证据。 2026-12-03 第十七轮在 #3407 `df6090a825dc5aad7f9bdf5055a83e6050e4851e` 复现；AC4 最终结果／执行后刷新、AC5 pending／失败恢复直接相关。触发条件是成功创建后再次查询签名历史得到空结果，不是普通的 RPC 抛错；本轮未证明生产 endpoint 出现该组合的频率。
 
 **位置／归因：** [sender 成功返回](https://github.com/gmx-io/gmx-interface/blob/df6090a825dc5aad7f9bdf5055a83e6050e4851e/src/domain/gmsol/pools/sendLiquidityTransactions.ts#L231)把当前签名加入局部 `confirmedSignatures` 后直接返回，但 durable record 仍是发送前的 request，没有当前请求已成功的状态／slot。[reconcile](https://github.com/gmx-io/gmx-interface/blob/df6090a825dc5aad7f9bdf5055a83e6050e4851e/src/domain/gmsol/pools/liquiditySubmission.ts#L128)每次重查 creation signature，空结果加 finalized expiry 判断就返回 expired；[runtime check](https://github.com/gmx-io/gmx-interface/blob/df6090a825dc5aad7f9bdf5055a83e6050e4851e/src/domain/gmsol/pools/liquidityOperations.ts#L141)先处理 expired，后面才可能查 keeper。单 request 的 durable `confirmedSignatures` 为空，因而清记录、stage=failed、报 `Pool transaction expired before it landed`，从未进入有可信 terminal event 的 tracker。共享 expiry helper 继承自 #3337；本项针对 **TRD-116 将其用于长期 keeper pending、没有保留已知创建事实并在核验终态前清记录的接续**，不把前置 helper 自身重报为本 PR 缺陷。
 
