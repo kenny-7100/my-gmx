@@ -317,7 +317,7 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 **状态：重开（第十二轮，当前 head `3c6870f8c8`）。级别：P2。类别：已证实的动作资格缺陷。** 原 Deposit 问题已在P2修复并验证；本轮发现同一原始账户资格约束遗漏 Shift，旧版失败序列保留在下方。
 
-**第十二轮同根补证：** [simulateLiquidity.ts:69](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/simulateLiquidity.ts#L69)将原始 Market Enabled 检查放在 `input.operation === "deposit"` 分支内；Shift 只核对静态 pair/目标兼容性并调用SDK模型。[controller:153](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L153)及input路径只核对API的 `isDisabled`，未核对已读取的原始源池/目标池flags。API仍显示enabled、RPC已返回disabled是两个独立来源正常更新先后的可达状态，不要求API报错或长期失效。
+**第十二轮同根补证：** [simulateLiquidity.ts:71](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/simulateLiquidity.ts#L71)将原始 Market Enabled 检查放在 `input.operation === "deposit"` 分支内；Shift 只核对静态 pair/目标兼容性并调用SDK模型。[controller:146](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L146)及input路径只核对API的 `isDisabled`，未核对已读取的原始源池/目标池flags。API仍显示enabled、RPC已返回disabled是两个独立来源正常更新先后的可达状态，不要求API报错或长期失效。
 
 **实际反例及独立协议：** 使用现有 `composeGlvs.wasm.spec.ts` 的真实fixture、固定Date与vendor WASM，选择首个可存GLV成员GM及第一个有原始账户的兼容Shift目标；输入50,000,000atom GM（0.05GM）、slippage100bps。健康样本正输出；分别只将源池、目标池base64账户byte10的bit0清零，保留其余flags/账户/价格。两个样本仍正输出，真实SDK builder与unsigned validator均通过，`tokenSpends`为源GM/50,000,000atom；“disabled应拒绝报价”的两项独立预期均失败。恢复该bit后两个健康对照通过。固定协议 [CreateShiftOperation::validate_markets](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/programs/store/src/ops/shift.rs#L100)在create执行中分别调用from/to `market.validate(store)`，后者明确要求Enabled；因此模型成功不能证明协议支持该动作。
 
@@ -355,7 +355,7 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 **状态：重开（第十二轮，当前 head `3c6870f8c8`）。级别：P2。类别：已证实的可用性与错误反馈缺陷。** 原LP卖出问题已在P2修复并验证；本轮发现同根条件仍误伤GM→GLV存入，原始历史保留在下方。
 
-**第十二轮同根补证：** [controller:310](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L310)仍以 `(operation !== Operation.Deposit || !balances.error)` 判断quoteReady，:492对所有Deposit显示普通余额源错误。GM作为GLV支付币来自独立的 `depositTokens`/已验证holdings，`getGmsolDepositAmounts`将其映射为marketTokenAmount，long/short均为0；普通collateral余额源不是该GM支付数量的owner，prepare独立读取GM ATA与SOL费用/rent。
+**第十二轮同根补证：** [controller:306](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L306)仍以 `(operation !== Operation.Deposit || !balances.error)` 判断quoteReady，:492对所有Deposit显示普通余额源错误。GM作为GLV支付币来自独立的 `depositTokens`/已验证holdings，`getGmsolDepositAmounts`将其映射为marketTokenAmount，long/short均为0；普通collateral余额源不是该GM支付数量的owner，prepare独立读取GM ATA与SOL费用/rent。
 
 **实际反例和恢复：** 在真实controller既有harness中，GLV `7r3XADNMW12k8QiLPaFjW1giYMJNZzUjmDA5HiK7hAPu`成员GM作为Single支付币，wallet为100,000,000,000atom（100GM）、输入1GM，正数glvDeposit quote/minimum。健康时canReview true；只将普通余额hook结果改为error，GM字段/100GM余额/有效quote保留，但error变为 `Wallet balance is unavailable`、canReview false，调用onReview未进入prepare。两项业务预期失败。保持该error且将输入改为101GM，仍由 `Insufficient token balance` 阻断，对照通过；恢复普通余额源并将输入还原1GM，无需重载即error undefined、canReview true，实际进入review且prepare被调用一次。普通collateral Deposit未知仍阻断和LP卖出恢复已有正式用例，本轮重跑通过。
 
