@@ -1,13 +1,13 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新第十二轮（2026-12-03）结论：需修改。** 对当前 head `3c6870f8c8d044510b987b943bbff44b05035064` 深入反证后，确认两处修复未覆盖相邻消费者：**R013 重开（Shift 的原始 Enabled 资格），R015 重开（GM→GLV 的实际支付来源）**；同根补证，没有新增重复编号，下一项仍为 R035。另有 R017 待补证/待决策，最新 release 的12文件冲突及最终组合尚未验证。详见[第十二轮](#第十二轮修复后按真实支付来源和协议动作反证)。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新第十三轮（2026-12-03）结论：需修改。** 同一head `3c6870f8c8d044510b987b943bbff44b05035064` 上新增R035–R044：**R035（P2）Pools滑点写入全局交易设置**；R036–R038、R040–R043为P3（flag前置/文案、错误跨池残留、Shift粘滞、配置归属、死导出、测试准入、PR正文）；R039（RPC负载）待补证、R044（价格影响展示与确认）待决策。第十二轮重开的R013、R015仍未修复，R017待补证/待决策，release组合未验证；下一项R045。详见[第十三轮](#第十三轮跨功能设置动作资格前置状态作用域与交付表达)与[第十二轮](#第十二轮修复后按真实支付来源和协议动作反证)。
 
 此前十四项P2与十九项P3的评估、修复和验证保留为历史，其中P3十七项已修复，R032/R034有证据跳过；逐项依据见[十九项P3评估表](#p3-verification-20261203)及[十四项P2评估表](#p2-verification-20261203)。实际sender部分prepare确认后失败/存储失败/重建runtime已有受控组合证据，不能扩为真实浏览器、钱包、广播或keeper验收。完整历史见[TRD-116](issues/TRD-116.md)，本轮没有修业务或对外发布。
 
 ## 范围与维护方式
 
 - 当前范围为TRD-116增量，排除属于#3337的实现；范围外依赖只记录影响及来源，不混入本任务缺陷。
-- 后续发现继续追加到本文件，下一项从`R035`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
+- 后续发现继续追加到本文件，下一项从`R045`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
 - 区分已证实缺陷、明确规范问题、证据缺口及可选建议。状态可用待统一处理、待补证、已修复待复审、已闭合、重开、已评估跳过、已撤回；改变判断时保留原因与对应版本。
 - 统一修复时按条记录开发/交付commit、实际验证与复审结论；不能仅凭代码已改或其他测试通过标记闭合。每轮review在轮次记录追加实际head/base和新增/更新编号。
 - 本文件维护问题正文及后续处理状态；issue记录保留阶段结论与验证历史，通过链接接续，避免两处同步维护同一问题。
@@ -50,6 +50,16 @@
 | [R032](#r032) | Pools Providers以render-prop回传仅依赖配置的静态函数 | P3 | 可选简化 | 已评估跳过（P3） |
 | [R033](#r033) | 已有具名常量/工具时仍内联explorer、LP精度、U64上限与账户尺寸 | P3 | 明确规范尾项/可删减 | 已闭合（P3） |
 | [R034](#r034) | controller内联输入构建、输出/费用映射等纯推导，清空输入重复四处 | P3 | 可测试性/可选简化 | 已评估跳过（P3） |
+| [R035](#r035) | Pools滑点读写全局交易Allowed slippage，偏离EVM LP固定策略 | P2 | 已证实的跨功能副作用/策略偏离 | 待统一处理 |
+| [R036](#r036) | solanaTrading关闭时Pools仍可review/prepare，确认后落通用错误 | P3 | 动作资格前置与反馈不准确 | 待统一处理 |
+| [R037](#r037) | 无pending记录的拒签/失败错误按owner全局保留，换池/换输入仍显示 | P3 | 已证实的过期反馈 | 待统一处理 |
+| [R038](#r038) | Shift在切到GLV或深链时保持选中，缺EVM同款回退 | P3 | 已证实的EVM一致性缺口 | 待统一处理 |
+| [R039](#r039) | 持仓快照每5秒两次getProgramAccounts，生产RPC许可与成本未核实 | P2风险 | 证据缺口/RPC负载 | 待补证 |
+| [R040](#r040) | LP program id与WSOL mint定义在domain，未归属config/gmsol | P3 | 明确规范不符合 | 待统一处理 |
+| [R041](#r041) | submissionGate新增两个无消费者导出 | P3 | 死代码/可删减 | 待统一处理 |
+| [R042](#r042) | PoolsTimeRange与SolanaLiquidityBox两份spec不满足测试准入 | P3 | 明确测试准入不符合/可精简 | 待统一处理 |
+| [R043](#r043) | PR正文含内部过程、相对R013/R015过期，缺flag与共享/sdk变更说明 | P3 | 交付表达/规范清单 | 待统一处理 |
+| [R044](#r044) | Solana LP表单缺价格影响、USD值及高影响/高费用确认 | P2风险 | EVM产品一致性/待决策 | 待决策 |
 
 <a id="p3-verification-20261203"></a>
 
@@ -639,6 +649,122 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 **最小简化：** 在`liquidityFormAmounts.ts`增加`getGmsolLiquidityInput(...)`和`getGmsolLiquidityOutputs(quote, tokens)`（fees可并入），controller只组合；局部`clearInputs()`替代四处三连setter。不拆新hook、不建通用表单框架，intent/session/review等生命周期仍留在controller。若与R011–R013/R018的修复同批进行，先抽取再修复，便于在差分测试里分开“结构不变”与“行为修正”。
 
+<a id="r035"></a>
+
+## R035 — Pools滑点读写全局交易Allowed slippage，偏离EVM LP固定策略
+
+**状态：待统一处理（第十三轮，head `3c6870f8c8`）。级别：P2。类别：已证实的跨功能副作用与策略偏离。**
+
+**位置：** [controller:206](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L206)以 `settings.savedAllowedSlippage` 作为LP min-output滑点，[controller:457](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L457)把表单下拉的 `onSlippageChange` 直接接到 `settings.setSavedAllowedSlippage`。Solana选中时 `useChainId().chainId` 返回 `INITIAL_CHAIN_ID`（Arbitrum），因此写入的正是 TradeBox `AllowedSlippageRow`/`SwapSlippageField` 读取的同一 `getAllowedSlippageKey(chainId)` 设置。
+
+**失败序列：** 用户在Solana Pools把滑点改成2% → 回到Trade页面，交易滑点被静默改为2%（EVM与Solana交易共用该key）；反向亦然，用户在交易里设0.3%会让LP min-output按0.3%计算。EVM LP不读这个设置：[lpMinOutput.ts:7](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/synthetics/markets/lpMinOutput.ts#L7) `getLpDepositSlippageAmount` 固定为 `DEFAULT_SLIPPAGE_AMOUNT`（跨链另用常量），EVM GM表单也无滑点UI。另[PoolLiquidityForm:36-38](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/components/GmSwap/GmSwapBox/PoolLiquidityForm.tsx#L36-L38)把当前值追加在 `[25,50,100,200]` 之后，不排序，当前值为30时显示为 0.25/0.5/1/2/0.3。
+
+**预期修复：** 优先复用 `getLpDepositSlippageAmount`（与EVM一致，删除下拉）；若产品确需可调，用Pools局部状态，不写交易设置。需产品确认是否保留滑点UI；不能以“Solana没有独立chainId”作为共享交易设置的理由。
+
+<a id="r036"></a>
+
+## R036 — solanaTrading关闭时Pools仍可review/prepare，确认后落通用错误
+
+**状态：待统一处理。级别：P3。类别：动作资格前置与反馈不准确；发送端保护本身有效。**
+
+**证据：** controller中没有 `useSolanaTradingEnabled`；[sendLiquidityTransactions.ts:90](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/sendLiquidityTransactions.ts#L90)与:158在prepare/发送前 `requireLiquidity(await fetchSolanaTradingEnabled(), "Solana trading is disabled")`，所以kill switch关闭时不会签名广播（已保护，不报为资金风险）。但 `requireLiquidity` 抛普通Error，第十三轮scratch证实 `getGmsolLiquidityErrorMessage` 将其映射为通用“Pool transaction could not be completed. Check your wallet and pool data before trying again.”。订单流在[GmsolOrderTxnSenderProvider.tsx:173](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/orderActions/GmsolOrderTxnSenderProvider.tsx#L173)/186前置显示“Solana trading is unavailable”。
+
+**失败序列：** flag关闭 → Pools仍可填写、review、点确认并发起RPC prepare → 收到让用户检查钱包/池数据的错误，原因不可操作。Solana规范要求发送端复核flag（已满足），也要求PR写明flag on/off行为（见R043）。
+
+**预期修复：** 复用 `useSolanaTradingEnabled` 作为review readiness，与订单同文案；发送端保留 `requireLiquidity` 并给类型化错误/分类映射，沿用R030的code分类，不做message子串匹配。
+
+<a id="r037"></a>
+
+## R037 — 无pending记录的拒签/失败错误按owner全局保留，换池/换输入仍显示
+
+**状态：待统一处理。级别：P3。类别：已证实的过期反馈。**
+
+**证据：** [liquidityOperations.ts:250-257](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/liquidityOperations.ts#L250-L257)在没有pending记录的失败（拒签、prepare失败等）时写 `{stage:"failed", error}`，只在下次submit（:226）或acknowledge清除；[controller:316-317](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L316-L317)只通过 `isUnrelatedTerminal` 把completed/cancelled终态限定在当前pool/intent，`failed`+`error`不受限定。
+
+**第十三轮实际执行：** 真实 `LiquidityOperations` + sender reject `{code:4001}` 后状态为 `failed/busy=false/"Transaction cancelled in wallet."`，等待后仍保留；controller harness中在A池拒签后切到另一个 `GMSOL_MARKETS` 池，前置断言（字段已换为新池short token）通过，`state.error`仍为“Transaction cancelled in wallet.”（soft断言失败）。
+
+**影响：** 用户在B池或修改输入后看到A池的拒签/失败文案，误以为当前请求失败。属反馈准确性问题；本轮未单独核对该残留错误对review按钮的影响，不据此扩大级别。
+
+**预期修复：** 与 `isUnrelatedTerminal` 同一规则：记录失败对应intent/pool，非当前intent不显示；或在intent变化时acknowledge。保留同一池同一输入下的错误显示（现有用例意图）。
+
+<a id="r038"></a>
+
+## R038 — Shift在切到GLV或深链时保持选中，缺EVM同款回退
+
+**状态：待统一处理。级别：P3。类别：已证实的EVM一致性缺口。**
+
+**证据：** [useGmsolPoolsDetailsState.ts:60](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/useGmsolPoolsDetailsState.ts#L60)在pool变化时重置金额/代币，但不重置 `operation`/`mode`；该hook挂在 `GmsolSyntheticsStateProvider`（pageType pools）下，覆盖 `/pools` 与 `/pools/details`，状态跨导航保留。EVM [GmSwapBox.tsx:57](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/components/GmSwap/GmSwapBox/GmSwapBox.tsx#L57) `fallbackUnavailableOperation` 会把无法Shift的池回退到Deposit；`SolanaLiquidityBox` 复用 `GmSwapBoxHeader` 但没有该回退。
+
+**第十三轮实际执行：** 真实hook + memory history：GM池setOperation(Shift) → /pools → GLV details，前置（地址为GLV、输入清空）通过，operation仍为Shift（soft断言失败）；controller harness在GLV+Shift下得到 `isGlv=true`、字段["GLV"]、错误“No compatible GM pools are available for this shift.”、`canReview=false`。`?operation=Shift` 深链到GLV同理。
+
+**影响：** GLV页面出现无header选中项的Shift表单和错误，需手动切回；不会构造错误交易。
+
+**预期修复：** 复用EVM回退逻辑（抽出共享判断或在Solana box/state hook中按同条件回退），不另写一套规则。
+
+<a id="r039"></a>
+
+## R039 — 持仓快照每5秒两次getProgramAccounts，生产RPC许可与成本未核实
+
+**状态：待补证。级别：P2风险。类别：RPC负载/证据缺口，未证实当前失败。**
+
+**证据：** [fetchPoolHoldings.ts:52-55](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/fetchPoolHoldings.ts#L52-L55) `discover` 以discriminator+owner memcmp调用 `getProgramAccounts`，每个快照在:78和:110各调用一次（并发变化重试时更多），再加getMultipleAccounts；[useGmsolPoolData.ts:77](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/useGmsolPoolData.ts#L77)按 `FREQUENT_UPDATE_INTERVAL`（5s）轮询。这是应用内唯一的getProgramAccounts调用；本地知识[验收基础设施历史](agent-acceptance-infrastructure-history.md)未记录生产RPC代理对该方法的允许/限流验证。
+
+**人工review可能追问：** 每个连接钱包每分钟约24次程序扫描，在付费RPC或代理allowlist下是否被拒、计费是否可接受；失败时R001已保证不丢失已知身份，但会持续报错/重试。
+
+**需补证据/取舍：** 对生产RPC代理执行一次只读方法许可与延迟核验；如有成本约束，降低discover频率（例如仅在初次、交易确认后或较长间隔重新发现，期间只读已知账户）。未取得证据前不改成已证实缺陷。
+
+<a id="r040"></a>
+
+## R040 — LP program id与WSOL mint定义在domain，未归属config/gmsol
+
+**状态：待统一处理。级别：P3。类别：明确规范不符合（Solana规范：program id与token放 `src/config/gmsol`）。**
+
+**证据：** [stakingAccounts.ts:9-10](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/stakingAccounts.ts#L9-L10) 定义 `GMSOL_LP_PROGRAM_ID`，且 `GMSOL_LP_POSITION_FILTER` 是 `POSITION_DISCRIMINATOR` 的base58副本；[liquidityAddresses.ts:13](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/liquidityAddresses.ts#L13) 字面量 `WRAPPED_SOL_MINT` 与 `config/gmsol/tokens.ts` 的WSOL mint重复。与[第九轮](#第九轮维护性架构复用与局部精简)未编号的ASSOCIATED/COMPUTE别名建议不同，本项针对规范归属，不重复那条。
+
+**预期修复：** program id移入 `config/gmsol/program.ts`，WSOL引用现有token配置，filter从discriminator派生；staking身份校验（PDA、vault owner、principal）本身经核对正确，不需改。
+
+<a id="r041"></a>
+
+## R041 — submissionGate新增两个无消费者导出
+
+**状态：待统一处理。级别：P3。类别：死代码/可删减。**
+
+[submissionGate.ts:43-44](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/lib/solana/submissionGate.ts#L43-L44) `subscribeToSolanaSubmission`、`getIsSolanaSubmitting` 在整个src（含测试）无引用，消费者都直接用 `solanaSubmissionGate`。删除两行即可；不涉及gate语义。
+
+<a id="r042"></a>
+
+## R042 — PoolsTimeRange与SolanaLiquidityBox两份spec不满足测试准入
+
+**状态：待统一处理。级别：P3。类别：明确测试准入不符合/可精简；与R023（form回调转发）根因和文件不同。**
+
+**证据：** `src/pages/Pools/__tests__/PoolsTimeRange.spec.tsx`：12个mock、1个用例，通过mock的 `GmList` 验证EVM页面把时间范围传下去，属于mock-asserting-mock/接线检查；`src/components/GmSwap/GmSwapBox/__tests__/SolanaLiquidityBox.spec.tsx`：6个mock、1个用例，只验证一个blocker hook被接线。对应的R022是review阶段发现、未进生产的缺陷，不适用“生产回归”例外。
+
+**预期修复：** 删除两份spec；若R022的保护需要测试，应在controller/state层以真实生命周期断言未提交输入被保护，而不是断言mock被调用。测试行数预算当前满足（测试4446/源码5792），删除不是因为超预算。
+
+<a id="r043"></a>
+
+## R043 — PR正文含内部过程、相对R013/R015过期，缺flag与共享/sdk变更说明
+
+**状态：待统一处理（发布需用户授权）。级别：P3。类别：交付表达与Solana PR清单。**
+
+**证据：** [#3407](https://github.com/gmx-io/gmx-interface/pull/3407)正文使用“P2 review repairs”“Fourteen confirmed P2 findings”“nineteen P3 items”等内部标签，并列出commit/tree/GPG细节，违反[PR表达规范](linear-development-workflow.md#commit分支与-pr-表达规范)“不复述排障时间线”；把R013、R015描述为已修复，与第十二轮重开不符。Solana规范要求的内容缺失：`solanaTrading` 发送端复核及flag on/off行为（见R036）；共享组件变更；`sdk/src/utils/tokens/types.ts:147` 给 `TokenAsyncData` 新增 `stakedBalance`；EVM可见变化 `GmTokensTotalBalanceInfo` 在 `isMultichainBalancesLoading` 且余额0n时由“-”改为加载态。
+
+**预期修复：** 正文按需求能力/用户可见行为/flag开关/共享与sdk影响/验证范围重写，删去内部轮次；修复R013/R015后再写已修复。更新PR正文需用户明确授权。
+
+<a id="r044"></a>
+
+## R044 — Solana LP表单缺价格影响、USD值及高影响/高费用确认
+
+**状态：待决策（产品/设计）。级别：P2风险。类别：EVM产品一致性；未在本轮量化真实价格影响。**
+
+**证据：** [simulateLiquidity.ts:39](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/simulateLiquidity.ts#L39)等处quote携带 `priceImpactUsd20`（GM存入取自报告[decodeLiquidityReport.ts:38-41](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/decodeLiquidityReport.ts#L38-L41)，GLV存入0n，取出undefined），controller与 `PoolLiquidityForm` 均不消费；表单无USD值、无价格影响行，review弹窗“Pay {symbol}”显示原始字符串。EVM GM表单显示USD、`GmFees` 价格影响，并由 `useGmWarningState` 在价格影响≥`HIGH_PRICE_IMPACT_BPS`（sdk/src/configs/factors.ts:4，80bps）或高执行费时要求确认。
+
+**影响：** 单边大额GM存入可能有显著负价格影响，用户在review前后都看不到，也无确认门槛；min-output只按滑点保护相对报价的偏移，不防止报价本身的不利影响。
+
+**与既有记录的关系：** 第十轮曾作为未编号可选建议提出“未读取priceImpact可删”，与本项方向相反；本项以EVM一致性为依据，需要产品决定展示/确认，或明确Solana首版不展示并删除无消费者字段。人工reviewer也可能追问Solana规范“Never copy GMX components for Solana”与独立 `PoolLiquidityForm` 的关系：该表单由UI交付路径产生时，需在PR说明复用边界及为何不能复用EVM表单。
+
+**补证：** 未执行真实WASM大额单边存入的影响bps计算；决策前如需量化，可沿 `composeGlvs.wasm.spec.ts` 固定fixture计算 `priceImpactUsd20` 与存入USD之比。
+
 ## 独立保留的既有事项
 
 [多步prepare部分成功后的失败与重载恢复验证](issues/TRD-116.md#第三项验证缺口延期接续2026-12-02用户决定)仍按此前用户决定延期，是尚未确认实现缺陷的证据缺口，不将它编号为已证实缺陷。#3337前置与release冲突/实际组合验证继续在issue交付记录维护。
@@ -659,6 +785,7 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 | 10 | 2026-12-03 | 同一head/tree；计算依赖、自动更新生命周期及测试准入 | R020补VI推导/临时候选对照；新增R022–R023 | 需修改；二十二项待统一处理，另有R017待补证/待决策 |
 | 11 | 2026-12-03 | `b55e15ba10`；逐层对照已有交易/lib owner | 新增R024–R034；其后P2/P3修复历史见上方评估表 | 历史需修改 |
 | 12 | 2026-12-03 | `3c6870f8c8`；P2/P3修复后T3反证、需求/协议/最终消费者 | 重开R013、R015；未新增编号 | 需修改；两项P2，另R017待补证/待决策及release组合未验证 |
+| 13 | 2026-12-03 | `3c6870f8c8`；共享设置、flag、状态作用域、EVM一致性、RPC负载、规范/测试/PR表达 | 新增R035–R044 | 需修改；R013/R015仍重开，R035 P2，R039/R044待补证/待决策 |
 
 2026-12-02：按用户要求将四项问题迁入本持续清单，后续多轮review继续在此累积，最终统一处理。此次只整理文档，未重新review源码、执行新业务测试或实施修复。
 
@@ -1081,3 +1208,36 @@ composition探针最初遭遇Vitest export-star循环导致getPoolUsdWithoutPnl/
 **收敛与边界：** 本轮目标完成指尽当前授权完成需求对照、反证、去重及知识交付。两处同根遗漏均记录在原编号，业务修复需后续明确指令；未对GitHub/Linear发送评论。审查不承诺后续人工review零新增问题，需求验收和合入仍受上述独立缺口约束。
 
 **本轮文档检查：** `agent:docs-check`仅选择本轮三份文档，检查201条本地链接，原报告failed：86条missing-heading-anchor、36条unsupported-link-syntax。逐条按诊断行核对，122条全部对应已存在且唯一的显式HTML锚点或其链接（含既有P2/P3锚点），无未解释诊断；指向第十二轮标题的新增链接无诊断。34个R编号唯一、下一项R035。保留检查器原结果与既有锚点，不称脚本passed；`git diff --check`通过，外链可达性未验证。两个业务checkout最终clean、HEAD/tree未变，个人基础只提交本轮三份知识文档。
+
+### 第十三轮：跨功能设置、动作资格前置、状态作用域与交付表达
+
+2026-12-03。按用户要求以gmx-pr-self-review对照TRD-116需求做最大深度只读review，排除#3337部分；在第十二轮已覆盖的资金/资格/新鲜度之外，侧重人工reviewer常见追问：共享设置与EVM策略、flag开关、跨池/跨页面状态作用域、EVM交互一致性、RPC负载、规范归属、测试准入和PR表达。**结论：需修改。新增R035–R044（R035为P2，R039/R044为P2风险待补证/待决策，其余P3）；R013、R015仍为重开状态，未修复，下一项R045。** 只读业务代码，未自动修复，未对GitHub/Linear发言。
+
+**版本：** 运行目录 `/Users/kenny/.codex/worktrees/trd-116-draft/gmx-interface`；收尾 `git ls-remote` 确认 `refs/pull/3407/head` 仍为 `3c6870f8c8d044510b987b943bbff44b05035064`，tree `33957a67aceca21c591dd37fd2e0d0a14023e809`，release仍 `131547ea9d7db3b6c58b00878216b42c1fe370dd`；增量边界沿用第十二轮（排除祖先 `58669046a4`）。
+
+| 经验/规范 | 当前触发路径 | 最终消费者 | 结论 |
+| --- | --- | --- | --- |
+| 共享状态不跨功能写入；EVM同类策略优先复用 | Pools滑点下拉→`setSavedAllowedSlippage`→Arbitrum key | TradeBox交易滑点 | **R035** |
+| Solana规范：发送端复核solanaTrading且PR说明flag行为；订单readiness先例 | flag off→Pools review/prepare→sender `requireLiquidity` | 用户看到的错误文案 | 发送保护有效；前置与文案 **R036**；PR缺说明并入R043 |
+| 终态/错误按intent限定（P2修复的`isUnrelatedTerminal`） | 拒签无pending→owner级failed→换池 | 表单错误 | **R037** |
+| 共享header需同时复用EVM回退 | Provider跨`/pools`与details保留operation | GLV页面表单 | **R038** |
+| 新RPC方法需验证代理许可/成本 | 5s轮询→两次getProgramAccounts | 生产RPC | **R039** 待补证 |
+| Solana规范：program id/token归config/gmsol | domain常量与WSOL字面量 | 维护来源 | **R040** |
+| 删减无消费者代码 | submissionGate导出 | 无 | **R041** |
+| 测试准入：不保留mock-asserting-mock/接线检查 | 两份单用例多mock spec | CI | **R042**（与R023区分） |
+| PR表达规范、Solana PR清单 | #3407正文 | reviewer | **R043** |
+| EVM产品一致性 | quote `priceImpactUsd20`→无消费者 | 用户确认门槛 | **R044** 待决策 |
+
+**考虑后排除：** EvmPoolsDataProvider不设error，不构成新的错误路径；EVM列表原本即经GmList调用`useUserEarnings`；`convertPoolsTimeRangeToPeriod`按天稳定，SWR key不抖动；EVM MarketGraphs当前价同用`minPrice`；EVM TVL同用`poolValueMax`并排除disabled市场；markets/utils保留EVM默认`midPrice`；`lib/solana`无对domain的反向依赖；form“preparing”文案仅在busy时使用，不会残留；staking PDA/vault owner/principal身份校验正确。ASSOCIATED/COMPUTE别名已在第九轮记录，不重复。命名类可选项（共享文件中的`depositCapacityPrice`、`samePositions`，5个位置参数的`field()`）只作nit，不编号。
+
+**本轮实际验证（Node22.17.0、Yarn4.12.0，命令级8GiB，vitest isolated）：**
+
+| 批次 | 范围 | 结果 |
+| --- | --- | --- |
+| runtime scratch | 真实`LiquidityOperations`+sender拒签；`requireLiquidity(false)`错误映射 | 拒签后failed错误持续保留（通过）；kill switch映射为通用文案（soft断言失败，证实R036） |
+| controller scratch（复制正式harness） | A池拒签→切B池；GLV+Shift且真实无输入时quote为undefined | 切池后error仍在（soft失败，证实R037）；GLV+Shift呈错误且不可review（通过，作为R038消费者证据） |
+| state hook scratch | 真实`useGmsolPoolsDetailsState`+memory history，GM Shift→/pools→GLV | 前置通过、operation仍Shift（soft失败，证实R038） |
+
+首次运行中有两处harness错误（截取副本漏掉`afterEach`闭合、本版本无`renderHook`）以及mock quote恒返回导致的假`canReview=true`，均修正harness后重跑，不计为业务发现。日志 `/tmp/trd116-round13-{scratch1,poolscope,sticky,sticky2}.log`；三份scratch备份至 `/tmp/trd116-round13-probes/` 后从PR目录精确删除，checkout clean、HEAD/tree未变。R035、R039–R044为源码/配置/PR正文证据，未运行时复现；R044未量化真实价格影响。无全量测试、types/lint/build、浏览器、钱包、签名/广播或RPC负载实测。
+
+**边界：** 不承诺人工review零新增；R017、release 12文件冲突与最终组合仍按第十二轮边界。R035（产品是否保留滑点UI）、R044（展示/确认策略）、R039（生产RPC）需要用户/产品或环境证据，修复需后续明确指令。

@@ -100,6 +100,8 @@
 
 **Pools 共享页面的网络接缝（2026-11-27，TRD-116 原生页面复现）：** 列表数据 adapter 正确仍可能在 GmAssetDropdown 的 `getIcon(-501, "network")` 崩溃；网络图标使用既有 `getChainIcon(networkId)`，header 的链身份也必须取 networkId，不能继续显示兼容保留的 Arbitrum chainId。`selectTokensData` 只有价格，表单需沿实际 Solana wallet balance hook 组合余额，查询失败保持 unknown。同币抵押池（如 USDC/USDC）不能把一个可见输入同时赋给 long/short 金额。以上静态检查和单测不足以代替桌面/移动页面及真实交易验收，具体版本与边界见 [TRD-116 检查点](issues/TRD-116.md#交易提交与页面接通检查点2026-11-27)。
 
+**复用共享UI/设置时同时核对写入范围与EVM状态回退（2026-12-03，TRD-116第十三轮）：** Solana选中时`useChainId`回落为默认结算链，任何以chainId为key的设置都与EVM交易共享；新功能读写`savedAllowedSlippage`等全局设置前先查EVM同类功能实际用的策略（LP为固定`getLpDepositSlippageAmount`），不要让Pools改动TradeBox。复用`GmSwapBoxHeader`等共享组件时，也要找EVM外层的状态修正（如`fallbackUnavailableOperation`），跨页面Provider保留的operation/error须按当前pool/intent限定。反例与执行证据见[R035](trd-116-review-findings.md#r035)、[R037](trd-116-review-findings.md#r037)、[R038](trd-116-review-findings.md#r038)。
+
 ## RL-02 数据含义与完整性
 
 **保留显示快照不传递交易资格（2026-12-03，TRD-116第六轮）：** 价格hook在短grace保留最后正常tokensData并同时报告request/error时，新消费者只接数据会绕过既有availability契约；池估值isStale=false也不能证明oracle可用。按动作将必需价格源的资格贯通quote、最终error/canReview、既有review的onConfirm及提交期predicate，保留只读快照且局部coverage仅影响相关市场。用健康→已有review→仅价格刷新失败→恢复验证最终动作，不只断言上游error。真实价格/池hook、SWR、WASM及controller反例见[R016](trd-116-review-findings.md#r016)；submit受控，未据此声称已签名/广播或损失。与R015“不必要来源不能扩大阻断”同时应用。
