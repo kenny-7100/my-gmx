@@ -1,5 +1,26 @@
 # TRD-116 持续 Review 问题清单
 
+## R049 修复与定向复审（2026-12-03）
+
+**R049 已闭合，本次修复 delta 通过；整 PR 仍关键证据不足。** 用户授权先修 R049。原 development `78c99753bf` → 签名 `641508b662`，精确转入既有 delivery `72ccf962a5` → 签名 `7d0c942dd484809c3bb5e9cb8f9d41d5d06a6322`；完整 tree 同为 `6f3f785535e99582162d88e13554958509f93e02`。实际继承 #3337 祖先仍为 `58669046a4`，未升级前置或修改其他开放项。
+
+**最小设计与恢复约束：** `fetchGmsolLiquidityRequestOutcome` 仅在交易详情或 meta 缺失、扫描已无法前进时清除当前 history cursor，并继续返回 `pending/historyComplete=false`。下一次自动或手动 check 从最新历史重查，因此旧创建 C 持续缺失不再永久屏蔽后来产生的 keeper K。正常逐条进度、20 条分页、每次 500 条及原超时边界均未改变；达到预算仍保留 cursor。没有新增 head-only 固定窗口、第二套扫描状态或通用 tracker。代价是受阻后会重新扫描已读前缀，但每次成本仍有界；不跨过缺失交易猜测执行，不保证所有 RPC 错误或任意缺口均能恢复。未知 pending、可信 program/authority/identity 校验、确认事实与 floor 持久化门禁保留。
+
+**反例及永久测试：** 沿现有 tracker spec 增加一条 `it`，内部表覆盖完成／取消 × 短历史/null receipt 与 520 条历史/null meta。先确认旧 C 已被读取且仍缺失、runtime 保持 executionPending、durable 确认事实保留且无 refresh，再插入可信 K；长场景还把 K 放到 520 条更新失败记录之后，跨下一次有界 check 完成。最终断言正确终态、清 pending、恰一次 refresh，且每次最多 25 页。相同回归在旧实现于 completed 断言实得 executionPending，修复后全部组合通过。使用真实 PDA、事件 codec、tracker、runtime 与 localStorage，仅控制 RPC 来源、时钟及刷新副作用，未复制新 harness；原缺回执恢复、520 条续查及 floor 写失败不清 pending 回归继续通过。
+
+| 经验／规范 | 当前触发路径 | 最终消费者／外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-04：旧进度不能屏蔽新事实 | F cursor → C receipt/meta 缺失 → 新 K | runtime 完成／取消、durable pending 与 refresh | 已保护：一条永久回归含四组合，旧代码目标断言失败；修复后均消费 K，C 始终不恢复 |
+| RL-04：预算续查与未知分开 | 500 条预算 → 下一 check；真正缺详情 → 下次重查 head | 有界 RPC 消耗、可继续查询，不误清 pending | 已保护：旧 520 条回归、新 K 位于 520 条之后、缺详情时保留确认事实均通过；超时机制源码未改，未新增时钟超时反例 |
+| RL-04／RL-07：终态资格到达实际消费者 | 可信 Removed → requireSlot → durable clear → runtime → controller | floor 先持久化、只终态刷新、submission 撤销后允许后续 review | 已保护于受控范围：真实 runtime 断言、既有 floor 持久化失败回归与 controller suite 通过；最终 UI 可操作性沿原 submission/canReview 源码推理，未新做浏览器验收 |
+| RL-01／RL-05：最小修复与有效反证 | 既有 tracker 一处受阻分支 → 同一真实 runtime | 无新 owner／镜像状态，测试可区分原缺陷 | 已保护：生产 5 增 1 删、现有 spec 一条新增 it；没有扩大为分页重构或清 unknown pending |
+
+**实际验证：** development 与实际 clean delivery 各 5 个正式文件／53 项通过（tracker 13、controller/sender/floor 合计 29、expiry 11）；两目录 app/landing `yarn tscheck`、修改两文件 ESLint 零 warning、显式文件 Prettier 与 diff 检查通过。Node 22.17.0／Yarn 4.12.0／Vitest 4.1.11，Node 命令级 8 GiB。仅修纯 tracker 分支，无 imports、SDK、构建配置、文案或 locale 变化，本轮未重跑 production build／全量，也未以旧 build 冒充新运行。日志 `/tmp/trd116-r049/`；旧实现目标失败见 `before.log`，正式测试见 `tracker.log`、`adjacent-dev.log`、`expiry-dev.log`、`focused-delivery.log`。
+
+**范围与整体验收：** 实时 TRD-116 正文／关系／评论未变，updatedAt `2026-12-02T02:40:12.691Z`；TRD-269 与 Earn 既有边界保留。#3337 本轮观察 head 已变为 `5ef58eead94b8085306e42351d03b7ebbfc8da1a`，仍 OPEN，未纳入本次修复。最新 fetch release `8d7bff4ce81c64714fd605a82a56c41e38944e43`；最终 head 只读 merge-tree 仍 24 个内容冲突（10 locales），未解冲突／验证组合。40 条 116 增量 commit 验签全 G；原开发 8 个无关 dirty 文件逐文件 SHA256 原样保留，delivery clean。R017／R039／R044 与完整 release／前置组合继续开放；没有新浏览器、真实钱包签名／广播、keeper 或部署验收，没有修改 Linear 或发布 review 评论。下一新问题编号 R050。
+
+**交付与沉淀：** development 已推 `my-gmx/solana-pools-v3-trd-116`，delivery 已推 `origin/codex/solana-pools-release-trd-116`，同一 Draft #3407 远端 head 已核对为 `7d0c942dd4`，正文更新本次恢复行为、实际验证和 release 观察。最后观察新 head 的 home Pages 检查 IN_PROGRESS，未当作功能验收。两角色 binding／note 接续。三文档定向 docs-check 仍有 207 项既有诊断（147 missing-heading-anchor／60 unsupported-link-syntax），本次变更行零诊断；diff 检查通过，不称全篇检查通过。个人知识在基础独立签名提交并推 my-gmx，业务不回流个人基础。
+
 ## Divhead Review 预测（2026-12-03）
 
 **对象：#3407 `72ccf962a51d8c1400a7cb07085f02424f938ceb`，tree `39c0892e52116827db5d07c42685b6b14e0b3773`；结论：需修改（新增 R049），其余关键证据缺口继续保留。** 用户要求创建目标，尽最大可能结合历史复盘、实际 review 与项目品味预测 Divhead 会问什么。本节是有证据的预测，不是 Divhead 已发表的意见；未修业务、发评论或修改 PR／Linear。下一新问题编号为 R050。
@@ -135,7 +156,7 @@
 ## 范围与维护方式
 
 - 当前范围为TRD-116增量，排除属于#3337的实现；范围外依赖只记录影响及来源，不混入本任务缺陷。
-- 后续发现继续追加到本文件，下一项从`R049`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
+- 后续发现继续追加到本文件，下一项从`R050`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
 - 区分已证实缺陷、明确规范问题、证据缺口及可选建议。状态可用待统一处理、待补证、已修复待复审、已闭合、重开、已评估跳过、已撤回；改变判断时保留原因与对应版本。
 - 统一修复时按条记录开发/交付commit、实际验证与复审结论；不能仅凭代码已改或其他测试通过标记闭合。每轮review在轮次记录追加实际head/base和新增/更新编号。
 - 本文件维护问题正文及后续处理状态；issue记录保留阶段结论与验证历史，通过链接接续，避免两处同步维护同一问题。
@@ -192,7 +213,7 @@
 | [R046](#r046) | 市场覆盖部分缺失时将健康子集的和显示为完整总 TVL | P2 | 已证实的数据完整性与展示缺陷 | 已闭合：市场来源错误时完整总 TVL 保持未知 |
 | [R047](#r047) | 已成功创建的请求因后续签名历史为空被判过期并清除恢复记录 | P2 | 已证实的终态恢复与反馈缺陷 | 已修复并定向复审通过（`1de27868d6`） |
 | [R048](#r048) | Pools 支付余额同时由 provider 和 controller 独立读取、合并及刷新 | P3 | 有证据的重复数据 owner／可精简 | 已闭合：provider 单一 qualified owner，共享 tokens 与绑定原 owner/key 的刷新；见优化实施记录 |
-| [R049](#r049--旧回执缺失时历史游标饿死后来新增的keeper终态) | 旧回执缺失时历史游标饿死后来新增的keeper终态 | P2 | 已证实的恢复／进度缺陷 | 待修复；完成／取消最小反例已验证 |
+| [R049](#r049--旧回执缺失时历史游标饿死后来新增的keeper终态) | 旧回执缺失时历史游标饿死后来新增的keeper终态 | P2 | 已证实的恢复／进度缺陷 | 已闭合；交付 `7d0c942dd4`，见[修复复审](#r049-修复与定向复审2026-12-03) |
 
 <a id="open-verification-20261203"></a>
 
@@ -1827,7 +1848,7 @@ TRD-269 historical APY/performance/GM history/fees/earnings 与 Earn 本 cycle �
 
 ## R049 — 旧回执缺失时历史游标饿死后来新增的keeper终态
 
-**状态：待修复。P2，已证实的恢复与反馈缺陷；不是资金损失或重复执行证据。** 固定对象为 #3407 `72ccf962a5`。与R014历史20条窗口同处tracker但失败条件不同：现有有界分页与逐条进度已经有效；本项是保存进度后不再看新head。R047保留确认事实和独立keeper对账仍有效，但不能确保tracker会读取新事件。
+**状态：已闭合（交付 `7d0c942dd4`，见[修复复审](#r049-修复与定向复审2026-12-03)）。原为 P2，已证实的恢复与反馈缺陷；不是资金损失或重复执行证据。** 固定对象为 #3407 `72ccf962a5`。与R014历史20条窗口同处tracker但失败条件不同：现有有界分页与逐条进度已经有效；本项是保存进度后不再看新head。R047保留确认事实和独立keeper对账仍有效，但不能确保tracker会读取新事件。
 
 **位置：** [trackLiquidityRequest.ts:79](https://github.com/gmx-io/gmx-interface/blob/72ccf962a51d8c1400a7cb07085f02424f938ceb/src/domain/gmsol/pools/trackLiquidityRequest.ts#L79)从缓存before开始；93–95行对失败尝试也推进cursor；[104行](https://github.com/gmx-io/gmx-interface/blob/72ccf962a51d8c1400a7cb07085f02424f938ceb/src/domain/gmsol/pools/trackLiquidityRequest.ts#L104)遇旧交易详情null直接返回，未回到head或释放游标；即便92行已遇创建边界，也尚未运行135行的重置。runtime每5秒或手动Check status继续同一函数，缺失详情持续存在就看不到游标之前后来新增的事件。
 
@@ -1842,7 +1863,7 @@ TRD-269 historical APY/performance/GM history/fees/earnings 与 Earn 本 cycle �
 
 **影响边界：** 在当前JS模块存活期间可持续卡住，普通页面卸载／重挂和Check status不能清除模块cursor；完整浏览器重载会重新从head开始，有机会读到K。若旧receipt恢复，也能回到head。不声称所有请求必然卡住、线上频率已知或刷新后的普通余额必然陈旧；本轮没有真实RPC／keeper操作，终态刷新缺失与普通5秒轮询分开。潜在影响是误导等待状态、缺失完成／取消反馈和阻断同owner后续Pools review。
 
-**最小修正／关闭证据：** 在现有tracker内让新head观察与有界旧历史续查都能前进，例如每次先检查新head再继续旧cursor；保留每次时间／条数上限和逐条进度、可信终态校验、缺失receipt的未知语义，不仅增加页数、每次无条件丢进度或直接清pending。修复后同一最小序列须在C持续缺失时消费K并正确完成／取消、清pending及刷新；同时保留520条历史／超时续查、缺详情后恢复、无终态不误清、跨请求身份及floor持久化失败保护。未获本轮业务修复指令，未实施。
+**最小修正／关闭证据：** 在现有tracker内让新head观察与有界旧历史续查都能前进，例如每次先检查新head再继续旧cursor；保留每次时间／条数上限和逐条进度、可信终态校验、缺失receipt的未知语义，不仅增加页数、每次无条件丢进度或直接清pending。修复后同一最小序列须在C持续缺失时消费K并正确完成／取消、清pending及刷新；同时保留520条历史／超时续查、缺详情后恢复、无终态不误清、跨请求身份及floor持久化失败保护。原预测轮未获业务修复指令；后续已授权实施，实际方案与证据见本文件顶部修复复审。
 
 <a id="round18-20261203"></a>
 
