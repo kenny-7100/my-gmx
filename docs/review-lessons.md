@@ -96,6 +96,8 @@
 
 ## RL-02 数据含义与完整性
 
+**保留显示快照不传递交易资格（2026-12-03，TRD-116第六轮）：** 价格hook在短grace保留最后正常tokensData并同时报告request/error时，新消费者只接数据会绕过既有availability契约；池估值isStale=false也不能证明oracle可用。按动作将必需价格源的资格贯通quote、最终error/canReview、既有review的onConfirm及提交期predicate，保留只读快照且局部coverage仅影响相关市场。用健康→已有review→仅价格刷新失败→恢复验证最终动作，不只断言上游error。真实价格/池hook、SWR、WASM及controller反例见[R016](trd-116-review-findings.md#r016)；submit受控，未据此声称已签名/广播或损失。与R015“不必要来源不能扩大阻断”同时应用。
+
 **来源错误按动作消费，阻断原因须到最终用户（2026-12-03，TRD-116第五轮）：** 共用余额hook不代表每种动作都依赖全部余额。withdrawal支出wallet LP且prepare独立核对SOL/LP/fee/rent时，普通collateral读取失败不应无条件撤销其review资格；若确实必须阻断，错误须进入最终error，不能只得到无原因的false。成功→仅该源失败→恢复的真实余额/SWR/controller反例见[R015](trd-116-review-findings.md#r015)。与R005的支付余额freshness同时保留：不能为了恢复可用性删除deposit支付未知或LP过期保护。
 
 **持仓数量fresh不证明估值账户fresh（2026-12-02，TRD-116第三轮）：** 将确认/keeper floor接入LP holdings后，还要单独枚举Market/Mint/GLV/VI等估值来源。通用RPC helper丢弃context.slot、SWR按响应墙钟更新freshness时，数量可已追上slot300，估值却接受slot100并改变供给/价格，最终hook仍isStale=false。按来源保留身份/slot与接受资格，验证新事实后旧响应、跨刷新、RPC切换及最终估值/quote，不能只检查holdings floor或一次mutate。账户源失败也须从资产身份全集反证：仅pool accounts error撤销current可能让GM progressive与GLV一样消失，估值撤销不应抹掉已知身份。真实RPC/WASM/hook反例及归因见[R009](trd-116-review-findings.md#r009)和[R001补证](trd-116-review-findings.md#r001)；未据此证明绕过模拟或资金损失。
