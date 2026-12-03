@@ -1,11 +1,11 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**，共十六项待统一处理：十二项P2业务/合法边界问题、两项P3明确规范问题、两项P3显示/反馈问题。最新证据见[第六轮记录](#第六轮保留价格快照与最终交易资格)。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**，十六项已记录问题仍待统一处理（十二项P2业务/合法边界、两项P3明确规范、两项P3显示/反馈），另有一项P2恢复证据缺口待补证/待决策，不能合称十七项已证实缺陷。最新证据见[第七轮记录](#第七轮请求执行与关闭之间的恢复证据)。
 
 ## 范围与维护方式
 
 - 当前范围为TRD-116增量，排除属于#3337的实现；范围外依赖只记录影响及来源，不混入本任务缺陷。
-- 后续发现继续追加到本文件，下一项从`R017`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
+- 后续发现继续追加到本文件，下一项从`R018`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
 - 区分已证实缺陷、明确规范问题、证据缺口及可选建议。状态可用待统一处理、待补证、已修复待复审、已闭合、已撤回；改变判断时保留原因与对应版本。
 - 统一修复时按条记录开发/交付commit、实际验证与复审结论；不能仅凭代码已改或其他测试通过标记闭合。每轮review在轮次记录追加实际head/base和新增/更新编号。
 - 本文件维护问题正文及后续处理状态；issue记录保留阶段结论与验证历史，通过链接接续，避免两处同步维护同一问题。
@@ -30,6 +30,7 @@
 | [R014](#r014) | 终态事件移出最新20条地址历史后持续pending | P2 | 已证实的终态恢复缺陷 | 待统一处理 |
 | [R015](#r015) | 普通支付币余额源失败使LP卖出被无提示禁用 | P2 | 已证实的可用性与错误反馈缺陷 | 待统一处理 |
 | [R016](#r016) | 价格来源失败后保留报价仍允许review与确认 | P2 | 已证实的价格可用性与动作资格缺陷 | 待统一处理 |
+| [R017](#r017) | 已执行但未关闭请求的恢复策略尚未闭合 | P2风险 | 协议已核实的恢复证据缺口 | 待补证/待决策 |
 
 ## 首轮来源与证据边界
 
@@ -253,6 +254,24 @@
 
 **归属、最小修正与关闭证据：** 这是116新增Pools消费者遗漏已有价格可用性，不把#3337既有价格hook重列为缺陷。与R005支付余额slot、R009估值账户slot及R015非必要余额来源误阻断分别去重。在quote/动作资格owner接续当前价格来源的availability，并贯通最终可见error、canReview、review后onConfirm及提交期predicate；保留供展示的快照，不为掩盖错误清空资产，也不把局部coverage扩大到无关市场。覆盖健康→已有review→仅oracle失败（grace内）→恢复、首次失败、超期、受影响/不受影响market coverage及owner/RPC切换；断言最终quote/error/按钮/submit和签名前predicate，不只测hook返回error。原冻结quote/minimum、LP及支付余额freshness、会话/钱包变更保护必须保留。
 
+<a id="r017"></a>
+
+## R017 — 已执行但未关闭请求的恢复策略尚未闭合
+
+**状态：待补证/待决策。级别：P2风险。类别：协议已核实的恢复证据缺口，不认定为已证实永久卡单或资金损失。**
+
+**已核实的协议边界：** 固定Rust/SDK `7fe4008292ffc09061f3a733ad9b5cd2e6235fa8`的[execute_withdrawal.rs:167](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/programs/store/src/instructions/exchange/execute_withdrawal.rs#L167)在执行结果确定后设置completed/cancelled并转入请求escrow，不在此关闭请求。独立[Close::close:123](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/programs/store/src/utils/internal/action.rs#L123)仅在process返回true时发出Removed并关闭账户；返回false会记录“Some ATAs are not initialized, skip the close”并正常返回。其preprocess区分owner与keeper，owner路径允许补建接收ATA；[withdrawal.rs:318](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/programs/store/src/instructions/exchange/withdrawal.rs#L318)将此身份传为init_if_needed，[token.rs:158](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/programs/store/src/utils/token.rs#L158)在有escrow金额、接收ATA缺失且不允许初始化，或ATA authority不匹配时返回false。因此“已执行/取消”和“归还及关闭已完成”是独立事实，协议本身支持尚无Removed的终态账户。
+
+**当前消费者与可重建观测：** [trackLiquidityRequest.ts:52](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/trackLiquidityRequest.ts#L52)只从地址历史解析可信Removed，不读存活请求状态；无事件一律pending。[liquidityOperations.ts:160](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/liquidityOperations.ts#L160)将其映射executionPending、清除error，只有可信Removed分支才提高floor、清pending并refresh。controller:450/500/501因此禁用新review，只提供Check status；acknowledge仅适用于无signature的prepare，PoolLiquidityForm:157继续显示Waiting for execution，未见终态账户结算恢复入口。
+
+定向探针保存一份合法身份、创建签名已confirmed的pending submission，历史中有成功创建/另一成功交易但没有Removed；为transport提供按固定布局准备的2224-byte请求header形状、state分别为1/2及store/market/owner字段。真实runtime、持久化、reconcile和事件tracker参与，每例创建两次runtime模拟重载并检查：均为executionPending、error undefined、pending保留，request account读取0次、refresh0次。随后加入成功交易中的可信program/authority/identity匹配Removed：分别正常进入completed/cancelled、清pending并refresh一次。该对照证明当前终态识别依赖Removed，也保留了有可信事件时的恢复能力。
+
+**证据与影响的限制：** 上述账户只是header形状，不是由真实程序执行生成或经完整decoder验证的fixture；探针没有执行Rust、制造真实close skip、调用keeper、签名或广播。由于生产代码根本未读取它，两项失败说明“缺少Removed时没有区分结算状态/提供解释”的当前行为，不证明它已读取并错误分类了真实Completed账户；区分stage及恢复说明属于待决策的期望，不能仅凭该期望升级成已确认AC违约。SDK创建withdrawal时本来会准备接收ATA（固定`crates/sdk/src/client/ops/exchange/withdrawal.rs:238`），不能声称普通首次取出必然缺ATA；可进一步验证创建后接收ATA被关闭/改authority、close被跳过或其他执行后关闭异常。当前尚未核实实际keeper的原子组合、自动修复及重试保证，没有线上实例。保留pending本身防止重复提交是必要保护，不能直接凭header Completed清pending或宣称资金已到钱包。
+
+**归属与去重：** R014是Removed已产生却被20条历史窗口漏读；本项是close未完成、Removed尚不存在，分页不能解决，二者不合并。借鉴#3337“订单终态不等于已关闭”的经验，但本项落在116新增Pools请求恢复消费者，不重报3337订单问题。它也不是此前延期的实际sender多步prepare部分成功恢复组合；本轮没有运行该组合。TRD-116要求失败/等待和到账结果正确，但尚无明确“必须新增owner-close UI”的决定，因此只登记待补证/待决策，不自动扩为通用取消或交易框架需求。
+
+**最小下一步与关闭证据：** 核实实际keeper是否把执行/关闭原子组合、close返回false后如何发现及补ATA重试、异常恢复由谁负责，并对合法的“执行已确认→关闭失败/skip→重载→修复→可信Removed”做定向组合验证。若部署策略保证自动完成，记录独立部署/运行证据、等待与失败边界；若需要owner恢复，再决定补ATA/owner-close或明确可执行的人工恢复路径。任何方案均须保留program/owner/request身份验证、unknown保护、确认slot floor和pending防重复；完成/取消提示与可花费到账必须以各自可信事实为依据。不能以账户消失、模拟成功或相邻测试通过直接关闭本项。
+
 ## 独立保留的既有事项
 
 [多步prepare部分成功后的失败与重载恢复验证](issues/TRD-116.md#第三项验证缺口延期接续2026-12-02用户决定)仍按此前用户决定延期，是尚未确认实现缺陷的证据缺口，不将它编号为已证实缺陷。#3337前置与release冲突/实际组合验证继续在issue交付记录维护。
@@ -267,6 +286,7 @@
 | 4 | 2026-12-02至03 | 同一head/tree；GLV成员正cap、disabled GM资格及共享消费者 | 新增R012–R013；与R002/R006/R011逐项区分根因 | 需修改；合计十三项待统一处理 |
 | 5 | 2026-12-03 | 同一head/tree；终态历史完整性、按动作消费余额及取出dust | 新增R014–R015；R011补GM/GLV取出双零输出 | 需修改；合计十五项待统一处理 |
 | 6 | 2026-12-03 | 同一head/tree；价格保留快照、来源错误及review后最终资格 | 新增R016；与R005/R009/R015区分根因 | 需修改；合计十六项待统一处理 |
+| 7 | 2026-12-03 | 同一head/tree；请求执行/关闭边界与重载后的最终操作状态 | 新增R017恢复证据缺口；未新增独立已证实业务缺陷 | 需修改；十六项待统一处理，另有一项待补证/待决策 |
 
 2026-12-02：按用户要求将四项问题迁入本持续清单，后续多轮review继续在此累积，最终统一处理。此次只整理文档，未重新review源码、执行新业务测试或实施修复。
 
@@ -444,3 +464,40 @@ composition探针最初遭遇Vitest export-star循环导致getPoolUsdWithoutPnl/
 实际sender多步prepare部分成功后的失败/重载恢复仍按用户决定延期，尚未确认缺陷；不能由本轮受控prepare/submit替代。源码候选未取得可达反例则不登记，深度review不以问题数量或无边界继续搜索代替证据。当前累计十六项待统一处理，结论仍**需修改（NEEDS CHANGES）**；本轮目标完成指审查和沉淀完成，不等于业务修复、需求验收或人工review不会再有新意见。
 
 **本轮文档检查：** agent:docs-check精确选择本次三文件，检查133个本地链接，原始结果failed：23条missing-heading-anchor和16条unsupported-link-syntax均指向沿用的显式HTML rNNN锚点。已逐条核对诊断所在行、引用目标和唯一id，全部存在，无其他诊断；工具不支持该语法，不把原报告称为passed。git diff --check通过，外链可达性未验证。未修改检查器或既有锚点结构。
+
+
+### 第七轮：请求执行与关闭之间的恢复证据
+
+**目标、版本与范围：** 接续用户要求的最大可执行深度只读review，使用gmx-pr-self-review和适用的interface-review、Solana、architecture、tests规范，风险级别T3。#3407仍为b55e15ba108161e1a31ca815e5c66ea77a7e0305，开发v3仍为53a1fab593af8db7b1c59e4eb5c9875186677d42，两者完整tree均为65de68e0e7d588373d25667cee197e888d2a9fd2；按已集成#3337祖先58669046a411351e06c2c25af3d25a6490408553至3407的112文件、23条commit增量排除前置归属。最新#3337仍a54b8489ff847b43c615b7eb63c088bc9b241d74，不能直接用最新head相减。签名沿用同版本历史证据，本轮没有重新逐提交验签；无业务修复或永久测试修改。
+
+实时Linear正文/关系及唯一评论已核对，updatedAt仍2026-12-02T02:40:12.691Z，拆分说明和七条AC未变。AC1/3沿列表/详情、wallet及多staking余额、总额和wallet-only支出；AC2/4沿估值/容量/composition、quote及费用预算、prepare/build/validate/send、keeper、结果和刷新；AC5沿钱包/网络/来源失败、pending、拒签/失败及重载；AC6核SQD GLV历史精度/时间/缺失；AC7核共享Pools/Earn导航与EVM默认。TRD-269历史APY/fee与Earn既有延期不变，Shift已经纳入实现和历史验收，不重报缺Shift。源码核对不等于全AC运行验收。
+
+**审查切面与反证：** 先按需求和R001–R016反查最终消费者，再逐段核对quote/固定WASM/unsigned build/validator、资金预算、prepare/send/runtime/persistence/tracker、slot来源及共享provider/list/detail/form/history。另作结构扫描：状态owner/实例范围、依赖方向、错误和生命周期、ABI常量与固定版本、公共helper复用、测试独立预期及EVM继承边界。既有R003/R004仍为明确规范尾项；必要class、private字段、保守拒绝未知或存储失败不自动构成品味缺陷。其他候选同根则归原条目，无独立可达证据不新增编号。
+
+实时复读#3193的30条inline评论、#3201的18条inline评论，重点应用Divhead缺价丢持仓、来源错误范围、pending owner/回调生命周期及release组合类型，Sulliven的修复取舍，以及#3201真实消费者、setter保留旧意图和无区分力测试意见。接续RL-01～07、3337失败/独立重构复盘和11月24日终态账户关闭经验；没有将历史评论本身当作当前缺陷证据。
+
+| 经验/规范 | 当前触发路径 | 最终消费者或外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| 终态不等于关闭；RL-04 pending恢复必须沿真实协议事实 | execute设置terminal→escrow→独立close→Removed→runtime/floor | 重载后等待说明、到账资格及能否再次操作 | **未闭合，R017**：固定协议允许close skip；当前无Removed两次重建均executionPending，但实际keeper保证及合法链上组合未核实 |
+| RL-04未知保护、可信事件及身份不能因便利削弱 | 保存owner/request identity→成功交易可信CPI→终态 | pending清理、完成/取消及刷新 | **受限定向证据已保护**：R017两例补可信Removed后均正确结束并refresh；没有事件时保留pending；R014窗口缺陷仍未修 |
+| RL-02每路来源各自满足freshness；显示快照不赋予操作资格 | 执行floor→LP数量/支付余额/估值及oracle error→quote/controller | Balance/Max、估值及review/confirm/predicate | **需修改**：沿用同tree R005/R009/R016反例，现有suite本轮通过不能消除这些业务反例 |
+| RL-03/#3193资产身份独立于估值；失败只阻断实际依赖 | GM/GLV账户/价格失败→progressive/fallback→按动作guard | 已知资产、降级展示及LP退出可用性 | **需修改**：R001/R006/R015保持；本轮静态追踪未新增独立根因 |
+| RL-05/06真实外部效果与测试期望分开 | header形状、seeded pending→runtime；实际多步sender另一路 | 终态恢复和重复支付保护 | **证据边界明确、组合未闭合**：header未被读取且非程序生成；不能当真实Completed解码、keeper执行或多步prepare验收 |
+
+**转换与验证边界：**
+
+| 转换/读取方 | 本轮实际结果 | 不可扩大的结论 |
+| --- | --- | --- |
+| 创建confirmed、无Removed→restore/check→新runtime再次restore/check | state1/2各两次executionPending、error undefined、pending true；account读取0、refresh0 | 证明当前Removed依赖，不证明真实keeper永久不恢复或协议状态被实际解码 |
+| 上述pending→加入可信Removed→check | completed/cancelled分别正确，pending清除、refresh一次 | 正常事件恢复有效；不能覆盖R014历史分页或关闭前结算恢复 |
+| 固定execute/close/token代码→SDK创建时ATA准备 | 协议独立步骤和skip分支已核实，SDK正常准备ATA | 未执行真实close skip；需查创建后ATA变化与部署keeper策略，不能说常规首次取出必然卡住 |
+| 来源失败/slot迟到/容量和零输出→最终展示或按钮 | 复用此前同tree有效反例并重读消费者 | 未将本轮未重跑部分称为新动态通过，R001–R016全部保留原状态 |
+| 实际sender多步prepare首笔确认→后续失败/存储失败→重载 | 本轮未运行，按用户决定继续延期 | seeded pending与单笔请求终态查询不替代多步组合 |
+
+**实际执行：** 开发v3下命令级NODE_OPTIONS=--max-old-space-size=8192 yarn vitest run --project isolated，精确选择unclosedRequest.review.scratch.spec.ts、trackLiquidityRequest.spec.ts、sendLiquidityTransactions.spec.ts、GmsolLiquidityController.spec.tsx、glvPriceSnapshots.spec.ts。5文件共32项：4个既有suite的30项通过，1个scratch的2项失败，用时10.14秒；每个反例为两次runtime各stage/error两项soft断言失败，共8个soft失败点，不是8个失败用例。可信Removed正向对照均通过。两项失败是探索性恢复期望与当前行为的差异，不宣称已确认线上缺陷；未把Browserslist提示或harness错误当发现。日志/tmp/trd116-round7-lifecycle-probes.log，scratch备份/tmp/trd116-round7-probes/；问题正文保留可重建输入、固定源码和限制，不依赖/tmp长期保存。前轮20文件218项仅按同tree原范围复用，不称本轮重跑或全量通过。
+
+**集成与收尾边界：** 收尾实时确认3407/3337 head未变，3407仍OPEN Draft、CONFLICTING/DIRTY、无正式review；本阶段inline评论为空，只有两个Pages SUCCESS。官方release仍131547ea9d7db3b6c58b00878216b42c1fe370dd，与第五轮merge-tree输入相同，复用12文件冲突证据；没有合并、解冲突或验证release最终组合。固定协议/SDK仍7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/vendor 0.11.0-beta.1，官方main只读核对仍d43f8af9a8f8770c6321309cd279d389b377650f；参考checkout不移动、无依赖/gitlink变化。
+
+本轮scratch已备份后精确删除，开发v3 status为空，HEAD/tree未变。未运行全量、types/lint/build、浏览器/桌面移动、真实钱包、签名/广播、keeper或部署验证；未改PR/Linear、外部评论或业务文件。当前结论仍**需修改（NEEDS CHANGES）**：十六项既有问题待统一处理，新增一项待补证/待决策恢复缺口R017，没有新增独立已证实业务缺陷。人工review仍可能发现新问题；本轮目标完成只表示当前授权及环境下的深度审查、去重、记录和知识收尾完成。
+
+**本轮文档检查：** agent:docs-check精确选择三份更新文档，检查137个本地链接；原始结果failed，43项诊断为26条missing-heading-anchor、17条unsupported-link-syntax，全部来自沿用的显式HTML rNNN锚点。逐条核对诊断行、引用目标及唯一id均存在，无其他诊断；不能把原工具报告称为passed。git diff --check通过，外链可达性未验证；未修改检查器或既有锚点系统。

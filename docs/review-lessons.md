@@ -22,6 +22,8 @@
 
 3337复审核对TRD-78、gmx-api与固定程序：keeper执行成功但关闭失败时，completed/cancelled账户仍可能持有escrow/rent，owner close负责补建ATA并完成归还。update的pending限制不能不加区分地复用于close/cancel；mapper/按钮即使正确拒绝“修改已成交订单”，也须保留协议支持的终态账户清理入口。检查API筛选→compose→操作guard→builder，而非把终态视为可直接从列表丢弃。既有过滤与本次新加守卫分别归因，静态契约证明与真实链上验收区分。见[复审证据](solana-trading-dependencies.md#最新head复审2026-11-24-晚间)。
 
+**Pools适用边界（2026-12-03，TRD-116第七轮）：** 固定协议的withdrawal执行可先设置completed/cancelled，独立close在接收ATA缺失等条件下允许skip且不发Removed。只观察Removed的Pools runtime在无事件时仍executionPending，seeded pending重建及补可信Removed对照已验证；真实keeper是否自动补ATA/重试、合法执行后close失败的组合及线上触发尚未核实，故记为[R017恢复证据缺口](trd-116-review-findings.md#r017)，不能泛化成已证实永久卡单。SDK创建本来会准备ATA，不得推断普通首次取出必然触发。终态header不等于资产已归还，不能直接清pending放开重提；先核实际keeper与恢复责任，再决定owner-close/人工路径。与R014“已有事件被历史窗口漏读”及延期的实际sender多步prepare恢复分别处理，不因继承3337经验重复报告3337缺陷。
+
 ## 跨网络共用表单须核对validation消费点（2026-11-24）
 
 #3337审查确认：新增Solana分支虽然已门控allowance/Express/approval，PositionSeller和OrderEditor仍无条件消费只基于wagmi/Privy ethereum会话的多扩展网络冲突错误。独立Solana session不会自动清除EVM会话，因此可错误阻断Solana操作。共享表单迁移须同时追踪button state、validation汇总和submit guard；只改按钮会留下提交阻断。可用真实helper转译及受控双会话输入证明分支，但与真实钱包runtime验收分开记录。见[具体发现及验证边界](solana-trading-dependencies.md#gmx-prompts审查33372026-11-24)。 最新head `3435c1fe75`已在共享helper按Solana网络豁免并保留EVM保护，本轮两例通过；此条继续用于防回归，不再表示当前缺陷未修复。
