@@ -104,6 +104,8 @@
 
 ## RL-02 数据含义与完整性
 
+**局部可用不能直接汇总为完整总额（2026-12-03，TRD-116第十五轮）：** API coverage按市场局部降级时，健康市场仍可展示／交易，但对当前集合reduce得到的只是已覆盖子集；逐项错误表为空也可能因为缺失市场根本没有进入compose。沿来源全集→merge/coverage→聚合集合→最终总额标签检查完整性，通用错误banner不能替代unknown／明确partial语义。用完整1000→缺900市场→恢复1000反证真实总额消费者，同时保留健康市场局部可用，不把总额保护扩大为全页封禁。真实merge/coverage及React18 provider/页面TVL反例见[R046](trd-116-review-findings.md#r046)；合成金额与受控selectors不代表线上资金流出。
+
 **保留显示快照不传递交易资格（2026-12-03，TRD-116第六轮）：** 价格hook在短grace保留最后正常tokensData并同时报告request/error时，新消费者只接数据会绕过既有availability契约；池估值isStale=false也不能证明oracle可用。按动作将必需价格源的资格贯通quote、最终error/canReview、既有review的onConfirm及提交期predicate，保留只读快照且局部coverage仅影响相关市场。用健康→已有review→仅价格刷新失败→恢复验证最终动作，不只断言上游error。真实价格/池hook、SWR、WASM及controller反例见[R016](trd-116-review-findings.md#r016)；submit受控，未据此声称已签名/广播或损失。与R015“不必要来源不能扩大阻断”同时应用。
 
 **来源错误按动作消费，阻断原因须到最终用户（2026-12-03，TRD-116第五轮）：** 共用余额hook不代表每种动作都依赖全部余额。withdrawal支出wallet LP且prepare独立核对SOL/LP/fee/rent时，普通collateral读取失败不应无条件撤销其review资格；若确实必须阻断，错误须进入最终error，不能只得到无原因的false。成功→仅该源失败→恢复的真实余额/SWR/controller反例见[R015](trd-116-review-findings.md#r015)。与R005的支付余额freshness同时保留：不能为了恢复可用性删除deposit支付未知或LP过期保护。 **第十二轮修复反证：** 把全局错误收窄为“仅Deposit依赖”仍不充分：GM→GLV同属Deposit，却支出独立holdings里的GM。按实际pay mint/marketTokenAmount及支出owner枚举消费者；用健康→仅无关源失败→恢复与GM不足、普通币支付未知的对照检查最终error/canReview/prepare。该同根遗漏已重开R015，不新增编号。
@@ -171,6 +173,8 @@
 **2026-11-17 接续：** 最新 #3190 `9896a85fbc` / #3195 `666fa1669a` 已恢复配置 mint 全量 reader/list；本地交易线接续该正式候选并撤掉旧 GMSOL_BALANCE_TOKENS 过滤，未修改他人原 PR。当前代码已有 WSOL/WGMX 图标，旧“缺图标需回退”不再适用；需以目标版本实际资源核对，不能永久保留历史兼容。
 
 ## RL-04 入口与状态生命周期
+
+**首次广播的guard不覆盖后续重发（2026-12-03，TRD-116第十五轮）：** 签名前和发送前检查owner/network，不能证明confirmation定时器仍检查资格。逐个枚举首次广播、同签名重发和只读对账，caller的shouldResend既保留pending身份，也须接续当前owner/network／会话策略。停止主动重发与保留unknown pending分别验证：切钱包／离开网络后发送计数应停止，仍跟踪晚确认并保留恢复；不能清pending、标取消或宣称已广播可撤销。同签名多次发送不等于重复执行。真实sender/runtime/session与本地签名受控反例见[R045](trd-116-review-findings.md#r045)；共享transport执行caller策略的遗漏不得归成前置PR缺陷。
 
 **复用交易入口也须接续页面生命周期（2026-12-03，TRD-116第十轮）：** 新Solana box复用header/输入/Modal，却绕过旧GmSwapBox的未提交金额自动刷新blocker；pending持久化不能保护尚未提交的useState输入。沿实际box→blocker→自动更新决策核验，区分可见Modal已有保护与普通输入阶段。真实controller/决策反例及现成hook正向对照见[R022](trd-116-review-findings.md#r022)；未执行真实浏览器重载，不推断广播丢失或重复支付。
 
