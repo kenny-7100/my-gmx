@@ -1,5 +1,7 @@
 # TRD-116 持续 Review 问题清单
 
+**第十九轮维护性／品味 review（2026-12-03，交付 `17786d9a38`）：未发现需要新增编号的维护性缺陷，整 PR 仍关键证据不足。** R048／R020 优化保留；报价 hook 的所需市场集合可以局部合并，最终 Set 副本在54组受控对照中保持报价／错误／加载状态一致，格式化后净少4行，归入 R020 可选后续，不重开、不新增 R049。正式16文件126项通过；release22冲突及 R017／R039／R044 继续开放。详见[第十九轮记录](#round19-20261203)，下一新编号仍 R049。
+
 **R048／R020 授权优化（2026-12-03，交付 `17786d9a38`）：R048 已闭合，R020 的估值／持仓可选精简已实施；本次 delta 定向复审通过，整 PR 仍关键证据不足。** 复用 provider 的 qualified 支付余额及共享 token 合并，刷新绑定原 owner/key；GM／GLV composer 只负责估值，持仓集中后置合并。细节、证据与恢复约束见[优化实施记录](#r048-与-r020-优化实施与定向复审2026-12-03)。下一新编号仍 R049。以下第十八轮记录保留实施前版本的审查结论。
 
 **第十八轮维护性／品味 review（2026-12-03，`1de27868d6`）：整体仍关键证据不足；新增 [R048](#r048)（P3，建议收敛支付余额读取与合并 owner），[R020](#r020) 补充余额与估值耦合的可选精简证据，不重复编号、不重开已修复的 capacity／VI 子项。** 局部替代已受控验证，尚未实施业务修复；详见[本轮记录](#round18-20261203)。下一新编号 R049。历史 R047 修复结论继续有效。
@@ -630,6 +632,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 ## R020 — 容量与VI身份推导依赖过宽，随无关输入重复计算
 
 **状态：已闭合（本轮P3复核；见[逐项评估](#p3-verification-20261203)）。级别：P3。类别：有证据的维护/计算边界问题，未量化用户延迟。**
+
+**第十九轮可选后续（`17786d9a38`）：** 报价 hook 在 VI memo 和 price coverage 守卫分别拼接主市场／Shift目标／GLV成员。可在现有 memo 中保留一份 `requiredMarkets: Set<string>`，由账户筛选和 coverage 守卫共同消费；无需新增 helper、缓存或模块。54组真实hook／SWR／固定WASM对照通过，格式化后113→109行。集合必须在缺账户和解码异常时仍返回，不能让价格错误的作用域依赖 VI 解码成功；保留现有身份依赖和 `.has` 查询。收益小，维持可选且未实施，不改变本项已闭合状态，不另报重复问题。具体边界见[第十九轮](#round19-20261203)。
 
 **后续授权实施：** 估值／持仓可选补充已在 `17786d9a38` 落地；两个 composer 移除余额参数和字段拼装，现有 hook 用 `mapValues` 统一合并当前数量，并删除 GLV 重复后备 token 拼装。该切片生产代码净少11行，持仓单独变化时两 composer 均零次再执行，价格／供给变化仍更新估值。它没有解耦全局 collateral `tokensData` 中的余额，也没有页面耗时收益结论。保护、正式回归与原型边界见[优化实施记录](#r048-与-r020-优化实施与定向复审2026-12-03)；下文保留实施前的证据，不重开原 capacity／VI 修复。
 
@@ -1841,3 +1845,58 @@ TRD-269 historical APY/performance/GM history/fees/earnings 与 Earn 本 cycle �
 **交付收尾：** development 已推 `my-gmx/solana-pools-v3-trd-116`，delivery 已推 `origin/codex/solana-pools-release-trd-116`，同一 Draft #3407 head 已核对为 `17786d9a38`，正文已更新本次行为、实际验证与限制。最后一次观察 reviews=0、该新 head 的 checks 尚未列出；没有把旧 head 的 Pages SUCCESS 或新预览当作当前功能验收。任务 development／delivery binding 和 note 已接续，不新增 PR 或重写历史。
 
 **文档检查：** 本次三文档检查仍200项既有诊断（142 missing-heading-anchor／58 unsupported-link-syntax）。新增实施标题及指向它的链接无诊断；变更行中原 R048 表格链接仍因显式 HTML anchor 被工具标记，已核对 `id="r048"` 唯一且目标存在。没有新增同类显式锚点或改检查器；定向链接／编号／diff检查通过，不宣称全篇绿色。
+
+
+<a id="round19-20261203"></a>
+
+## 第十九轮：优化后的维护性、复用与最小设计深度 Review（2026-12-03）
+
+**结论：本轮没有新增必须修改的问题，也没有证据要求重新拆分整体架构；整 PR 仍为关键证据不足（BLOCKED）。** 用户指定使用 gmx-pr-self-review，重点审维护性、简洁性、架构与已有流程复用；已创建并执行对应目标。R001–R048和既有跳过项用于去重，下一新编号保持R049。没有把已修复问题或开放证据缺口改名重报，也没有将可选品味升级为合并阻断。
+
+**对象与来源：** 实际审查目录为既有delivery，HEAD `17786d9a386bae7ac82738683d746afd704774e9`、tree `d5d83713b8fa2835f85e4ed574632e6469c3ec05`；开始和结束均clean，业务内容未改。排除实际继承的#3337祖先 `58669046a411351e06c2c25af3d25a6490408553`，不把最新#3337 `a54b8489ff`未集成部分当116实现。116增量37条commit本地验签全部G。实时Linear正文／关系／唯一评论未变，updatedAt仍 `2026-12-02T02:40:12.691Z`，七条AC、TRD-269拆分及Earn既有延期边界沿用。
+
+PR接口返回base `ad09005b59`；独立fetch和`ls-remote origin refs/heads/release`确认实际release分支为 `af5e06dca76610408fcc06944901df1224a23f6e`。本轮集成预演明确使用后者：`merge-tree --write-tree HEAD origin/release`仍22处内容冲突，含10个locales；未修改worktree、解冲突或验证最终组合，不把旧PR字段或Pages成功当作最新release集成证据。#3407保持Draft／CONFLICTING，无正式review或inline意见，当前head上的两项Pages状态SUCCESS，未核验其完整交互或生产部署。
+
+**本轮实际应用的品味来源：** 重读[#3193原始总评](https://github.com/gmx-io/gmx-interface/pull/3193#pullrequestreview-5789044554)关于复制mapper、无消费者机制和复述实现测试的裁剪；同时复核#3201的[setter保留旧状态](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4483355226)、[无区分力null-key测试](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4483355273)、[EVM identity回归](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4519631690)。本次没有再建议建设通用交易框架、按controller行数拆helper，或删掉有效生命周期测试；这些来源要求先证明总维护面减少和旧消费者保护，而不是只数删行。
+
+| 经验／规范 | 当前触发路径 | 最终消费者／外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-01／architecture：单一owner、真实复用 | provider qualified余额→token merger→controller；估值→后置数量合并 | fields／Max／review／confirm，四类GM/GLV余额 | 已保护：R048第二路读取已删除；当前wallet、pool hook和controller正式回归通过。没有重新把LP/staking与collateral源合并 |
+| RL-02/03：集合相同不等于错误作用域可以丢失 | quote所需市场→VI地址筛选／coverage守卫 | 当前quote、error、isLoading及min-output params | 已保护／可选：最终Set副本54组对照通过；账户缺失／解码失败时仍保留requiredMarkets。只支持小整理，不证明完整页面性能 |
+| RL-04/05：异步事实和身份约束不能靠删层消除 | sender→strict pending→restore／keeper→execution floor→读取 | 部分准备事实、防重复、旧结果撤销与终态反馈 | 已保护／部分未闭合：sender、tracker、floor、wallet正式回归通过；R045/R047不重开，R017真实keeper恢复责任仍未闭合 |
+| RL-06/07：共享口径要到达全部分支 | GM/GLV价格、capacity／composition、wallet＋staking汇总 | CAP／Buyable、份额估值、余额与spendable | 已保护：真实WASM／composition、EVM capacity／GLV helper、共享selector通过。价格政策／单位／零cap区别保留，不按相似公式硬合并 |
+| RL-05/07：目标身份与集成证据分别成立 | 实际head／锁／WASM→定向测试→release预演 | 本轮维护性结论与整体就绪 | 局部已保护／组合未闭合：正式16文件126项；scratch1项含54组；release22冲突及R017/R039/R044仍开放 |
+
+**经过对照的唯一小型精简：** `useGmsolLiquidityQuote.ts:33–72`对主市场、可选Shift目标和GLV成员维护两份集合表达式。临时同目录副本在现有memo返回一份`Set<string>`，由VI筛选与价格覆盖守卫共同消费；身份memo仍只依赖accounts／market／GLV／target／glvAccounts，报价仍依赖完整input。不改sender、builder、floor、请求key或刷新策略，不新增抽象。格式化后原113行、副本109行，净少4行；维护收益是未来扩展依赖市场时少维护一份策略，不是已测性能提升。归入R020可选后续，未实施业务修改，不新编号。
+
+对照使用真实quote hooks、各自独立的SWR cache和snapshot tracker、固定SDK/WASM及捕获账户；仅控制pool context／selector／wallet和VI读取边界。6类输入（空、GM存入／取出、GLV存入／取出、兼容GM Shift）×9种来源条件（健康、主市场缺价、无关缺价、VI失败、账户加载、GLV缺失、GLV成员缺价、Shift目标缺价、账户解码失败）共54组，完整比较quote含params／minimum、error和isLoading，5条健康非空路径均产生真实quote。不是54个独立永久测试，也没有构造新的链上请求或钱包签名。早期harness把两个模块的独立tracker放进同一SWR key，使一个fetcher被dedupe而另一tracker未初始化；改为独立cache后比较，未把该测试隔离错误报成生产缺陷。最终保留Set的副本复验通过，避免用数组includes替代原先Set筛选而混入无必要的计算复杂度变化。
+
+**评估后保留的结构：**
+
+- R032 render-prop将Solana配置函数穿过现有lazy边界，删除它需要调整共享路由契约；没有证据支持本轮为一层转发增加全局配置接口。
+- R034 controller纯推导可按动作阅读，但抽成多个只回传对象的helper不会自动减少维护面；输入清理分别对应operation、支付币、市场、成功和准备资金ack，不能机械合并成会漏清或多清的统一effect。
+- 独立simulator避免simulate调用累积可变余额；逐GLV compose保留来源失败隔离。WASM价格、容量和quote虽读取同类账户，各自的调用／单位／可变状态契约不同，不建议引入全局simulator cache或统一成EVM公式。
+- strict storage保护pending与持久化floor，通用吞异常Storage不能替代；preview、plan validator、签名前模拟、钱包返回检查和签后模拟各保护不同边界。共享wallet校验、解码、费用／rent、mainnet、RPC／expiry原语已复用，不因还有多个步骤就判断重复。
+- sender的owner锁、runtime busy、共享wallet gate与durable pending分别约束调用重入、同owner运行态、跨交易入口提示框和广播后重复请求；当前范围未证明删除其中一个仍覆盖全部直接入口。未将防御性检查作为无消费者代码删除。
+- holdings的派生balance、几个兼容字段、局部断言和小常量别名已在历史轮次列作观察，当前无新增影响证据，不另编号、不顺带扩大类型或公共模块重构。
+
+| 值／读取方 | 状态转换 | 本轮证据及边界 |
+| --- | --- | --- |
+| quote／price guard／VI | 空→就绪、主／成员／目标缺价、无关缺价、加载／RPC／解码失败 | scratch比较完整quote params／错误／loading；各动作min-output由真实WASM生成。未验证最终副本的真实页面或生产RPC |
+| wallet／staking／shared totals | 读取失败／恢复、owner切换、已知floor后迟到快照、卸载后refresh | 当前正式wallet／holdings／snapshot／pool／selector suites通过，真实provider全组合沿用同head上R048实施证据，不冒充本轮重跑 |
+| controller／pending／keeper | review后来源或意图失效、拒签、部分prepare、未知／成功事实、trusted terminal | 当前正式controller／sender／tracker suites通过；没有新浏览器、真实签名、广播或keeper执行，R017保留 |
+| 共享／EVM调用方 | 路由／链切换、capacity／GLV默认价格政策、订单sender兼容 | 当前MainRoutes、depositCapacity、GLV helper、订单hook、共享selector通过；最新release冲突组合未验证 |
+
+| TRD-116 AC | 本轮判断 |
+| --- | --- |
+| 1 浏览／直达／支持存取 | 路由和controller／真实WASM回归通过；最终用户存取不因离线通过而验收 |
+| 2 当前估值／composition／capacity／rebalance | 正式WASM、composition、capacity／GLV回归通过；未修改现行公式或声明新性能收益 |
+| 3 wallet＋staking、不双计且不混作spendable | holdings／pool／selector回归通过；controller继续消费walletBalance |
+| 4 预览／fee／SOL/rent／收到资产及刷新 | sender／WASM／controller证据保留；R044展示和确认策略、真实到账仍未闭合 |
+| 5 身份／pending／拒签／失败 | 当前生命周期相关suite通过；R017 owner-close／keeper恢复仍待补证 |
+| 6 GLV真实历史 | 本轮glvPriceSnapshots正式suite通过，源码分页／时间／精度／missing处理复核；未重新请求线上SQD |
+| 7 导航与EVM兼容 | 路由与共享／EVM相关suite通过；Earn沿用延期边界，release最终组合未验证 |
+
+**验证与恢复：** 正式isolated先11文件80项，再兼容3文件40项，再共享GLV1文件1项和isolated selector1文件5项，合计16文件126项。shared命令只收集GLV文件，selector随后按真实isolated归属补跑，没有把未收集项算通过。scratch为1个it内54组；早期数组副本app TypeScript通过，最终Set副本定向ESLint零warning、格式和对照通过，未另做副本build。生产源码未变，现有同head的两目录types／lint／build证据仍有效；本轮没有重复构建或执行全量。
+
+本机证据目录`/tmp/trd116-review-20261203/`保存focused、compat-isolated、compat-shared、selector、quote-set-alternative、prototype-types／lint、release-merge日志及两个临时副本；它是本机审查辅助，不是永久可移植依赖。两个临时源码已精确移除，delivery恢复clean，HEAD/tree未变。知识只接续个人基础的本表和issue，未新增通用规则、业务提交、PR评论、Linear写入、reviewer请求或部署；按现有授权签名提交并推my-gmx。保持Draft和BLOCKED，不将没有新finding解释为需求验收或可合并。
