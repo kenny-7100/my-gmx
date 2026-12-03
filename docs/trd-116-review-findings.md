@@ -1,11 +1,11 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**。第十轮新增R022（P2，未提交输入未接自动刷新保护）及R023（P3，重复mock回调用例），R020补充VI身份推导的依赖收窄证据，合计二十二项待处理，另有R017一项P2恢复证据缺口待补证/待决策。维护/测试精简意见不等于新增资金缺陷，也不单独阻断人工review；整PR仍有既有业务问题待修。最新证据见[第十轮记录](#第十轮计算依赖与既有生命周期复用)。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**。第十一轮新增R024–R034共十一项P3维护/复用问题（流动性交易层复制订单交易层、逐交易事实重复推导、RPC原语与submission转换分散、刷新key与错误分类未复用、契约放置及常量字面量等），R003/R014补同根位点，合计三十三项待处理，另有R017一项P2恢复证据缺口待补证/待决策。维护/测试精简意见不等于新增资金缺陷，也不单独阻断人工review；整PR仍有既有业务问题待修。最新证据见[第十一轮记录](#第十一轮与已有交易层和lib原语逐层对照)。
 
 ## 范围与维护方式
 
 - 当前范围为TRD-116增量，排除属于#3337的实现；范围外依赖只记录影响及来源，不混入本任务缺陷。
-- 后续发现继续追加到本文件，下一项从`R024`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
+- 后续发现继续追加到本文件，下一项从`R035`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
 - 区分已证实缺陷、明确规范问题、证据缺口及可选建议。状态可用待统一处理、待补证、已修复待复审、已闭合、已撤回；改变判断时保留原因与对应版本。
 - 统一修复时按条记录开发/交付commit、实际验证与复审结论；不能仅凭代码已改或其他测试通过标记闭合。每轮review在轮次记录追加实际head/base和新增/更新编号。
 - 本文件维护问题正文及后续处理状态；issue记录保留阶段结论与验证历史，通过链接接续，避免两处同步维护同一问题。
@@ -37,6 +37,17 @@
 | [R021](#r021) | 准备确认动作由runtime与controller重复发起刷新 | P3 | 已验证的重复工作与owner问题 | 待统一处理 |
 | [R022](#r022) | Solana Pools未提交输入未接入既有自动更新刷新保护 | P2 | 已证实的输入生命周期接缝缺陷 | 待统一处理 |
 | [R023](#r023) | 表单保留仅验证mock回调转发的重复用例 | P3 | 明确测试准入不符合/可精简 | 待统一处理 |
+| [R024](#r024) | 流动性交易解码与钱包校验复制订单交易层，且字面量偏离已具名策略 | P3 | 有证据的重复策略/可删减 | 待统一处理 |
+| [R025](#r025) | store指令解码器按ABI表复制一份，reader迁移后保留两处别名转发 | P3 | 有证据的重复实现/转发层 | 待统一处理 |
+| [R026](#r026) | 同一plan的逐交易事实由validator、prepare、sender三处各自重解码推导 | P3 | 有证据的重复推导/结构简化 | 待统一处理 |
+| [R027](#r027) | Pools重写主网校验、RPC超时、签名状态及空ATA判定等lib/solana既有原语 | P3 | 有证据的重复策略 | 待统一处理 |
+| [R028](#r028) | pending记录的失败降级与prepare累加分散在sender与runtime多处且形状不一致 | P3 | 有证据的状态转换归属问题 | 待统一处理 |
+| [R029](#r029) | 刷新路径以字面量匹配SWR key（含不存在的key），holdings读取闭包与key重复构造 | P3 | 有证据的死代码/重复构造 | 待统一处理 |
+| [R030](#r030) | 错误文案按英文message字符串匹配，未复用订单的类型化错误分类 | P3 | 有证据的重复策略/反馈偏差 | 待统一处理 |
+| [R031](#r031) | Solana专属表单契约放在EVM synthetics领域，stage联合类型双份维护 | P3 | 归属/类型重复 | 待统一处理 |
+| [R032](#r032) | Pools Providers以render-prop回传仅依赖配置的静态函数 | P3 | 可选简化 | 待统一处理 |
+| [R033](#r033) | 已有具名常量/工具时仍内联explorer、LP精度、U64上限与账户尺寸 | P3 | 明确规范尾项/可删减 | 待统一处理 |
+| [R034](#r034) | controller内联输入构建、输出/费用映射等纯推导，清空输入重复四处 | P3 | 可测试性/可选简化 | 待统一处理 |
 
 ## 首轮来源与证据边界
 
@@ -81,6 +92,8 @@
 第二轮同根补证：新增文件[fetchVirtualInventories.ts](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/fetchVirtualInventories.ts#L21)仍内联Market VI pubkey边界8920/8952、VI账户长度344、store字段40/72及版本字节8。合并在R003，不新增编号；此次确认的是具名布局规范尚未落实，未声称这些字节当前错误。具名化应在所属解码边界完成，不增加全仓ABI框架。
 
 **关闭所需证据：** 在所属decoder内具名实际使用的字段offset/长度，关联固定协议定义；核对字段顺序、宽度和版本。保持既有合法解码、身份校验及异常拒绝语义，复用独立字节布局测试，不用生产常量反向生成测试预期。
+
+**第十一轮同根补证（不重复编号）：** 116新增的`lib/solana/mints.ts:14–22`以DataView裸偏移82/36/44/45/46解码SPL Mint。同目录既有`lib/solana/balances.ts:29`已用kit `getStructDecoder`按具名字段解码token账户，这是本仓库对SPL布局的现行写法。Mint可按同一方式声明mintAuthorityOption/mintAuthority/supply/decimals/isInitialized/freezeAuthorityOption/freezeAuthority，保留82字节长度、option≤1与已初始化校验，偏移随字段声明消失。不新增直接依赖（`@solana-program/token`只是传递依赖）；未发现当前偏移有误。
 
 <a id="r004"></a>
 
@@ -230,6 +243,8 @@
 
 **影响与归属：** 请求已终结但116 runtime无法消费终态、更新终态floor或解除该owner的池操作pending；用户无法通过重载/重复Check status解决。不同于R010“找到终态却丢keeper链接”，本条根本读不到事件。不能因账户不存在就猜测已执行，也不能直接清pending来绕过防重复支付；未证明链上资金损失。
 
+**第十一轮复用方向补充（不重复编号）：** 续查不必在Pools另写一套分页器。#3337基线`orderTracking/readOrderLifecycle.ts:30–110`已实现“以已验证创建签名为下界、before游标续页、PAGE_SIZE/总量上限/截止时间、重复签名防护、historyComplete区分未查完”的读取循环，单笔交易经`lib/solana/rpc.ts:142`的`fetchSolanaTransaction`读取（含403归一）；`decodeOrderEvents.ts`另含v0 loadedAddresses合并与内层指令提取。Pools的`trackLiquidityRequest.ts:52–87`自行实现单页读取、账户展开和CPI扫描，并另用20秒裸超时。Pools durable记录已有创建签名，可满足同一下界条件。建议把“按地址、以创建签名为界续页收集签名”抽成订单与Pools共用的读取部分，终态解码各自保留：Removed事件布局不同于订单事件，不能套orderEventLayout。若改动#3337文件的成本或归属不合适，至少在Pools沿用同一边界/游标/完整性语义，不再引入第三种历史读取策略；抽取时订单reader的现有行为与测试保持不变。
+
 **最小修正与关闭证据：** 按请求创建边界和游标有界续查可信终态，保留进度并区分尚未查完与真正仍pending，避免每轮无界全扫；仅把20增大不能闭合。覆盖首页终态、事件第21条及多页失败/无关记录、completed/cancelled、确实未执行、重载恢复及恢复后下一次操作，保持成功交易、program/authority和请求身份校验及防重复支付。
 
 <a id="r015"></a>
@@ -357,6 +372,164 @@
 **位置与具体删减：** `PoolLiquidityForm.spec.tsx:71–79`的`requires the confirmation button separately from the form button TRD-116`使用mock Button（直接渲染onClick）和mock Modal（按传入isVisible返回children），手填stage=review，再仅断言onReview/onConfirm两个mock的调用次数。它覆盖静态回调转发，未触及controller的准备、签名或确认资格；与共享testing policy的“mock asserting a mock”和trivial forwarding排除项相符。当前没有该用例修复过已发布生产故障的证据，不能援引生产回归例外。#3193 Divhead对仅复述实现的spec裁剪意见在此有具体落点。
 
 **最小简化与保护：** 删除这一个it，移除仅服务它的fireEvent、回调返回值及独立mock设置；保留同文件的真实formatAmount小额output/minimum/1 atom fee及unknown minimum渲染回归。`GmsolLiquidityController.spec.tsx:164`已实际执行review→prepare完成→显式confirm，并检查review前不submit、不请求钱包；后续金额/connector改变废弃review、失败重试等用例具有真实状态转换，不能一并删除。本轮原表单3项及controller8项通过，判定来自源码和准入规则，而不是“当前测试失败”。正式删除未实施，关闭时复验保留的金额渲染及controller行为即可，不增加替代的mock按钮spec。
+
+<a id="r024"></a>
+
+## R024 — 流动性交易解码与钱包校验复制订单交易层，且字面量偏离已具名策略
+
+**状态：待统一处理。级别：P3。类别：有证据的重复策略/可删减，非资金缺陷。**
+
+**位置与重复内容：** `validateLiquidityTransactions.ts:45–77`的`requireLiquidity`与`decodeLiquidityTransaction`，逐项对应#3337基线`transactions/validateTransaction.ts:61–107`的`requireGmsol`与`decodeGmsolTransaction`：长度上限、decode→re-encode canonical比较、v0、单一可写签名者且为owner、blockhash，两者相同；唯一差异是Pools一律拒绝LUT。`validateLiquidityWalletTransaction.ts:1–24`与基线`validateWalletTransaction.ts:1–24`逐行同构，只是换了解码函数。`validateLiquidityTransactions.ts:309–370`的ComputeBudget/ATA/System transfer/SyncNative分支，在基线`validateTransaction.ts:283–345`也有一份。
+
+**偏离已具名策略：** 第349行优先费上限写成字面量`1_000_000n`，基线`solReserve.ts:12`已有`GMSOL_MAX_COMPUTE_UNIT_PRICE_MICRO_LAMPORTS`，订单最大网络费预算也由它推出。若订单侧调整上限，Pools会静默保留旧值。第333行按位置解构ATA create账户，未用`lib/solana/instructions.ts:7`的`SOLANA_ATA_CREATE_ACCOUNTS`具名索引。第86–93行为五种kind各写一个相同的`200_000n`，而订单侧对同类固定keeper费只用一个带来源注释的`GMSOL_EXECUTION_LAMPORTS`。
+
+**实际补证：** 开发v3（tree与PR相同）临时探针用真实固定WASM生成deposit（native SOL，含prepare/ATA/wrap）、withdrawal、shift三类交易。`decodeGmsolTransaction(bytes, {...plan, lookupTables: {}, lastValidBlockHeight: 0n})`与`decodeLiquidityTransaction`的`compiled`和`message.instructions`深度相等。换blockhash、带白名单LUT两种变异两侧均拒绝；签名后两侧wallet validator返回相同交易。3类×4项共12条一致。尾随1字节的变异两侧**都接受**：这是继承自#3337 canonical检查的同一边界，作为范围外观察记在第十一轮，不计入116。探针仅覆盖这三类与所列变异，未运行glvDeposit/glvWithdrawal或改动后的完整prepare/send。
+
+**最小简化：** 交易解码改用`decodeGmsolTransaction`，传空lookupTables即保持“拒绝任何LUT”的语义；删除`validateLiquidityWalletTransaction.ts`，sender直接调用`validateGmsolWalletTransaction`；以`requireGmsol`替代`requireLiquidity`。优先费上限导入既有常量；ATA账户按具名索引读取；五个200_000n收敛为一个带固定SDK版本注释的`GMSOL_LIQUIDITY_EXECUTION_LAMPORTS`。ComputeBudget/System/SyncNative分支可在两处validator之间抽一个只做逐指令判定的小helper；如抽取成本高，至少共享常量与判定条件，不建通用validator框架。保留Pools独有的请求账户期望、金额/最小值字段校验和spend汇总。订单分支多了units>0及limit/price各至多一次的检查，复用后会让Pools更严格，属于可接受收紧，需复验SDK产出仍通过。
+
+**关闭证据：** 五类真实SDK交易经新调用链validate/prepare/send通过；LUT、签名者、blockhash、canonical、未知program、超限优先费、错误ATA程序等反例仍拒绝；sender签名前后模拟和wallet assertion测试不变。
+
+<a id="r025"></a>
+
+## R025 — store指令解码器按ABI表复制一份，reader迁移后保留两处别名转发
+
+**状态：待统一处理。级别：P3。类别：有证据的重复实现/无消费者转发层。**
+
+**位置：** `decodeLiquidityInstruction.ts:8–17`与基线`transactions/decodeInstruction.ts:57–69`的`decodeGmsolInstruction`算法相同：读8字节discriminator、在ABI表中查名、账户数严格相等、返回`{name, reader, accounts}`。唯一区别是ABI表：`orderAbi.json`与`liquidityAbi.json`为同一固定store IDL子集的同格式数据，其中`prepare_user`在两份里完全相同。116把reader从`decodeInstruction.ts`迁到`lib/solana/instructionReader.ts`，迁移方向正确，但又在`decodeInstruction.ts:6,13`以`GmsolInstructionReader`、在`decodeLiquidityInstruction.ts:1,5`以`LiquidityInstructionReader`各重导出一次别名。实际消费者只有validateTransaction、trackLiquidityRequest、send/validate liquidity，均可直接导入`SolanaInstructionReader`。architecture规范明确不为迁移保留转发层。
+
+**维护后果：** store程序升级IDL时，`prepare_user`的discriminator/账户顺序要在两份JSON中同步；解码规则（如账户数严格相等、未知指令报错文案）在两个函数里分别演进。三个名字指向同一个类，阅读者需要追两跳才能确认是否同一实现。
+
+**最小简化：** 让`decodeGmsolInstruction`接收ABI表参数（默认orderAbi），Pools传liquidityAbi；或把liquidity条目合入同一store ABI子集文件，由一个解码函数服务两类调用。删除两个别名导出，调用方直接导入`SolanaInstructionReader`。保留“仅支持已审ABI子集、账户数不匹配即拒绝”的严格语义，不改成按IDL动态解析。若合并ABI文件，订单validator必须继续拒绝liquidity指令（它按名字白名单分支，需复核`else`路径）。
+
+**关闭证据：** 订单与Pools现有解码/validator测试在新入口下全通过；补一条订单validator收到create_deposit仍拒绝的断言（若合并ABI）。
+
+<a id="r026"></a>
+
+## R026 — 同一plan的逐交易事实由validator、prepare、sender三处各自重解码推导
+
+**状态：待统一处理。级别：P3。类别：有证据的重复推导/结构简化，未证明当前计算错误。**
+
+**位置与重复：** `validateGmsolLiquidityPlan`（`validateLiquidityTransactions.ts:279–383`）已逐指令遍历全部交易，识别请求指令、prepare_user、ATA创建及System transfer，但把交易展平后只返回汇总值，丢掉了“哪笔交易”的信息。prepare随后在`prepareLiquidityTransactions.ts:128`重新解码每笔交易，在136–147行重解码store指令找资金账户首次使用的交易，在191–203行用`DataView.getBigUint64(4)`再读transfer金额并归属执行费。sender在`sendLiquidityTransactions.ts:110–125`第三次解码store指令判断`createsRequest`，又用另一个reader读transfer金额得出`ownWrapLamports`。同一个System transfer金额因此有三种读取写法，同一个“这笔交易是否创建请求”有两套判定（prepare按账户含request，sender按非prepare_user的store指令）。
+
+**维护后果：** 新增一种前置指令（如SDK改为在独立交易创建escrow ATA）时，需要同步validator白名单、prepare首用定位与费用归属、sender的createsRequest与ownWrap四处；任一处遗漏都会让预算或pending记录与validator的结论分叉，而各自测试仍可能通过。
+
+**最小简化：** validator按交易下标返回已经验证过的事实，例如`transactions: { createsRequest, wrapLamports, preparedUser, createdTokenAccounts }[]`，并保留现有汇总字段。prepare用它分配rent/执行费/包裹金额，sender用它写`kind`和`ownWrapLamports`。sender重建blockhash后仍须重新decode并校验签名前后字节（安全边界不变），但事实按下标沿用：重建只替换lifetimeToken，指令不变，现有“refreshes reviewed lifetimes without changing ... instructions”用例正是这一不变式的保护。不要为此建通用plan对象或class。
+
+**关闭证据：** 五类真实SDK plan的`transactionCosts`、`rentLamports`、`wrapLamports`、pending `kind/ownWrapLamports`与改动前逐项相等（差分对照）；多交易组（含prepare_user独立交易）覆盖首用定位。
+
+<a id="r027"></a>
+
+## R027 — Pools重写主网校验、RPC超时、签名状态及空ATA判定等lib/solana既有原语
+
+**状态：待统一处理。级别：P3。类别：有证据的重复策略。与R019（rent/fee读取）分开，不重复其内容。**
+
+**位置与已有owner：**
+
+- 主网genesis：`lib/solana/rpc.ts:19`已有私有`MAINNET_GENESIS_HASH`，`SolanaRpcTracker.assertMainnet`（93–97）在探活拿到genesis后统一断言。Pools在`prepareLiquidityTransactions.ts:37,50–54`另定义`MAINNET_GENESIS`并主动取genesis，在`sendLiquidityTransactions.ts:85–88`再写一次字面量并再取一次，两处超时分别为20_000与`SOLANA_RPC_TIMEOUT_MS`。订单sender不做这一步。同一“只在主网操作”策略因此有三份实现、两种强度。
+- 超时：`lib/solana/constants.ts:1`已有`SOLANA_RPC_TIMEOUT_MS = 20_000`，Pools只在send用了一次；prepare（6处）、`liquiditySubmission.ts:108`、`trackLiquidityRequest.ts:54`共8处写裸`AbortSignal.timeout(20_000)`，`fetchPoolHoldings.ts:27`另有一个15_000的局部TIMEOUT。
+- 签名状态：`liquiditySubmission.ts:116–117`直接调用`getSignatureStatuses`，未用基线`lib/solana/transactionExpiry.ts:6`的`fetchSolanaSignatureStatus`；订单`reconcileGmsolSubmission`使用后者。
+- 空ATA：`fetchPoolHoldings.ts:116–118`的“账户缺失或system-owned空数据视为0，否则decode”与`lib/solana/balances.ts:96–100`为同一表达式。
+
+**维护后果：** 主网判定、RPC超时和“空ATA算0”是Solana读取层策略；调整其中任一项（如超时改为可配置、Token-2022空账户判定扩展）时，Pools副本会静默保留旧行为。
+
+**最小简化：** 超时统一用`SOLANA_RPC_TIMEOUT_MS`（或复用已有`createRpcRequestOptions`式helper）；reconcile改用`fetchSolanaSignatureStatus`；在`balances.ts`导出一个“账户→余额（空即0）”的小函数供两处共用。主网校验需先由Kenny决定策略：(a) 若Pools需要“探活前也fail-closed”，在`SolanaRpcTracker`上提供一个取genesis并断言的方法，Pools调用一次，常量不再复制；(b) 若tracker现有保证足够，删除Pools两次自取。**待决策点：** 是否让订单sender也采用同一更严策略不属于116范围，只需不再新增副本。
+
+**关闭证据：** 改动后Pools prepare/send/reconcile/holdings既有测试通过；genesis不符时prepare与send仍拒绝（若选a）；超时值与订单一致。
+
+<a id="r028"></a>
+
+## R028 — pending记录的失败降级与prepare累加分散在sender与runtime多处且形状不一致
+
+**状态：待统一处理。级别：P3。类别：有证据的状态转换归属问题；未发现当前错误后果。**
+
+**位置：** “请求失败/过期后，有已确认前置签名则降级为无签名prepare记录，否则清除”这一转换在`sendLiquidityTransactions.ts:206–215`（preflight失败）、243–252（链上失败/过期）及`liquidityOperations.ts:129–141`（恢复时）共写三遍。“prepare交易确认后把ownWrap并入wrapped、签名并入confirmedSignatures”在sender 262–272与runtime 149–157各写一遍。三处prepare记录对象字面量逐字重复。写法也不一致：runtime用`...result`展开，保留了失败交易的`ownWrapLamports`；sender版本不带该字段。当前只有带签名的prepare记录才读取`ownWrapLamports`（runtime 154；controller 462只读`wrappedLamports`），因此残留字段暂无消费者，不构成缺陷。
+
+**附带冗余：** 记录同时保存顶层`owner/request`与`identity.owner/request`，`liquiditySubmission.ts:48–50`再校验二者相等。
+
+**维护后果：** 这些转换决定防重复支付与已包裹SOL的恢复显示。新增字段（如R014续查需要的进度游标）或修正降级规则时，要在三个位置同步，且sender与runtime已经出现形状分歧。
+
+**最小简化：** 在`liquiditySubmission.ts`（durable记录owner）提供两个纯转换，例如`settleFailedGmsolLiquiditySubmission(record)`（返回降级记录或清除）与`addConfirmedGmsolPreparation(record, signature, ownWrap)`。sender与runtime只调用它们，不再各自拼对象。identity去掉与顶层重复的owner/request（读取旧记录时兼容一次即可），或保留并注明原因。不要因此引入通用状态机或Storage类（Storage吞异常的限制见第九轮）。
+
+**关闭证据：** 失败/过期/preflight拒绝×有无前置签名的组合，经sender与runtime两条路径得到相同的持久化记录；旧格式记录仍可读取；防重复与恢复测试不变。此处不替代已延期的实际多步sender恢复组合。
+
+<a id="r029"></a>
+
+## R029 — 刷新路径以字面量匹配SWR key（含不存在的key），holdings读取闭包与key重复构造
+
+**状态：待统一处理。级别：P3。类别：有证据的死代码/重复构造。**
+
+**位置与证据：** `GmsolLiquidityController.tsx:278–287`的`refresh`用`mutate(key => Array.isArray(key) && key.includes(wallet.address) && ["solanaBalances","gmsolTokensData"].includes(String(key[0])))`过滤。全仓搜索中`"gmsolTokensData"`只出现在这一行，没有任何SWR key使用它，这半个条件永远不匹配。`"solanaBalances"`已有owner导出的`getSolanaBalancesKey`（`useGmsolWalletBalances.ts:10`），#3337订单提交后正是用`mutate(getSolanaBalancesKey(SOLANA_NETWORK_ID, owner))`精确刷新（`GmsolOrderTxnSenderProvider.tsx:161`）。
+
+同一刷新链的`useGmsolPoolData.ts`中，holdings读取闭包（`poolHoldingsSlotTracker.read` + `fetchGmsolPoolHoldings` + GM/GLV token列表构造）在SWR fetcher（47–63）与`refetch`（129–154）里逐字写了两遍，`["gmsolPoolAccounts", ...scope]`与`["gmsolPoolHoldings", ...scope, owner]`两个key也各构造两次。
+
+**维护后果：** 字面量key在owner改名时静默失效，不报错也不刷新；不存在的key让读者误以为提交后会刷新token数据。holdings的token列表若只改其中一处（如新增LP类型），SWR首读与提交后刷新会读不同的集合，floor/isCurrent判断随之混乱。
+
+**最小简化：** controller改为`mutate(getSolanaBalancesKey(networkId, wallet.address))`，删除不存在的key；如确有需要刷新的token数据，导入其owner的key工厂。`useGmsolPoolData`内提取`getAccountsKey/getHoldingsKey`与`readHoldings(owner, glvs)`各一次，fetcher与refetch共用。不改变现有floor、keepPreviousData及owner绑定语义。
+
+**关闭证据：** 提交/确认后钱包余额确实触发一次重取（现有controller/runtime测试可改为断言精确key）；holdings首读与refetch请求同一token集合。
+
+<a id="r030"></a>
+
+## R030 — 错误文案按英文message字符串匹配，未复用订单的类型化错误分类
+
+**状态：待统一处理。级别：P3。类别：有证据的重复策略/反馈偏差。**
+
+**位置：** `liquidityErrorMessage.ts:6–30`用`switch (error.message)`对英文字面量分支，这些字面量分散在validate/prepare/send的throw点。throw文案一改，switch就静默落到通用提示；同一含义已经出现“两种文案映射到同一提示”的补丁式分支（9–15、20–21行）。#3337基线对同类结果使用类型化错误与`parseError`：`classifyOrderFailure.ts:15–54`以`GmsolInsufficientSolError`、`GmsolSubmissionExpiredError`、`SolanaWalletPromptTimeoutError`及`parseError().isUserRejectedError`分类。gmx-interface编码规范“Creating Custom Error Checkers”也推荐这种方式。
+
+**已验证的反馈偏差：** 临时探针中，`getGmsolLiquidityErrorMessage(new SolanaWalletPromptTimeoutError())`返回通用文案“Pool transaction could not be completed…”并打console.error；Pools sender确实经`withSolanaWalletPromptTimeout`产生该错误（`sendLiquidityTransactions.ts:157`），订单侧对同一错误给出walletTimeout专门反馈。拒签只认两种精确字面量，不同钱包的其他拒签表述（`parseError`覆盖的模式）也会落到通用文案；此点为源码推理，未逐钱包实测。
+
+**最小简化：** 余额不足、过期、钱包变更等Pools专属失败改为抛出小型错误类（或复用订单已有的`GmsolInsufficientSolError`/`GmsolSubmissionExpiredError`，语义相同时），映射函数按`instanceof`加`parseError().isUserRejectedError`分类，并补上`SolanaWalletPromptTimeoutError`。不要套用订单的`GmsolTransactionError`多签名聚合结构，Pools的部分成功状态由durable记录表达。
+
+**关闭证据：** 拒签（含非Phantom文案）、钱包超时、SOL不足、过期、钱包切换分别得到对应文案；未知错误仍走通用提示并记录。
+
+<a id="r031"></a>
+
+## R031 — Solana专属表单契约放在EVM synthetics领域，stage联合类型双份维护
+
+**状态：待统一处理。级别：P3。类别：归属/类型重复。**
+
+**位置：** 新增`domain/synthetics/markets/poolLiquidityForm.ts`定义`PoolLiquidityFormState`与render-prop类型（引入`ReactNode`）。它包含`receiveNativeSol`、`recoveryWrappedLamports`、按lamports的`funding`等Solana专属字段，实际消费者只有Solana的`GmsolLiquidityController`和`PoolLiquidityForm`；EVM的GmSwapBox不使用它。第38–49行的`stage`联合与`liquidityOperations.ts:23–32`的`Stage`重复了九个值，form只多`preparing`和`review`。
+
+**维护后果：** 新增一个runtime阶段（如R014续查的“仍在查历史”）需同时改两处union，漏改时controller透传会出现类型断言或静默落入idle分支。放在EVM synthetics目录也让读者误以为这是EVM/Solana共享契约。
+
+**最小简化：** 契约移到`domain/gmsol/pools`（组件以type-only导入，不影响lazy边界），`stage: LiquidityOperation["stage"] | "preparing" | "review"`由runtime类型推出。字段与行为不变。若确实计划让EVM复用这个表单，再说明消费者并保留在共享位置；当前没有这样的消费者。
+
+<a id="r032"></a>
+
+## R032 — Pools Providers以render-prop回传仅依赖配置的静态函数
+
+**状态：待统一处理。级别：P3。类别：可选简化。**
+
+**位置：** `GmsolPoolsProviders.tsx:7–17`把`children`定义为`(isPoolAddress) => ReactNode`，唯一用途是把静态函数`isGmsolPoolAddress`回传给`SolanaPools.tsx:19–26`。该函数只依赖`config/gmsol`的GMSOL_MARKETS/GLVS（`useGmsolPoolsDetailsState.ts:16–22`），而`SolanaPools`本身已在`MainRoutes.tsx:140`被lazy加载，所以render-prop并不承担拆包作用。
+
+**最小简化：** 把`isGmsolPoolAddress`放到配置邻近的轻模块（或config/gmsol），`SolanaPools`直接传给`PoolsDetailsContent`；Providers的`children`恢复为普通`ReactNode`。lazy加载GmsolSyntheticsStateProvider的边界保持不变。收益较小，可在触及该文件时顺手完成。
+
+<a id="r033"></a>
+
+## R033 — 已有具名常量/工具时仍内联explorer、LP精度、U64上限与账户尺寸
+
+**状态：待统一处理。级别：P3。类别：明确规范尾项/可删减；未发现当前数值错误。**
+
+**逐项位置与已有owner：**
+
+- Explorer：`PoolLiquidityForm.tsx:196`、`composeMarketTokens.ts:49`、`composeGlvs.ts:54`硬编码`https://solscan.io/`；`getExplorerUrl(SOLANA_NETWORK_ID)`（sdk configs chains 398–401）已返回该地址，#3337的`SolanaOrderStatusNotification.tsx:78`即以此拼tx链接。
+- LP精度：`marketTokenPricing.ts:7`已有`GMSOL_POOL_TOKEN_DECIMALS = 9`，且`getPoolSellable.ts`已从该文件导入，但第20、43、47行仍写`10n ** 9n`；`getGlvMintable.ts:9`另定义`LP_UNIT = 10n ** 9n`并在15、21行写`decimals !== 9`；`fetchGlvAccounts.ts:29`再写一次`!== 9`。`fetchGlvPriceSnapshots.ts:76`的`* 10n ** 19n`同时包含USD20→USD30与原子→整LP两次换算，可写成`gmsolUsdToAppUsd(price) * 10n ** BigInt(GMSOL_POOL_TOKEN_DECIMALS)`，让单位转换可读。
+- U64上限：`simulateLiquidity.ts:47`自定义`U64_MAX`，`sdk/utils/gmsol/units.ts:35`已导出同名常量。
+- Token账户尺寸：`prepareLiquidityTransactions.ts:34`的`token: 165`与`lib/solana/balances.ts:22`的`TOKEN_ACCOUNT_SIZE`相同（订单`solReserve`已导入后者）；token2022的170无现成常量，保留。
+
+**最小简化：** 逐项改用既有常量/工具；每处单位语义需逐一核对（尤其GLV与GM都是9位精度的前提要写在一个地方），不机械全局替换。`GMSOL_LIQUIDITY_ACCOUNT_SIZES`的请求账户尺寸保持Pools自有（第九轮已说明不能套订单尺寸）。
+
+<a id="r034"></a>
+
+## R034 — controller内联输入构建、输出/费用映射等纯推导，清空输入重复四处
+
+**状态：待统一处理。级别：P3。类别：可测试性/可选简化，不单独阻断review。**
+
+**位置：** `GmsolLiquidityController.tsx`（516行）在一个组件内完成：钱包余额并入tokens（66–77）、`GmsolLiquidityInput`构建（182–243，含slippage合法性、shift/withdrawal/deposit分支与`getGmsolDepositAmounts`）、按quote kind映射`outputs`（351–383，含同币池合并与native SOL替换）、`fees`（404–411）及`balanceError`（384–393）。这些都是纯函数性质的推导，目前只能经过带selector/wallet/SWR mock的controller渲染测试覆盖。同目录已有纯模块`liquidityFormAmounts.ts`（`getGmsolDepositAmounts`），正是这类推导的现成归属。另外三连`setFirstValue("") / setSecondValue("") / setLpValue("")`在100、296、430、506行重复四次，`setPayTokenAddress`和`onModeChange`又各有两连版本。
+
+**为何值得做：** R011–R013、R018的修复都落在input构建与资格判断上（零输出、cap、disabled、换币单位）。抽成纯函数后可用独立预期逐边界测试，不必每次搭整套controller mock；也让人工review能单独读懂“输入→请求参数”的映射。依据#3337复盘中Divhead把失败判定抽为可独立验证纯函数（09060d8）的取舍。
+
+**最小简化：** 在`liquidityFormAmounts.ts`增加`getGmsolLiquidityInput(...)`和`getGmsolLiquidityOutputs(quote, tokens)`（fees可并入），controller只组合；局部`clearInputs()`替代四处三连setter。不拆新hook、不建通用表单框架，intent/session/review等生命周期仍留在controller。若与R011–R013/R018的修复同批进行，先抽取再修复，便于在差分测试里分开“结构不变”与“行为修正”。
 
 ## 独立保留的既有事项
 
@@ -706,3 +879,41 @@ composition探针最初遭遇Vitest export-star循环导致getPoolUsdWithoutPnl/
 开发v3最终clean、HEAD/tree未变。未全量、types/lint/build、浏览器/桌面移动、真实钱包、签名/广播、keeper、部署或外部评论；结论仍**需修改（NEEDS CHANGES）**。本轮目标完成只指审查、反证、去重和个人知识收尾，不代表统一修复、完整AC验收或可合入。
 
 **本轮文档检查：** agent:docs-check精确选择三份文档，检查150个本地链接；原报告failed，59项诊断为36条missing-heading-anchor、23条unsupported-link-syntax。逐条按诊断行核对，全部对应已存在且唯一的显式HTML rNNN锚点或指向该锚点的链接，属于沿用的语法支持边界；未改检查器或既有锚点，不将原报告写成passed。23个问题id唯一、下一项R024；其余支持语法的链接无诊断，git diff --check通过，外链可达性未验证。
+
+### 第十一轮：与已有交易层和lib原语逐层对照
+
+2026-12-03。按用户指定，以代码可维护性、简洁优雅、架构合理性及复用已有流程为核心，执行T3只读深度review。前两轮已覆盖成本读取、memo依赖、双刷新、自动重载blocker和mock用例，本轮换了切入方式：把116新增的每一层（交易解码/校验、指令解码、逐交易事实、RPC原语、pending转换、刷新key、错误分类、契约放置、常量）与#3337及lib/solana中同职责的现有实现逐一对照。业务代码只读，问题积累待统一处理。
+
+**对象与版本：** #3407 head `b55e15ba108161e1a31ca815e5c66ea77a7e0305`，OPEN Draft/CONFLICTING，正式review与inline评论均为0，updatedAt 2026-12-02T13:59:35Z。排除基线仍为实际继承的#3337祖先`58669046a411351e06c2c25af3d25a6490408553`（112文件增量）；#3337最新`a54b8489ff847b43c615b7eb63c088bc9b241d74`、release `131547ea9d7db3b6c58b00878216b42c1fe370dd`均与第十轮相同。PR worktree与开发v3 tree同为`65de68e0e7d588373d25667cee197e888d2a9fd2`，开始与结束均clean。本轮未重新查询Linear，沿用第十轮当日核对的需求与评论（updatedAt 2026-12-02T02:40:12.691Z）；本轮只做结构判断，不改变AC结论。
+
+**规范与经验来源：** gmx-pr-self-review、frontend@gmx-kits 0.1.0的architecture（KISS、owner优先、删除测试、不建转发层）、interface-review rubric（Quality行）、code-guidelines（命名、具名常量、Custom Error Checkers）；RL-01至RL-05；#3337独立重构复盘（09060d8纯函数抽取、类型化错误分类）。#3193 Divhead总评及#3201 inline沿用第九、十轮的重读结果，本轮未重新拉取评论。
+
+**新增与去重：** 新增R024–R034共十一项，均为P3，没有新的资金或AC缺陷，也不单独阻断人工review。R003补`lib/solana/mints.ts`的裸偏移（同根），R014补“复用订单历史读取的分页/下界语义”的修正方向（同根）。第九轮未编号的PDA包装建议补两个位点：`fetchPoolAccounts.ts:12–21`的market PDA与`fetchGlvAccounts.ts:18–24`的glv PDA也各自内联推导，接续原建议，不另编号。R019（rent/fee）、R020（memo）、R021（双刷新）的内容未在新条目里重复。
+
+**考虑后不报告（反证与理由）：**
+
+- `PoolHoldingsSlotTracker`与已有`api/GmsolAccountSlotTracker`：前者面向RPC、使用bigint、floor持久化可跨重载；后者面向API、使用number、只在内存、带索引追赶窗口。差异实质，不建议合并，R004（private方法）保持原样。
+- `fetchPoolHoldings`自写100条分批：`SolanaRpcTracker.fetchAccounts`不支持`minContextSlot`，也不返回`context.slot`，而slot区间正是该读取的核心，属必要差异。
+- `GMSOL_MARKETS.find(...)`在Pools出现多次：#3337订单链路同样如此，是全仓惯例，不归因116。
+- 历史价格hook内动态import：第九轮已作为Solana加载边界接受，不重提。
+- `error instanceof Error ? … : new Error(String(…))`在Pools内联7份：仓库没有公开helper（`useSWRWithFreshness`内为私有），只作可选整理；`useGmsolPoolData.ts`同文件已有`asError`，至少应在本文件内统一使用。
+- `stakingAccounts.ts`以具名布局常量和discriminator解码，结构清楚，可作为R003修复的参照写法。
+- controller与form的分离、LiquidityOperations runtime、共享session gate、严格pending/floor存储，以及签名前后的独立模拟：沿用第九、十轮判断，作为必要边界保留。
+
+**经验应用账本：**
+
+| 经验/规范 | 当前触发路径 | 最终消费者或外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-01、architecture“已有owner优先、不建转发层”，#3193复制mapper意见 | liquidity交易解码、钱包校验、store指令解码、reader别名、预算常量 | 签名前字节校验、优先费上限、keeper费 | **需修改**：R024真实SDK三类交易12项差分一致（解码输出、两种变异拒绝、钱包validator），可直接替换；R025、R033为源码确认 |
+| architecture“单一事实来源/重复策略” | validator→prepare→sender逐交易事实；主网/超时/签名状态/空ATA | transactionCosts、pending kind与ownWrap；RPC读取行为 | **维护需修改**：R026三处推导、R027三份主网策略，均为源码确认，未做改动后差分 |
+| RL-04 状态转换与副作用单一owner | sender与runtime的失败降级、prepare累加 | durable pending、已包裹SOL恢复提示 | **维护需修改**：R028形状分歧经源码确认；残留字段当前无读取方，不升级为缺陷 |
+| RL-05、code-guidelines Custom Error Checkers | 钱包签名超时→错误映射→form error | 用户可见原因 | **已证伪**：R030探针得到通用文案，订单侧对同一错误给出专门反馈 |
+| RL-02/04 新事实须到最终消费者（刷新） | 确认→controller refresh→SWR key匹配；holdings fetcher与refetch | 钱包余额与LP持仓刷新 | **部分保护/需修改**：`solanaBalances`前缀能匹配真实key，`gmsolTokensData`为死条件；两处holdings闭包当前一致但重复（R029），未动态执行 |
+
+**实际执行：** 在开发v3以命令级`NODE_OPTIONS=--max-old-space-size=8192`、Node 22.17.0，用Vitest isolated运行一个临时文件`round11Reuse.probe.spec.ts`（真实固定WASM，不mock RPC）。第一次因探针自身import路径错误失败，结果作废。第二次：解码器用例在“尾随字节必须被拒绝”的预设断言处失败（见下文范围外观察），钱包超时用例按预期在soft断言处失败（R030反例）。第三次只跑解码器用例，改为记录后通过：deposit/withdrawal/shift×（trailingByte、otherBlockhash、allowedLookupTable、walletValidator）共12项，两侧结论全部一致。报告`/tmp/trd116-round11-decoder-report.json`，日志`/tmp/trd116-round11-probe.log`，探针备份在`/tmp/trd116-round11-probes/`后已从v3精确删除；v3最终clean，HEAD `53a1fab593`与tree不变。未运行既有suite、全量、types/lint/build、浏览器、钱包、签名/广播或keeper，也没有修改业务代码。
+
+**范围外观察（不计入116，不编号）：** 在交易字节末尾追加1字节，`decodeLiquidityTransaction`与#3337的`decodeGmsolTransaction`都接受。kit的transaction decoder会把剩余字节并入`messageBytes`，re-encode后与输入相同，canonical比较因此通过；compiled message decoder也不检查尾部。116的解码器只是复制了这一边界。生产plan来自自家SDK构建，不会出现这种字节；钱包validator的`isCanonicalMessage`能否拦截此变异未验证。是否需要处理归#3337解码器owner判断，本轮未对外发送。
+
+**未闭合：** R024–R034的简化均未实施，删减后的组合也未验证。R026、R027的改动前后差分、R030的多钱包拒签文案、实际sender多步部分成功恢复（用户延期）均未执行。release组合冲突状态沿用第十轮（12文件），本轮未重跑merge-tree。结论仍为**需修改（NEEDS CHANGES）**。本轮完成只指审查、反证、去重和个人知识记录。
+
+**本轮文档检查：** `agent:docs-check`显式选择三份文档，原报告failed，共81项诊断：47条missing-heading-anchor、34条unsupported-link-syntax。比第十轮多22项，正好对应R024–R034新增的11个显式HTML锚点及11条指向它们的链接。脚本逐条按诊断行核对，81项全部落在`rNNN`锚点或其链接上，没有无法解释的诊断。指向第十一轮标题的三处链接无诊断。34个问题id唯一，下一项R035。未修改检查器或既有锚点，不把原报告写成passed；`git diff --check`通过，外链可达性未验证。
