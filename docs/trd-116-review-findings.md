@@ -1,6 +1,6 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新第十四轮只读深度自检（2026-12-03，head `a09acffd0d`）：需修改。R001重开：API values部分缺项或raw markets快照过期仍会移除已知GM身份及后备持仓行；同根补证，不新增编号，下一项仍R045。** 当前有一项已证实P2待修（R001），以及R017/R039/R044三项既有补证/决策；release最终组合仍未验证。此前开放13项中10项处理（R042部分采纳）的结论保留为该版本历史，见[开放项评估表](#open-verification-20261203)。本轮完整范围、经验账本和验证边界见[第十四轮](#round14-20261203)。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新 R001 定向修复与复审（2026-12-03，交付 head `4aadde8281`）：R001 已闭合；整体仍为关键证据不足。** 第十四轮重开的 API 身份接缝已修复并验证，当前清单没有已证实且待实施的代码缺陷；R017/R039/R044 三项补证／决策与 release 最终组合验证仍未闭合，不代表完整需求验收或合并就绪。实施、证据、经验账本及边界见[R001 修复复审](#r001-repair-20261203)。第十四轮发现过程及旧关闭结论保留为历史，不新增编号，下一项仍 R045。
 
 此前十四项P2与十九项P3的评估、修复和验证保留为历史，其中P3十七项已修复，R032/R034有证据跳过；逐项依据见[十九项P3评估表](#p3-verification-20261203)及[十四项P2评估表](#p2-verification-20261203)。实际sender部分prepare确认后失败/存储失败/重建runtime已有受控组合证据，不能扩为真实浏览器、钱包、广播或keeper验收。完整历史见[TRD-116](issues/TRD-116.md)；此前只读review轮次与本轮实施记录按下文日期区分。
 
@@ -16,7 +16,7 @@
 
 | 编号 | 问题 | 级别 | 类别 | 状态 |
 | --- | --- | --- | --- | --- |
-| [R001](#r001) | 估值／API市场来源失效后已知GM/GLV持仓身份消失 | P2 | 已证实业务缺陷 | 重开（第十四轮，API身份接缝） |
+| [R001](#r001) | 估值／API市场来源失效后已知GM/GLV持仓身份消失 | P2 | 已证实业务缺陷 | 已闭合（API身份接缝修复复审） |
 | [R002](#r002) | Solana零cap被composition解释为零容量 | P2 | 已证实的合法配置边界错误 | 已闭合（P2） |
 | [R003](#r003) | GLV与Market解码仍有内联ABI布局数字 | P3 | 明确规范不符合 | 已闭合（P3） |
 | [R004](#r004) | slot tracker使用private methods | P3 | 明确规范不符合 | 已闭合（P3） |
@@ -210,7 +210,7 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R001 — 估值／API市场来源失效后已知GM/GLV持仓身份消失
 
-**状态：重开（第十四轮，head `a09acffd0d`）。级别：P2。类别：已证实业务缺陷。** P2修复已保护pool/GLV RPC估值源失败，但GM身份仍依赖当前API raw markets；此前[关闭结论](#p2-verification-20261203)仅覆盖当时验证的RPC故障，不再代表此invariant整体闭合。
+**状态：已闭合（2026-12-03，开发 `53b1f43bdc`／交付 `4aadde8281`）。级别：P2。类别：已证实业务缺陷。** 第十四轮在 `a09acffd0d` 重开的 API 身份接缝现已修复；静态支持 mint 负责持仓发现，API raw markets 只决定估值资格。首次 raw 不可用、partial／整份失效、持续刷新与恢复、真实后备 DOM、完整总额及交易资格已作定向验证，见[本次实施与复审](#r001-repair-20261203)。此前[关闭结论](#p2-verification-20261203)仅覆盖 RPC 故障，以下重开证据继续保留。
 
 **第十四轮新证据与定位：** [useGmsolPoolData.ts:39](https://github.com/gmx-io/gmx-interface/blob/a09acffd0d344d72fc466c88e066e6a3c365cfc0/src/domain/gmsol/pools/useGmsolPoolData.ts#L39)以当前`rawMarketsInfoData`派生GM addresses，随后余额查询token全集（:68）、progressive身份（:114）都依赖它。`knownHoldings`（:107）虽按owner/RPC记住非零mint，却仅以地址数组返回；[GmsolPoolsDataProvider.ts:77](https://github.com/gmx-io/gmx-interface/blob/a09acffd0d344d72fc466c88e066e6a3c365cfc0/src/domain/gmsol/pools/GmsolPoolsDataProvider.tsx#L77)先枚举当前progressive，再检查known地址，无法为已缺席的mint补行。GLV有静态配置身份，不代表GM也已完全解耦。
 
@@ -1368,3 +1368,35 @@ composition探针最初遭遇Vitest export-star循环导致getPoolUsdWithoutPnl/
 
 
 **文档检查边界：** `agent:docs-check`本轮三文件检查未通过：只报告`missing-heading-anchor`与`unsupported-link-syntax`，该检查器不支持本清单既有的HTML显式锚点。用提交前HEAD内容在临时快照运行同一检查器，基线同样失败（161项诊断），不能将本轮结果写为自动链接检查通过。人工核对本轮引用的R001、round14及三张评估表HTML ID各唯一且存在，相关文件存在；`git diff --check`通过。不为review文档改动顺带修改检查器或整份历史锚点体系。
+
+
+<a id="r001-repair-20261203"></a>
+
+## R001 API 身份接缝修复与复审（2026-12-03）
+
+用户明确授权实施 R001；在原开发线修复后只精确转入同一 delivery，不重建历史、不升级 #3337、不处理其他开放项。开发签名提交 `53b1f43bdcb4046ff9b2a9ab6f14d9d83411d5a2`，交付签名提交 `4aadde8281b2467ebf9b30a211d74d951fd74a1b`，完整 tree 均 `1a225e737330a4c357c06734aa9682c3e0738468`。范围只有 pool data hook、既有 hook regression 与 GmList 三文件（94 行新增／17 行删除）；排除 #3337 的固定继承祖先 `58669046a4`，未改变其 coverage/grace 语义。
+
+**实现与行为：**
+
+- `useGmsolPoolData` 从已核验的 `GMSOL_MARKETS`／`GMSOL_GLVS` 建立稳定持仓 mint 集合；holdings key 只按 network／RPC／owner 分隔，不再按当前 API 市场集合切换。API 缺一项或 raw 整体不可用，仍读取并刷新 wallet／verified staking，首次无 API 快照也能发现持仓；不新增身份缓存或第二条 staking 查询。
+- pool/GLV 估值账户仍依赖当前 raw 集合；无估值身份仅进入 progressive／UnavailablePoolHoldings，不能冒充 priced deposit/withdrawal token。空 raw 列表不发起空地址账户请求，refetch 在没有估值地址时继续刷新 holdings。
+- GmList 总额仍拒绝 wallet/staked 未知或非零持仓缺价；只有 wallet 与 staked 都已核验为零的缺价身份不阻断其他已知总额。EVM 分支不受此 guard 影响，不将部分持仓总额伪装为完整总额。
+- 既有 owner／RPC scope、迟到结果与 execution floor 接受规则不变。静态全集在 API 缺项时保留原先被缩小的 ATA 读取范围，最大为 63 GM＋2 GLV；仍复用既有按需分批读取和同一 holdings 快照。两次 GPA 的发现频率未改，不把本次修复视为 R039 的生产许可／成本证据。
+
+**永久回归及反证：** 在现有 `useGmsolPoolData.spec.tsx` 追加一个用例，真实 hook／固定 WASM／provider／UnavailablePoolHoldings 参与，mock 只按输入 tokens 返回余额，避免全 mint fixture 掩盖发现范围错误。覆盖冷启动 raw undefined→完整、目标 GM API 缺项→恢复、整份 raw 失效→恢复，并在失效期间减少 wallet 数量后主动 refetch；断言 wallet/staked、后备 mint DOM、无陈旧价格／priced token、健康池估值与恢复后最新余额。修复前热路径反例失败（partial 与 expired 各自身份／DOM／刷新断言），修复后整份 hook suite 七项通过；冷启动分支在修复后补入，并随正式集合复验。
+
+| 经验／规范 | 当前触发路径 | 最终消费者／外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-02／#3193：身份独立于估值集合 | static mint→holdings→progressive→provider | 实际不可估值持仓 DOM | **已保护**：永久回归覆盖首次无 raw、partial、expired、持续刷新和恢复；原实现热路径反例失败 |
+| RL-02/04：scope 与已确认 floor 不随普通 API 变化丢失 | owner/RPC key→tracker read 前后→hook 接受 | 当前余额及可支出数量 | **已保护（受控范围）**：原 owner／RPC／低 slot／旧请求迟到 hook、wallet、tracker suites 在最终 tree 通过；不扩为真实 RPC 验收 |
+| RL-02：unknown 与零、部分与完整分别表达 | progressive 数量／价格→GmList memo→真实 getTotalGmInfo | 总额 header props | **已保护**：临时渲染真实 GmList／总额 getter，非零缺价、wallet/staked 未知均给 undefined；双零缺价仍返回独立样本 total=5、USD=50；EVM 对照保留 |
+| RL-01/06：保留身份不能扩大交易资格 | 缺 raw→priced LP 撤销→controller 输入／WASM 报价→review/confirm | canReview 与 submit | **已保护（定向边界）**：React18 createRoot 的真实 pool hook/controller＋固定 WASM simulate 探针，partial／expired 下保留数量但 canReview=false，已打开 review 的旧 confirm 不 submit；partial 下健康池及恢复重新可 review。报价 hook 使用调用真实 WASM 的适配替身，未验证 VI/SWR 传输完整链、真实 prepare 或钱包 |
+| RL-07／最小交付：范围和最终组合分别核验 | 三文件修复→精确 cherry-pick→同 Draft PR | 实际交付 tree | **本次 delta 已保护，整体未闭合**：两目录 tree 相同并各自完成必要检查；release 12 文件冲突与 R017/R039/R044 仍保留 |
+
+**实际验证：** 开发与交付实目录分别执行 10 文件／75 项定向测试，包含 pool hook/controller/slot tracker、真实 GM/GLV WASM pricing、composition、staking、wallet balances、multichain selector 和 GmList filter；两处 app TypeScript、三文件 ESLint 零 warnings、Prettier 与 diff 检查通过。开发生产 `build-app` 通过（约 1 分 26 秒），两目录最终源码 tree／lockfile／配置／固定 WASM 相同，交付复用构建结果，不称交付目录另作构建。既有第三方 annotation、locale import、Sass、Browserslist 与大 chunk 提示保留。没有新文案，不重新提取本地化。
+
+两项临时消费者检查通过后备份到 `/tmp/trd116-r001-probes/` 并从业务目录精确删除。总额探针 mock 其他 UI／selectors，实际消费 GmList memo 和通用 getter；controller 探针 mock ordinary balances、prepare／runtime 边界，报价按真实输入调用固定 WASM，不能当作完整 quote hook 或资金流程验收。早期完整 quote hook 探针未建立健康基线，未用于闭合结论；harness 初始化／fixture 形状错误与其失败均不当作产品新发现。正式测试日志 `/tmp/trd116-r001-{formal,delivery-tests}.log`，消费者 `/tmp/trd116-r001-consumers-final.log`，构建 `/tmp/trd116-r001-build.log`。
+
+**交付与剩余边界：** 开发推送 my-gmx，交付推送 origin，更新同一 Draft #3407 的当前行为与验证正文。116 增量 29 个 commit 本地 GPG 验证均 G。R001 改为已闭合，不新编号；当前整体结论为**关键证据不足**：R017 要 keeper/owner 恢复证据和责任决定，R039 要生产 RPC 许可／负载证据，R044 要 USD/price impact／高影响确认产品策略；release 冲突解决后的最终组合、真实页面／钱包／广播／keeper 均未验收。未跑全量、未部署、未改 Linear 或发布评论。
+
+**本次文档检查边界：** 三文件 `agent:docs-check` 仍不通过，共 164 项，只有既有 `missing-heading-anchor`／`unsupported-link-syntax` 类别；相比第十四轮 HEAD 基线 161 项，新增三条都是对本次 HTML 显式 repair anchor 的引用。人工核对新 anchor 与 R001 ID 各唯一、目标文件及引用存在，`git diff --check` 通过；未把自动检查写为通过，也未改检查器。
