@@ -160,6 +160,8 @@
 
 ## RL-04 入口与状态生命周期
 
+**自动fallback不能重新解释旧币种输入（2026-12-03，TRD-116第八轮）：** 默认值用于初始化，不代表已有选择失效时可直接沿用原数字。GLV成员刷新使有效支付币从GM变USDC，controller按新decimals解析旧firstValue，旧review虽正确废弃，新review却仍可使用被重解释的金额。应在有效mint变化的状态owner处清空/要求重新选择，并同时保留intent失效保护；同mint正常价格/余额tick不应清空。真实React状态与WASM quote反例、显式切币和恢复对照见[R018](trd-116-review-findings.md#r018)，方法对应[#3201旧状态与setter意见](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4483355226)。新quote有效不等于保留了用户原始支出意图；不据此声称旧review能签名或自动广播。
+
 **固定大小地址历史不是完整终态证据（2026-12-03，TRD-116第五轮）：** getSignaturesForAddress最新20条包含失败/无关引用，可信完成事件可落到下一页；每次从同一页开始，durable pending和Check status就可能永久无法前进。必须沿请求创建边界/游标有界续查并保留进度，区分未查完与未执行，不能只增大常量或因账户消失清pending。真实runtime对照在首页完成、事件被20条较新失败记录覆盖后两次检查仍pending，见[R014](trd-116-review-findings.md#r014)。可信program/authority/identity与成功tx检查继续保留；此证据不替代实际多步sender部分成功恢复。
 
 **终态事实与交易回执分别贯通（2026-12-02，TRD-116第三轮）：** 创建请求与keeper执行/取消是同一用户动作的不同交易。tracker已返回keeper签名，不证明最终链接使用它；检查清pending时保存的terminalSignature、controller和唯一交易链接。实际completed/cancelled两类探针均证明状态正确却仍链接创建交易；按阶段保留两种签名事实，终态可直接核对执行/归还，创建证据仍可追溯。此例限定为P3反馈，不升格成终态判断或签名安全缺陷；见[R010](trd-116-review-findings.md#r010)。

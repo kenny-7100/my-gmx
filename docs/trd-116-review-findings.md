@@ -1,11 +1,11 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**，十六项已记录问题仍待统一处理（十二项P2业务/合法边界、两项P3明确规范、两项P3显示/反馈），另有一项P2恢复证据缺口待补证/待决策，不能合称十七项已证实缺陷。最新证据见[第七轮记录](#第七轮请求执行与关闭之间的恢复证据)。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 后续多轮 review 的统一问题落点。用户于2026-12-02要求先积累问题，最终统一解决；当前阶段继续review、补证和去重，不实施业务修复。完整任务历史与验证记录见[TRD-116](issues/TRD-116.md)。最新结论：**需修改（NEEDS CHANGES）**，十七项已记录问题仍待统一处理（十三项P2业务/合法边界、两项P3明确规范、两项P3显示/反馈），另有一项P2恢复证据缺口待补证/待决策，不能合称十八项已证实缺陷。最新证据见[第八轮记录](#第八轮自动支付币回退与输入意图)。
 
 ## 范围与维护方式
 
 - 当前范围为TRD-116增量，排除属于#3337的实现；范围外依赖只记录影响及来源，不混入本任务缺陷。
-- 后续发现继续追加到本文件，下一项从`R018`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
+- 后续发现继续追加到本文件，下一项从`R019`继续递增；同一根因补充原条目及新版本证据，不重复编号。编号在修复、撤回或重建分支后保留。
 - 区分已证实缺陷、明确规范问题、证据缺口及可选建议。状态可用待统一处理、待补证、已修复待复审、已闭合、已撤回；改变判断时保留原因与对应版本。
 - 统一修复时按条记录开发/交付commit、实际验证与复审结论；不能仅凭代码已改或其他测试通过标记闭合。每轮review在轮次记录追加实际head/base和新增/更新编号。
 - 本文件维护问题正文及后续处理状态；issue记录保留阶段结论与验证历史，通过链接接续，避免两处同步维护同一问题。
@@ -31,6 +31,7 @@
 | [R015](#r015) | 普通支付币余额源失败使LP卖出被无提示禁用 | P2 | 已证实的可用性与错误反馈缺陷 | 待统一处理 |
 | [R016](#r016) | 价格来源失败后保留报价仍允许review与确认 | P2 | 已证实的价格可用性与动作资格缺陷 | 待统一处理 |
 | [R017](#r017) | 已执行但未关闭请求的恢复策略尚未闭合 | P2风险 | 协议已核实的恢复证据缺口 | 待补证/待决策 |
+| [R018](#r018) | GLV成员自动回退更换支付币却复用原币金额 | P2 | 已证实的输入单位与交易意图缺陷 | 待统一处理 |
 
 ## 首轮来源与证据边界
 
@@ -272,6 +273,22 @@
 
 **最小下一步与关闭证据：** 核实实际keeper是否把执行/关闭原子组合、close返回false后如何发现及补ATA重试、异常恢复由谁负责，并对合法的“执行已确认→关闭失败/skip→重载→修复→可信Removed”做定向组合验证。若部署策略保证自动完成，记录独立部署/运行证据、等待与失败边界；若需要owner恢复，再决定补ATA/owner-close或明确可执行的人工恢复路径。任何方案均须保留program/owner/request身份验证、unknown保护、确认slot floor和pending防重复；完成/取消提示与可花费到账必须以各自可信事实为依据。不能以账户消失、模拟成功或相邻测试通过直接关闭本项。
 
+<a id="r018"></a>
+
+## R018 — GLV成员自动回退更换支付币却复用原币金额
+
+**状态：待统一处理。级别：P2。类别：已证实的输入单位与交易意图缺陷。**
+
+**位置与触发：** [GmsolLiquidityController.tsx:148](https://github.com/gmx-io/gmx-interface/blob/b55e15ba108161e1a31ca815e5c66ea77a7e0305/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L148)按isDepositAllowed过滤GLV存入成员，原成员失效即使用第一个可用成员；162–177行据新成员生成支付币options，原firstAddress不在其中就回退options[0]；178行使用新币decimals解析未改变的firstValue。显式setPayTokenAddress:81及onMarketChange会清空输入，但数据刷新引发的自动回退不经过这些setter。改变有效支付mint后仍复用原数字，且新quoteReady/canReview允许直接进入新review。
+
+**可重建序列与独立预期：** 使用固定glvValuation.json、真实SDK 0.11.0-beta.1 WASM、真实Market/GLV解码/compose及quote hook，owner为CTDLvGGXnoxvqLyTpGzdGLg9pD6JexKxKXSV8tqqo8bN。选择GLV 7r3XADNMW12k8QiLPaFjW1giYMJNZzUjmDA5HiK7hAPu的首成员2dVHXNgzC7vvcsDi89S6crSkX3Y6HzPgZfmWqttEzvmo，通过真实controller字段onTokenChange选择该GM，再onChange("1")，以React useState实际承接共享setter，得到9 decimals的1 GM输入和665,642,496atom GLV输出，进入review。仅将原GLV bytes第一个成员的isDepositAllowed位清零（固定布局offset 456+40），重新真实decode/compose并刷新，其余余额/价格保持合法。有效成员自动改为3pHXv5NsrxwkDdus2e1rTHoaNK9zUUnGwcwg1oeeCGzd，支付币改成6 decimals的USDC EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v，输入仍为"1"、error undefined、canReview=true，新输出775,094,849atom GLV。
+
+调用新的onReview后，受控prepare实际收到真实glvDeposit quote：market_token为新成员、short_pay_amount=1,000,000atom，market_token_amount缺省为0。独立预期为有效支付币变化不能沿用原GM的数字并继续review，应清空/要求重新输入或明确阻断。最终临时用例仅在“金额应清空”和“canReview应false”两项soft业务断言失败，证明原币数量被重新解释为另一币数量；不是将decimals换算误当美元换算。
+
+**正对照、反证与边界：** 同一用例确认旧review立即回到idle，调用旧确认入口不会触发submit；新onReview才准备新支付币quote。恢复原始GLV成员资格后，原firstAddress再次匹配GM，输入"1"又回到GM单位；显式切到USDC则正确清空输入且canReview=false。后两个对照均通过，自动路径与正常setter行为有可定位差异。prepare/funding和submit受控，selector/provider输入、余额及VI来源受控；真实controller、输入setter、SWR、WASM报价和固定账户解码参与，未完整render生产provider/页面或执行实际prepare/sender。没有签名、广播或资金损失证据，不称旧review继续签名、后台自动扣款或新报价被隐藏；有效mint已显示改变，但用户输入被未经重新确认地赋予新单位。
+
+**归属、最小修正与关闭证据：** 根因在116新增GLV表单的成员/支付币fallback，不重报#3337；与R012成员满cap、R013 disabled GM动作资格不同，本例无需满cap或disabled市场。命中AC4预览/最终支出与用户输入一致、AC5刷新/不可用状态正确。按[历史#3201对旧输入与setter的review](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4483355226)及RL-04/06，区分初始化默认和已有输入失效：有效支付mint变化时清空或要求重新选择，不把已有输入套到fallback币种；以原状态owner维护原子一致性，保留旧review/intent失效保护。关闭时覆盖GM→collateral、collateral/native与成员变化、成员消失/恢复、显式切币/切成员、首次初始化；同mint价格/余额正常tick不应清空有效输入，owner/network/pending保护不能退化。断言最终显示mint/value、quote金额、canReview、prepare及旧确认不提交，而非仅确认setter被调用。
+
 ## 独立保留的既有事项
 
 [多步prepare部分成功后的失败与重载恢复验证](issues/TRD-116.md#第三项验证缺口延期接续2026-12-02用户决定)仍按此前用户决定延期，是尚未确认实现缺陷的证据缺口，不将它编号为已证实缺陷。#3337前置与release冲突/实际组合验证继续在issue交付记录维护。
@@ -287,6 +304,7 @@
 | 5 | 2026-12-03 | 同一head/tree；终态历史完整性、按动作消费余额及取出dust | 新增R014–R015；R011补GM/GLV取出双零输出 | 需修改；合计十五项待统一处理 |
 | 6 | 2026-12-03 | 同一head/tree；价格保留快照、来源错误及review后最终资格 | 新增R016；与R005/R009/R015区分根因 | 需修改；合计十六项待统一处理 |
 | 7 | 2026-12-03 | 同一head/tree；请求执行/关闭边界与重载后的最终操作状态 | 新增R017恢复证据缺口；未新增独立已证实业务缺陷 | 需修改；十六项待统一处理，另有一项待补证/待决策 |
+| 8 | 2026-12-03 | 同一head/tree；自动fallback、有效支付mint及原单位输入 | 新增R018；旧review失效、恢复和显式切币对照通过 | 需修改；十七项待统一处理，另有R017待补证/待决策 |
 
 2026-12-02：按用户要求将四项问题迁入本持续清单，后续多轮review继续在此累积，最终统一处理。此次只整理文档，未重新review源码、执行新业务测试或实施修复。
 
@@ -501,3 +519,31 @@ composition探针最初遭遇Vitest export-star循环导致getPoolUsdWithoutPnl/
 本轮scratch已备份后精确删除，开发v3 status为空，HEAD/tree未变。未运行全量、types/lint/build、浏览器/桌面移动、真实钱包、签名/广播、keeper或部署验证；未改PR/Linear、外部评论或业务文件。当前结论仍**需修改（NEEDS CHANGES）**：十六项既有问题待统一处理，新增一项待补证/待决策恢复缺口R017，没有新增独立已证实业务缺陷。人工review仍可能发现新问题；本轮目标完成只表示当前授权及环境下的深度审查、去重、记录和知识收尾完成。
 
 **本轮文档检查：** agent:docs-check精确选择三份更新文档，检查137个本地链接；原始结果failed，43项诊断为26条missing-heading-anchor、17条unsupported-link-syntax，全部来自沿用的显式HTML rNNN锚点。逐条核对诊断行、引用目标及唯一id均存在，无其他诊断；不能把原工具报告称为passed。git diff --check通过，外链可达性未验证；未修改检查器或既有锚点系统。
+
+### 第八轮：自动支付币回退与输入意图
+
+**目标与来源身份：** 接续最大实际深度review目标，应用gmx-pr-self-review及现行interface-review、architecture、Solana、tests规范，T3。#3407 head仍b55e15ba108161e1a31ca815e5c66ea77a7e0305；开发v3 head仍53a1fab593af8db7b1c59e4eb5c9875186677d42，两者tree同为65de68e0e7d588373d25667cee197e888d2a9fd2。继续按实际已集成#3337祖先58669046a411351e06c2c25af3d25a6490408553之后的112文件、23条commit审归属；最新#3337 a54b8489ff847b43c615b7eb63c088bc9b241d74不直接作为相减基线。本轮没有重做历史逐提交验签或重建依赖。
+
+实时TRD-116正文/关系与唯一评论已核对，updatedAt仍2026-12-02T02:40:12.691Z。按七条AC核列表/直达详情与存取、估值/composition/容量、wallet及多staking和wallet-only支出、费用/接收与刷新、钱包/网络/来源失败与恢复、真实SQD历史、共享Pools/Earn与EVM；TRD-269指标拆分及Earn既有延期保持，Shift已实现，不重报旧范围。需求对照指向源码及有区分力反例，不称全AC运行验收。
+
+**三遍审查及反证：** 第一遍从AC与R001–R017清单反查真实消费者，沿pool/GLV账户、余额、价格、slot、quote、prepare/build/validator、sender/runtime/tracker、列表/details/form/history和共享EVM边界核对，避免既有问题改名重报。第二遍作结构/品味扫描：状态owner/实例、单向分层、共享策略、ABI数字与固定版本、private methods、错误/本地化、测试归属及独立预期；R003/R004继续保留，未凭class数量、必要持久化或wrapper外观另报主观问题。第三遍以#3201 setter意见、#3193来源及pending生命周期意见和#3337换币/终态复盘构造状态转换，得到R018真实报价/输入反例，并验证旧review保护与显式切币。取消reason已属R010，不另编号；GLV首次特殊receiver限制、聚合sellable与单成员容量差异、Shift符号分组等候选未证成当前配置的独立可达错误，不以猜测新增finding。
+
+**本轮经验应用账本：**
+
+| 经验/规范 | 当前触发路径 | 最终消费者或外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-04、#3201：初始化fallback与已有输入失效分开，setter保留原意图 | GLV成员isDepositAllowed变化→market/options fallback→firstValue | 新支付币字段、真实quote和新review的prepare参数 | **已证伪/需修改**：R018中1 GM自动成为1 USDC；显式setter清空，自动路径不清空 |
+| RL-06：同为数字/字符串不等于单位相同 | 9 decimals GM→6 decimals USDC，以新decimals重新parse旧字符串 | short_pay_amount=1,000,000atom及GLV输出 | **已证伪/需修改**：真实WASM输出由665,642,496变775,094,849atom，不是测试helper自洽或美元换算 |
+| RL-04/05：有效意图变化必须撤销旧review，测试核最终动作 | 相同owner/输入、有效market及mint变化→intent重算 | stage、旧确认、prepare/submit | **定向已保护**：旧review回idle且确认不submit；新onReview才收到新quote，不能报告旧review静默签名 |
+| RL-02/03、#3193：每路来源按实际依赖影响展示与资格 | 价格/余额/池账户失败及迟到→共享pool与form读取 | 已知资产、可用余额、quote/confirm | **既有问题仍需修改**：R001/R005/R009/R015/R016同tree证据受限复用；本轮既有suite通过不消除反例 |
+| RL-04/05：多步部分成功、结算和终态事件是不同事实 | 实际sender恢复、已执行未关闭、Removed历史完整性 | 防重复、等待/到账与下一次操作 | **未闭合并分别登记**：用户延期组合继续不执行；R017待补证/待决策，R014分页缺陷不由本轮输入测试关闭 |
+
+**转换证据：** R018同一用例依次覆盖合法GM输入→review→仅GLV成员资格刷新→旧review废弃/确认不提交→新quote及新review→原资格恢复→显式切USDC清空。成员恢复会把保留的"1"再次解释回GM；显式切币canReview=false，正常对照通过。探针使用真实React输入状态、controller、SWR、固定Market/GLV解码与WASM报价；provider/selector、余额/VI来源、prepare/funding与submit边界受控，生产fallback及表单消费者另作源码核对。未把prepare参数观测写成实际sender或链上支出。
+
+**实际运行及失败分类：** 开发v3使用命令级NODE_OPTIONS=--max-old-space-size=8192 yarn vitest run --project isolated，先精确选择payFallback.review.scratch.spec.tsx与六个既有suite：GmsolLiquidityController.spec.tsx、composeGlvs.wasm.spec.ts、useGmsolPoolData.spec.tsx、trackLiquidityRequest.spec.ts、PoolLiquidityForm.spec.tsx、selectMultichainMarketTokenBalances.spec.ts。六个既有文件41项通过；同次scratch在将collateral-only的缺省market_token_amount误期望为0n处失败，这次harness断言不计入业务发现。修正为缺省按0比较后只重跑scratch，最终1文件1用例失败、9.17秒，恰有金额清空/canReview两项soft业务断言失败；新review真实参数、旧确认不submit、成员恢复和显式切币对照均通过。未重复运行已通过的41项，也未把一例两个soft失败算成两例。日志/tmp/trd116-round8-final-tests.log及/tmp/trd116-round8-final-probe.log，探针备份/tmp/trd116-round8-probes/；正文保留可重建输入/位点/预期，不依赖/tmp长期保存。此前20文件218项仅按同tree原范围复用，不冒称本轮重跑。
+
+**版本收尾及未闭合：** 收尾#3407/#3337 head与需求未变；3407仍OPEN Draft、CONFLICTING/DIRTY，正式review与inline评论均空，仅两个Pages SUCCESS。本轮只读merge-tree以官方release 131547ea9d7db3b6c58b00878216b42c1fe370dd及3407 head预演，仍有12文件冲突，保留/tmp/trd116-round8-merge-tree.txt；未合并、解冲突或验证release最终组合。固定协议/SDK为7fe4008292ffc09061f3a733ad9b5cd2e6235fa8、vendor 0.11.0-beta.1，官方main只读核对仍d43f8af9a8f8770c6321309cd279d389b377650f；参考checkout未移动，无gitlink/依赖改变。
+
+临时probe备份后精确删除，开发v3恢复clean、HEAD/tree未变；仅个人基础三份知识文档更新。没有全量、types/lint/build、浏览器/桌面移动、真实钱包、签名/广播、keeper或部署验证，未改业务、PR/Linear或发外部评论。当前累计十七项待统一处理，另有R017恢复证据缺口，结论仍**需修改（NEEDS CHANGES）**。本轮已推进到当前授权与环境下可执行的具体反例和反证，深度review不保证人工review不会发现新问题；目标完成不代表业务修复、需求验收或可合入。
+
+**本轮文档检查：** agent:docs-check精确选择三份文档，检查140个本地链接；原报告failed，47项诊断为29条missing-heading-anchor、18条unsupported-link-syntax。逐项核对诊断行、目标文件及唯一显式HTML rNNN id，全部存在且无其他诊断，属于检查器沿用的语法支持边界；没有改锚点或检查器，也不将原报告写成passed。git diff --check通过；外链可达性未验证。
