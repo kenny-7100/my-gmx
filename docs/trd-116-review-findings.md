@@ -435,21 +435,7 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R013 — disabled Market 动作资格未覆盖全部真实消费者
 
-**最新状态：重开（第十六轮，`967f2d97c9`），P2。** [开放项逐项评估](#open-verification-20261203)修复的“普通 collateral 错误不影响 GM-as-pay”仍有效；反向的“LP/staking 来源失败不影响普通 collateral 存入”仍遗漏。根因同属按实际支付资产限定来源依赖，继续用 R015，不新编号。
-
-**真实性／实际影响复核（2026-12-03，用户追问）：保留P2，值得修复。** 补入真实 `fetchGmsolPoolHoldings`，有效base58 owner、支持mint/ATA推导、真实tracker/SWR、固定WASM pool估值/quote、真实controller、`GmsolPoolsDataProvider`及 `PoolLiquidityForm`。受控RPC初始对staking discovery返回成功空集合、LP ATA返回null，真实读取确认wallet/staking均0，说明没有已有LP也可触发；主动成功刷新后进入1USDC存入review。只使 `getProgramAccounts.send` 抛错，池账户／VI和100USDC支付余额仍正常：实际form的购买按钮与review确认按钮都disabled、输出878,042,526atom GM不变、controller error仍undefined，调用onConfirm不进入submit。恢复该RPC方法后LP读取、资格及确认按钮恢复；必要支付余额／池估值失败对照仍禁止review。按现有行为断言的一项补证测试通过，非业务已修复；日志 `/tmp/trd116-r015-real-final.log`，观察 `/tmp/trd116-r015-real-observations.json`。
-
-**纠正“没有提示”的范围：** 真实provider的page error会收到holdings错误；源码中 `PoolsDetailsContent` 因此显示通用 `Pool data is unavailable. Please try again.` 警告。实际缺口是表单／确认框无具体原因，不能说整页完全无提示。通用警告也不改变“不必要的LP来源失败阻断普通collateral存入”的事实。方法级失败可来自独立限流、超时、服务方法权限或读取时持仓变化，本轮不声称这些已在当前生产RPC发生。来源恢复前会阻断新购买及已有review确认；该操作没有广播，不产生该动作的网络费或资金损失。
-
-边界：RPC响应、pool/VI来源、支付余额hook和selector仍受控，prepare stub／submit spy不触发签名；Modal/Button及无关布局使用受控壳，最终禁用逻辑来自真实form，不称原生浏览器点击验收。首次探索未等真实holdings快照就绪，已改为先完成一次真实成功refetch、确认LP零余额再注入失败，未把初始化时序当业务finding。scratch备份到 `/tmp/trd116-r16-verification-probes/` 后删除，业务HEAD/tree未变。
-
-**当前定位：** [useGmsolPoolData.ts:229](https://github.com/gmx-io/gmx-interface/blob/967f2d97c9ca7ffd417944fb895d3a814935dee5/src/domain/gmsol/pools/useGmsolPoolData.ts#L229) 的混合 `isStale` 包含 `holdings.freshness.isStale`；[controller:344](https://github.com/gmx-io/gmx-interface/blob/967f2d97c9ca7ffd417944fb895d3a814935dee5/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L344)对所有动作无条件要求 `!pools.isStale`，:505 的 canReview 及 :543 的 onConfirm 都消费该混合资格。当前 error 链未消费 `pools.balancesError`。普通 USDC→GM 支出不依赖已有 GM/staking 持仓数量，prepare 仍独立读取支付 ATA、SOL/fee/rent。
-
-**第十六轮失败序列与对照：** 真实 `useGmsolPoolData`／SWR／固定 SDK-WASM 的 GM估值、VI和 `useGmsolLiquidityQuote`、真实 controller／active session，使用既有 `glvValuation.json` 原始账户及固定时间。USDC wallet=100、Single 输入1USDC，正常输出878,042,526 atom GM；canReview=true，进入真实 controller review。只令 holdings transport reject（`Only staking discovery is offline`），池估值／VI和 USDC 钱包保持正常：`marketError` 仍 undefined、支付字段100USDC、正输出不变，但 `isStale=true`、`canReview=false`、`error=undefined`；调用已有 review 的 onConfirm 未到 submit。期待来源隔离后的 canReview=true／submit一次两处目标断言失败。恢复 holdings 后无需重载恢复 canReview=true、isStale=false。再仅使必要支付余额源失败，最终报 `Wallet balance is unavailable` 且禁止review；池估值源失败同样禁止review，两个必要来源对照通过。
-
-**边界和修正：** 这里 pool hook/报价/controller 真实串联；账户与holdings/VI transport、支付余额hook、selector映射和prepare边界受控，submit仅spy拦截，没有签名或广播。不是纯手填 `pools.isStale=true` 的假上下文，也没有验证 staking RPC 子步骤的真实网络故障。当前缺陷为不必要的LP来源阻断正常存入且缺提示，不是安全guard被绕过。按估值/VI、实际支付余额、持仓展示拆清资格；保留确认slot floor、支付LP未知/不足、owner/RPC隔离、必要价格/池数据及SOL预算保护。不能简单删除 `!pools.isStale`。关闭须覆盖两个方向来源隔离、已有review确认、健康→单源失败→恢复，并断言最终error/余额/资格；本轮未实施修复。
-
-**以下为旧轮次历史：**
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
 
 **状态：重开（第十二轮，当前 head `3c6870f8c8`）。级别：P2。类别：已证实的动作资格缺陷。** 原 Deposit 问题已在P2修复并验证；本轮发现同一原始账户资格约束遗漏 Shift，旧版失败序列保留在下方。
 
@@ -489,7 +475,21 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R015 — 余额来源阻断未按实际支付资产限定
 
-**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
+**最新状态：重开（第十六轮，`967f2d97c9`），P2。** [开放项逐项评估](#open-verification-20261203)修复的“普通 collateral 错误不影响 GM-as-pay”仍有效；反向的“LP/staking 来源失败不影响普通 collateral 存入”仍遗漏。根因同属按实际支付资产限定来源依赖，继续用 R015，不新编号。
+
+**真实性／实际影响复核（2026-12-03，用户追问）：保留P2，值得修复。** 补入真实 `fetchGmsolPoolHoldings`，有效base58 owner、支持mint/ATA推导、真实tracker/SWR、固定WASM pool估值/quote、真实controller、`GmsolPoolsDataProvider`及 `PoolLiquidityForm`。受控RPC初始对staking discovery返回成功空集合、LP ATA返回null，真实读取确认wallet/staking均0，说明没有已有LP也可触发；主动成功刷新后进入1USDC存入review。只使 `getProgramAccounts.send` 抛错，池账户／VI和100USDC支付余额仍正常：实际form的购买按钮与review确认按钮都disabled、输出878,042,526atom GM不变、controller error仍undefined，调用onConfirm不进入submit。恢复该RPC方法后LP读取、资格及确认按钮恢复；必要支付余额／池估值失败对照仍禁止review。按现有行为断言的一项补证测试通过，非业务已修复；日志 `/tmp/trd116-r015-real-final.log`，观察 `/tmp/trd116-r015-real-observations.json`。
+
+**纠正“没有提示”的范围：** 真实provider的page error会收到holdings错误；源码中 `PoolsDetailsContent` 因此显示通用 `Pool data is unavailable. Please try again.` 警告。实际缺口是表单／确认框无具体原因，不能说整页完全无提示。通用警告也不改变“不必要的LP来源失败阻断普通collateral存入”的事实。方法级失败可来自独立限流、超时、服务方法权限或读取时持仓变化，本轮不声称这些已在当前生产RPC发生。来源恢复前会阻断新购买及已有review确认；该操作没有广播，不产生该动作的网络费或资金损失。
+
+边界：RPC响应、pool/VI来源、支付余额hook和selector仍受控，prepare stub／submit spy不触发签名；Modal/Button及无关布局使用受控壳，最终禁用逻辑来自真实form，不称原生浏览器点击验收。首次探索未等真实holdings快照就绪，已改为先完成一次真实成功refetch、确认LP零余额再注入失败，未把初始化时序当业务finding。scratch备份到 `/tmp/trd116-r16-verification-probes/` 后删除，业务HEAD/tree未变。
+
+**当前定位：** [useGmsolPoolData.ts:229](https://github.com/gmx-io/gmx-interface/blob/967f2d97c9ca7ffd417944fb895d3a814935dee5/src/domain/gmsol/pools/useGmsolPoolData.ts#L229) 的混合 `isStale` 包含 `holdings.freshness.isStale`；[controller:344](https://github.com/gmx-io/gmx-interface/blob/967f2d97c9ca7ffd417944fb895d3a814935dee5/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L344)对所有动作无条件要求 `!pools.isStale`，:505 的 canReview 及 :543 的 onConfirm 都消费该混合资格。当前 error 链未消费 `pools.balancesError`。普通 USDC→GM 支出不依赖已有 GM/staking 持仓数量，prepare 仍独立读取支付 ATA、SOL/fee/rent。
+
+**第十六轮失败序列与对照：** 真实 `useGmsolPoolData`／SWR／固定 SDK-WASM 的 GM估值、VI和 `useGmsolLiquidityQuote`、真实 controller／active session，使用既有 `glvValuation.json` 原始账户及固定时间。USDC wallet=100、Single 输入1USDC，正常输出878,042,526 atom GM；canReview=true，进入真实 controller review。只令 holdings transport reject（`Only staking discovery is offline`），池估值／VI和 USDC 钱包保持正常：`marketError` 仍 undefined、支付字段100USDC、正输出不变，但 `isStale=true`、`canReview=false`、`error=undefined`；调用已有 review 的 onConfirm 未到 submit。期待来源隔离后的 canReview=true／submit一次两处目标断言失败。恢复 holdings 后无需重载恢复 canReview=true、isStale=false。再仅使必要支付余额源失败，最终报 `Wallet balance is unavailable` 且禁止review；池估值源失败同样禁止review，两个必要来源对照通过。
+
+**边界和修正：** 这里 pool hook/报价/controller 真实串联；账户与holdings/VI transport、支付余额hook、selector映射和prepare边界受控，submit仅spy拦截，没有签名或广播。不是纯手填 `pools.isStale=true` 的假上下文，也没有验证 staking RPC 子步骤的真实网络故障。当前缺陷为不必要的LP来源阻断正常存入且缺提示，不是安全guard被绕过。按估值/VI、实际支付余额、持仓展示拆清资格；保留确认slot floor、支付LP未知/不足、owner/RPC隔离、必要价格/池数据及SOL预算保护。不能简单删除 `!pools.isStale`。关闭须覆盖两个方向来源隔离、已有review确认、健康→单源失败→恢复，并断言最终error/余额/资格；本轮未实施修复。
+
+**以下为旧轮次历史：**
 
 **状态：重开（第十二轮，当前 head `3c6870f8c8`）。级别：P2。类别：已证实的可用性与错误反馈缺陷。** 原LP卖出问题已在P2修复并验证；本轮发现同根条件仍误伤GM→GLV存入，原始历史保留在下方。
 
