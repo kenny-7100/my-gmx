@@ -150,6 +150,8 @@
 
 ## RL-03 资格条件属于具体用途
 
+**支付来源与错误scope按真实消费者划界（2026-12-03，TRD-116）：** GM-as-pay的资格取实际LP支付字段余额，不能继承无关collateral源失败；同一readiness须贯通review、confirm回调与sender，已有review后余额变unknown也撤销资格，不能仅禁按钮。owner级pending继续全局阻断，无pending失败绑定opaque intent，已知失败恢复保留经验证pool identity；全局storage/refresh/gate错误清旧失败scope，避免被上一intent隐藏。保留SOL/rent独立预算、严格存储及钱包锁，见[逐项评估R015/R037](trd-116-review-findings.md#open-verification-20261203)。
+
 **GLV正cap修复的精度边界（2026-12-03）：** 成员amount/value cap针对post-deposit持有量；GM-as-pay与新minted GM都计入。value须按固定SDK的post-deposit池价值/供给算到USD20，不能先截断整GM价格再乘余额，也不能无依据“price+1”以保守代替精确判断。独立GM-as-pay样本exact cap通过、cap少1atom拒绝；正常collateral路径仍受同一guard。Model不校验的Market Enabled位在quote入口补齐，API disabled在controller最终资格再次消费，资产后备展示继续保留。此条不代表真实keeper验收，详见[R012/R013修复](trd-116-review-findings.md#p2-verification-20261203)。
 
 **真实SDK报价成功不代表协议动作资格完整（2026-12-03，TRD-116第四轮）：** 固定WASM的GLV model累加余额/计算mint，不校验keeper的成员post-deposit amount/value cap；已有容量headline也不是本次动作guard。满正cap仍可产生正输出、通过unsigned build/validate并在真实quote hook/controller中允许review，见[R012](trd-116-review-findings.md#r012)。原始Market关闭Enabled并同步API disabled后，价格/流动性模型仍可报价，而创建程序会拒绝，见[R013](trd-116-review-findings.md#r013)。第十二轮发现修复把原始Enabled检查只放在Deposit分支，Shift源/目标仍只依赖API标志；API尚未更新而RPC已disabled时，真实WASM/build/validate继续通过，固定协议create却要求两池Enabled，故同根重开R013。必须逐动作核对所用原始账户，覆盖API/RPC更新先后与源/目标两侧。逐项对照SDK模型、创建阶段与keeper阶段，沿同一条链检查最终按钮；不要用创建simulate替代keeper规则，也不要因后续simulate可拒绝就显示已知不可用动作。保留资产身份与禁止存入分开；每条按实际可达阶段限定费用/资金影响，不把模型缺guard外推为已发生损失。
@@ -206,6 +208,8 @@
 **2026-11-17 中央 RPC 接续：** #3190 新 registry 仅管理 Solana 选择事件及 lazy init；EVM 的 start/stop 属于 RpcTrackersRegistry.syncTracking，不能因 registerRpcTracker 不再自动启动 EVM 就重复添加 owner。接续中央实现时应撤掉已被替代的本地 hook，同时核验当前 tab/flag、切换后延迟初始化、清理和 EVM 切回；保留仍在使用的 watcher，而非按名称批量删 tracking。
 
 ## RL-05 验证必须能区分错误
+
+**不能按mock数量误判测试价值（2026-12-03，TRD-116 R042）：** 先追实际断言及状态链：SolanaLiquidityBox虽mock外层输入，仍使用真实PWA blocker和update decision，验证阻断、offer及clear/unmount，应保留；PoolsTimeRange仅少量范围的多mock页面接线，按volume与收益删去。review结论须允许部分误判被反证，不将一项低价值测试扩成整组删除，见[逐项评估](trd-116-review-findings.md#open-verification-20261203)。
 
 **拒绝原因与副作用一起固定（2026-12-01，`9c1d92074c`）：** 合法真实 WASM/LUT 输入逐项变异后断言具体错误和拒绝顺序，并核对 prompt/广播、pending 保存与读回、其他流记录、准备已成功结果；宽泛 toThrow 可能只命中不相关前置错误。刷新测试断言实际 hook 最终数据和请求 slot，不能用 mutate 调用代替。测试按行为放进所属模块，有限共享真实 fixture；不照搬整套矩阵或 mock 调用顺序，不按搬迁增删行数推断覆盖增强/丢失。新分支保留合同 types/hash/真实事件证据，拆文件未证明性能提升。依据与未执行边界见[测试差异](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)。
 

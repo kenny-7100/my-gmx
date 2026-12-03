@@ -1,8 +1,8 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新第十三轮（2026-12-03）结论：需修改。** 同一head `3c6870f8c8d044510b987b943bbff44b05035064` 上新增R035–R044：**R035（P2）Pools滑点写入全局交易设置**；R036–R038、R040–R043为P3（flag前置/文案、错误跨池残留、Shift粘滞、配置归属、死导出、测试准入、PR正文）；R039（RPC负载）待补证、R044（价格影响展示与确认）待决策。第十二轮重开的R013、R015仍未修复，R017待补证/待决策，release组合未验证；下一项R045。详见[第十三轮](#第十三轮跨功能设置动作资格前置状态作用域与交付表达)与[第十二轮](#第十二轮修复后按真实支付来源和协议动作反证)。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新开放项评估（2026-12-03）：R013、R015、R017及R035–R044共13项逐条核实，10项处理（R042部分采纳），R017/R039/R044有据跳过本轮自动代码修复并保留补证/决策。** 逐项真实性、误判、影响、价值、修复及验证见[开放项评估表](#open-verification-20261203)。第十二/十三轮发现与早期完成状态保留为历史；下一项仍R045。整体仍有关键证据缺口，不能宣称已验收或可合入。
 
-此前十四项P2与十九项P3的评估、修复和验证保留为历史，其中P3十七项已修复，R032/R034有证据跳过；逐项依据见[十九项P3评估表](#p3-verification-20261203)及[十四项P2评估表](#p2-verification-20261203)。实际sender部分prepare确认后失败/存储失败/重建runtime已有受控组合证据，不能扩为真实浏览器、钱包、广播或keeper验收。完整历史见[TRD-116](issues/TRD-116.md)，本轮没有修业务或对外发布。
+此前十四项P2与十九项P3的评估、修复和验证保留为历史，其中P3十七项已修复，R032/R034有证据跳过；逐项依据见[十九项P3评估表](#p3-verification-20261203)及[十四项P2评估表](#p2-verification-20261203)。实际sender部分prepare确认后失败/存储失败/重建runtime已有受控组合证据，不能扩为真实浏览器、钱包、广播或keeper验收。完整历史见[TRD-116](issues/TRD-116.md)；此前只读review轮次与本轮实施记录按下文日期区分。
 
 ## 范围与维护方式
 
@@ -28,9 +28,9 @@
 | [R010](#r010) | 终态回执丢弃keeper执行/取消交易链接 | P3 | 已证实的终态反馈缺陷 | 已闭合（P3） |
 | [R011](#r011) | 正数LP输入产生零输出仍可review并构建请求 | P2 | 已证实的原子金额边界缺陷 | 已闭合（P2） |
 | [R012](#r012) | GLV成员已满/超正cap仍给出可review的有效存入报价 | P2 | 已证实的容量与动作资格缺陷 | 已闭合（P2） |
-| [R013](#r013) | disabled Market 的动作资格未覆盖 Shift 原始账户 | P2 | 已证实的动作资格缺陷 | 重开：第十二轮同根补证 |
+| [R013](#r013) | disabled Market 的动作资格未覆盖 Shift 原始账户 | P2 | 已证实的动作资格缺陷 | 已闭合（开放项评估） |
 | [R014](#r014) | 终态事件移出最新20条地址历史后持续pending | P2 | 已证实的终态恢复缺陷 | 已闭合（P2） |
-| [R015](#r015) | 无关支付余额源失败仍阻断 GM→GLV 存入 | P2 | 已证实的可用性与错误反馈缺陷 | 重开：第十二轮同根补证 |
+| [R015](#r015) | 无关支付余额源失败仍阻断 GM→GLV 存入 | P2 | 已证实的可用性与错误反馈缺陷 | 已闭合（开放项评估） |
 | [R016](#r016) | 价格来源失败后保留报价仍允许review与确认 | P2 | 已证实的价格可用性与动作资格缺陷 | 已闭合（P2） |
 | [R017](#r017) | 已执行但未关闭请求的恢复策略尚未闭合 | P2风险 | 协议已核实的恢复证据缺口 | 待补证/待决策 |
 | [R018](#r018) | GLV成员自动回退更换支付币却复用原币金额 | P2 | 已证实的输入单位与交易意图缺陷 | 已闭合（P2） |
@@ -50,16 +50,63 @@
 | [R032](#r032) | Pools Providers以render-prop回传仅依赖配置的静态函数 | P3 | 可选简化 | 已评估跳过（P3） |
 | [R033](#r033) | 已有具名常量/工具时仍内联explorer、LP精度、U64上限与账户尺寸 | P3 | 明确规范尾项/可删减 | 已闭合（P3） |
 | [R034](#r034) | controller内联输入构建、输出/费用映射等纯推导，清空输入重复四处 | P3 | 可测试性/可选简化 | 已评估跳过（P3） |
-| [R035](#r035) | Pools滑点读写全局交易Allowed slippage，偏离EVM LP固定策略 | P2 | 已证实的跨功能副作用/策略偏离 | 待统一处理 |
-| [R036](#r036) | solanaTrading关闭时Pools仍可review/prepare，确认后落通用错误 | P3 | 动作资格前置与反馈不准确 | 待统一处理 |
-| [R037](#r037) | 无pending记录的拒签/失败错误按owner全局保留，换池/换输入仍显示 | P3 | 已证实的过期反馈 | 待统一处理 |
-| [R038](#r038) | Shift在切到GLV或深链时保持选中，缺EVM同款回退 | P3 | 已证实的EVM一致性缺口 | 待统一处理 |
+| [R035](#r035) | Pools滑点读写全局交易Allowed slippage，偏离EVM LP固定策略 | P2 | 跨功能副作用成立，策略差异已评估 | 已闭合（开放项评估） |
+| [R036](#r036) | solanaTrading关闭时Pools仍可review/prepare，确认后落通用错误 | P3 | 动作资格前置与反馈不准确 | 已闭合（开放项评估） |
+| [R037](#r037) | 无pending记录的拒签/失败错误按owner全局保留，换池/换输入仍显示 | P3 | 已证实的过期反馈 | 已闭合（开放项评估） |
+| [R038](#r038) | Shift在切到GLV或深链时保持选中，缺EVM同款回退 | P3 | 已证实的EVM一致性缺口 | 已闭合（开放项评估） |
 | [R039](#r039) | 持仓快照每5秒两次getProgramAccounts，生产RPC许可与成本未核实 | P2风险 | 证据缺口/RPC负载 | 待补证 |
-| [R040](#r040) | LP program id与WSOL mint定义在domain，未归属config/gmsol | P3 | 明确规范不符合 | 待统一处理 |
-| [R041](#r041) | submissionGate新增两个无消费者导出 | P3 | 死代码/可删减 | 待统一处理 |
-| [R042](#r042) | PoolsTimeRange与SolanaLiquidityBox两份spec不满足测试准入 | P3 | 明确测试准入不符合/可精简 | 待统一处理 |
-| [R043](#r043) | PR正文含内部过程、相对R013/R015过期，缺flag与共享/sdk变更说明 | P3 | 交付表达/规范清单 | 待统一处理 |
+| [R040](#r040) | LP program id与WSOL mint定义在domain，未归属config/gmsol | P3 | 明确规范不符合 | 已闭合（开放项评估） |
+| [R041](#r041) | submissionGate新增两个无消费者导出 | P3 | 死代码/可删减 | 已闭合（开放项评估） |
+| [R042](#r042) | PoolsTimeRange与SolanaLiquidityBox两份spec不满足测试准入 | P3 | 明确测试准入不符合/可精简 | 已闭合（部分采纳，误判纠正） |
+| [R043](#r043) | PR正文含内部过程、相对R013/R015过期，缺flag与共享/sdk变更说明 | P3 | 交付表达/规范清单 | 已闭合（开放项评估） |
 | [R044](#r044) | Solana LP表单缺价格影响、USD值及高影响/高费用确认 | P2风险 | EVM产品一致性/待决策 | 待决策 |
+
+<a id="open-verification-20261203"></a>
+
+## 第十三轮后开放项逐项评估与修复（2026-12-03）
+
+用户授权对R013、R015、R017及R035–R044逐项核实真实性、误判可能、实际影响和修复价值，值得修复的实施，不值得或尚无充分依据的跳过。起点开发`b898548e5d`、交付`3c6870f8c8`，完整tree均`33957a67ac`；两处均clean。实时TRD-116七条AC/唯一评论未变，#3337仍OPEN/`a54b8489ff`，实际继承`58669046a4`；固定协议/WASM仍`7fe4008292ff`。本轮没有整支升级前置或重建历史。
+
+**决定：13项均已评估，10项处理（含R042部分采纳及R043正文），3项跳过自动代码修复。** 不把尚缺依据的事项算作已修复，也不因某个子问题误判就撤回整条。
+
+| 编号 | 真实性／误判核实 | 实际影响与价值 | 决定及结果 |
+| --- | --- | --- | --- |
+| R013 | 成立。固定Rust的CreateShiftOperation分别validate源/目标Market，WASM只建模价格流动性；源/目标Enabled位清零仍报价的反例重现 | 提供协议必拒的Shift预览/review；未证广播成功或资金损失。补现有资格owner成本低、价值高 | 修复：Deposit与Shift共用原始Enabled检查，Shift覆盖两端；正常/禁用/恢复及disabled Withdrawal的真实WASM回归通过 |
+| R015 | 成立。GM→GLV的支付数量由独立LP holdings提供，普通collateral源不是其owner；原反例重现 | 无关RPC失败阻断合法操作。反向也须保护真实支付余额，价值高 | 修复：以实际表单支付资产的balanceError作为统一readiness，贯通review和confirm；无关源失败仍可prepare，GM未知/不足及已有review后变未知禁止提交。补充确认回调反例在前一版失败、最终通过 |
+| R017 | 协议确实允许execute后close skip，但尚无实际keeper自动修复/重试保证和合法close-skip运行fixture；“永久卡单/已损失”不能成立 | 恢复体验风险存在，直接清pending或把Completed header当到账反会撤销防重复保护；owner-close增加协议、资金和产品范围 | 本轮跳过代码修复，保持待补证/待决策。重读固定Close::close及Withdrawal::process，不能从协议源码证明部署keeper责任；须补keeper运行保证或明确owner恢复方案 |
+| R035 | 共享Trade设置的副作用成立。EVM固定滑点是当前产品差异，不能单独推成必须删Solana已有控件 | Pools与Trade互改滑点会改变另一功能的min-output，修复价值高；删除已有UI需额外产品取舍 | 修复共享副作用：保留控件，值改为表单local state，默认复用getLpDepositSlippageAmount；选项去重排序。旧设置30bps、表单改200bps的scratch在旧版失败、新版通过；不新增持久化key |
+| R036 | 成立。发送端早已拦截，不是可绕过kill switch的漏洞；readiness和错误映射有缺口 | 用户无效prepare且收到错误指引。复用已有flag hook和类型化分类，价值中 | 修复：显式true才允许review/confirm；sender仍在签名前及发送前复核，关闭时抛unavailable code并显示既有文案；关闭→已有review→禁确认/禁prepare→恢复回归通过 |
+| R037 | 成立。无pending拒签错误以owner保存且未限定intent，切输入/池后仍显示；旧反例和真实runtime拒签证据有效 | 过期反馈误导用户；修复价值中。pending和storage错误的作用域不能一起缩小 | 修复：无pending失败保存opaque intent，已知失败请求保留经校验池identity；消费者只隐藏无关失败。局部prepare错误随intent/session失效；全局storage/refresh/gate错误清除旧失败scope，保持可见。pending仍按owner恢复及阻断，不能因换池清除 |
+| R038 | 成立。真实路由state会在GM→列表→GLV及GLV Shift深链保留Shift | GLV出现不可用表单，未构造错误交易。局部复用成本低、价值中 | 修复：抽出EVM现有operation回退hook供两个box使用，保留availability未知时不回退的原行为；真实Solana state+memory router验证导航/深链/正常Withdrawal/加载→就绪；EVM原operations和related-markets用例通过 |
+| R039 | 两次discover/5s的源码事实成立，通常约24次/分钟/钱包；生产不允许或计费不可接受尚未证实 | 潜在RPC成本/可用性风险。降低发现频率需新缓存及外部staking变化策略，未证实收益前会增加状态与陈旧风险 | 本轮跳过优化，保持待补证。对配置的生产fallback路由单次getProgramAccounts及getSlot对照均HTTP403（约0.37s/0.28s），说明当前终端访问受阻，不能认定方法级禁用或浏览器失败；没有负载测试或改代理 |
+| R040 | 成立。program id位置违反现规范，WSOL/filter有重复来源；没有发现原常量值错误 | 降低后续漂移，局部修改成本低，价值中 | 修复：LP program id移至config/gmsol/program；WSOL引用现有native-token wrappedAddress；base58 filter从现有discriminator派生。真实staking/PDA/controller/vault、持仓新鲜度回归通过 |
+| R041 | 成立。全src搜索仅命中定义，两项导出无人消费 | 无运行故障，删除两行可减少无效公共表面，成本极低 | 修复：删除无消费者导出，保留同一submissionGate实例及其全部行为 |
+| R042 | 部分误判。PoolsTimeRange确为少数范围的多mock接线检查；SolanaLiquidityBox实际使用真实blocker、真实update decision，并验证clear/unmount，绝非只断言mock hook被调用 | 前者不满足volume门且mock查询/最终列表，维护收益有限；后者保护跨组件PWA生命周期，删除会损失有效证据 | 部分采纳：仅删除PoolsTimeRange；保留SolanaLiquidityBox并适配共享operation hook选择器。保留用例验证真实blocked状态、offer决策及释放，不按mock数量决定去留 |
+| R043 | 成立。原正文仍宣称已修复重开的R013/R015，过程标签和SHA/tree占比大，flag及共享/SDK影响未交代清楚 | 容易误导review范围和验收状态；重写成本低、价值高 | 已重写同Draft #3407正文，按实际能力、flag、共享/SDK影响、验证及剩余缺口组织；保留前置依赖和release冲突事实，删除内部轮次/签名过程清单 |
+| R044 | 缺USD/price-impact展示及高影响确认的源码事实成立；“已证明存在≥80bps可达大额报价”尚未成立 | 有产品一致性及信息缺失风险，但存入/GLV/取出/Shift的影响字段覆盖不同，统一门槛还需明确；不能把滑点保护误称为保护报价本身 | 本轮跳过UI/确认策略扩展，保持待决策；不删除priceImpact字段来掩盖缺失。固定WASM/USDC单边存入1、100、10000单位的负影响约9bps，1000000单位因max pool amount拒绝；只对应该市场/fixture，不能据此认定其他市场无高影响。需明确动作覆盖、unknown策略、阈值与费用口径后实施 |
+
+**实现及交付身份：** 原开发线签名提交`0ac4ca28b73065a08bad3c1ca3eba475fff78120`，精确签名cherry-pick至原交付线`a09acffd0d344d72fc466c88e066e6a3c365cfc0`；两侧完整tree同为`20bc05d53f3401462602b878b3016a76d47ec300`。新commit验签有效，交付固定前置之后28条commit均为GPG Good；开发已推送my-gmx，交付已推送origin，同Draft #3407正文已按最终行为重写。未升级前置或改写既有历史。
+
+**验证与复审：**
+
+- 初始三文件28项中4个目标用例失败、24通过，失败落在Shift两端原始Enabled、GM-as-pay误阻断、flag前置和共享滑点；修复后28项通过。随后新增“已有review后实际GM余额未知”的确认回调反例在中间版确切失败，统一readiness后通过，不仅依赖disabled按钮。
+- 最终正式相关集合：isolated 10文件73项，shared 2文件8项通过，合计12文件81项。最后错误scope补充后受影响controller/tracker/sender三文件36项定向复跑通过；原未变集合复用，不声称全仓测试。
+- 补充scratch覆盖local滑点、真实runtime拒签及failedIntent、真实Solana state+memory router的共享回退、重载已知失败请求identity、WASM影响量化。各项通过后备份到本机`/tmp/trd116-new-review-probes/`并删除，不提交辅助测试或依赖临时路径作为永久证据。
+- app TypeScript、19个实际修改/新增TS/TSX文件定向零warning ESLint、Prettier及diff检查通过；最后runtime delta重验类型/lint通过。Lingui提取/编译通过，十种catalog只更新既有消息的源码位置，无新增文案。最终production app build通过（55.95秒）；保留既有注解、locale导入、大chunk及Sass警告，不改工具链来消警告。
+- 原交付实目录重新执行相关isolated 10文件71项与shared 2文件8项，共12文件79项通过；app类型、19个变更TS/TSX零warning lint、定向Prettier及diff检查通过。交付选择含marketTokenPricing的相关集合，与开发81项集合不完全相同，分别计数。源码/tree、lock/config与固定WASM一致，复用开发生产构建，不冒称交付再次构建。推送未触发本地全仓/CT/SDK pre-push集合，不把未执行门禁算作通过。
+- 本次文档diff检查通过；现有链接检查器对HTML显式锚点报unsupported/missing-heading，工具未通过，不作为链接全绿。新增评估链接的目标文件及`open-verification-20261203`显式id已单独核对存在，未改工具或全篇历史锚点。
+- 自检覆盖本轮delta的职责与复用、协议/交易资格、guard双向、unknown/zero/单位、表单/确认消费者：保留slot floor与迟到响应拒绝、disabled持仓可见、价格错误阻断、GLV cap、严格pending存储、共享钱包锁、签名前后校验/模拟、多步部分成功恢复和keeper终态身份。未变的更早真实钱包证据不作为本轮重新验收。
+
+| 经验／规范 | 当前触发路径 | 最终消费者／外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-02/03：按真实支付来源限定错误 | collateral失败→GM-as-pay；GM本身未知/不足 | 字段余额、review/confirm及prepare | 已保护：正式controller健康/失败/恢复与确认回调反例；SOL/rent仍在prepare独立核验 |
+| RL-04/05：新事实撤销资格 | 原始Market Enabled变化；keeper flag关闭 | quote error、readiness、签名前/发送前复核 | 已保护：真实WASM两端禁用/恢复；flag已有review禁止submit；未广播 |
+| RL-03/04：owner级pending与intent级反馈分开 | A拒签→换输入/池；重载已知失败；全局storage错误 | 当前错误、stage及全局pending防重复 | 已保护：controller/runtime scratch及正式转换；不清pending、不解析opaque intent |
+| RL-01/07：复用不撤销原行为 | EVM fallback→共享hook→Solana box | 真实路由操作及EVM默认 | 已保护：EVM两suite、真实Solana路由scratch，保留加载未知边界；R042按真实断言纠正误判 |
+| 测试与证据边界 | 单次RPC403、WASM约9bps、Close skip协议 | 生产许可/成本、产品门槛、keeper恢复 | 未闭合：R017/R039/R044保留；不由相邻绿色测试关闭 |
+
+本轮处理完成不代表整PR验收或可合入。对当前release `131547ea9d7`的只读merge-tree仍有12文件冲突，与修复前观察一致；最终release组合仍须解决冲突并验证；无全仓测试、最新真实浏览器/钱包/广播/keeper或人工部署验收，保持Draft。
+
 
 <a id="p3-verification-20261203"></a>
 
@@ -325,6 +372,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R013 — disabled Market 动作资格未覆盖全部真实消费者
 
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
+
 **状态：重开（第十二轮，当前 head `3c6870f8c8`）。级别：P2。类别：已证实的动作资格缺陷。** 原 Deposit 问题已在P2修复并验证；本轮发现同一原始账户资格约束遗漏 Shift，旧版失败序列保留在下方。
 
 **第十二轮同根补证：** [simulateLiquidity.ts:71](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/simulateLiquidity.ts#L71)将原始 Market Enabled 检查放在 `input.operation === "deposit"` 分支内；Shift 只核对静态 pair/目标兼容性并调用SDK模型。[controller:146](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L146)及input路径只核对API的 `isDisabled`，未核对已读取的原始源池/目标池flags。API仍显示enabled、RPC已返回disabled是两个独立来源正常更新先后的可达状态，不要求API报错或长期失效。
@@ -362,6 +411,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 <a id="r015"></a>
 
 ## R015 — 余额来源阻断未按实际支付资产限定
+
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
 
 **状态：重开（第十二轮，当前 head `3c6870f8c8`）。级别：P2。类别：已证实的可用性与错误反馈缺陷。** 原LP卖出问题已在P2修复并验证；本轮发现同根条件仍误伤GM→GLV存入，原始历史保留在下方。
 
@@ -653,6 +704,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R035 — Pools滑点读写全局交易Allowed slippage，偏离EVM LP固定策略
 
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
+
 **状态：待统一处理（第十三轮，head `3c6870f8c8`）。级别：P2。类别：已证实的跨功能副作用与策略偏离。**
 
 **位置：** [controller:206](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L206)以 `settings.savedAllowedSlippage` 作为LP min-output滑点，[controller:457](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/GmsolLiquidityController.tsx#L457)把表单下拉的 `onSlippageChange` 直接接到 `settings.setSavedAllowedSlippage`。Solana选中时 `useChainId().chainId` 返回 `INITIAL_CHAIN_ID`（Arbitrum），因此写入的正是 TradeBox `AllowedSlippageRow`/`SwapSlippageField` 读取的同一 `getAllowedSlippageKey(chainId)` 设置。
@@ -665,6 +718,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R036 — solanaTrading关闭时Pools仍可review/prepare，确认后落通用错误
 
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
+
 **状态：待统一处理。级别：P3。类别：动作资格前置与反馈不准确；发送端保护本身有效。**
 
 **证据：** controller中没有 `useSolanaTradingEnabled`；[sendLiquidityTransactions.ts:90](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/sendLiquidityTransactions.ts#L90)与:158在prepare/发送前 `requireLiquidity(await fetchSolanaTradingEnabled(), "Solana trading is disabled")`，所以kill switch关闭时不会签名广播（已保护，不报为资金风险）。但 `requireLiquidity` 抛普通Error，第十三轮scratch证实 `getGmsolLiquidityErrorMessage` 将其映射为通用“Pool transaction could not be completed. Check your wallet and pool data before trying again.”。订单流在[GmsolOrderTxnSenderProvider.tsx:173](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/orderActions/GmsolOrderTxnSenderProvider.tsx#L173)/186前置显示“Solana trading is unavailable”。
@@ -676,6 +731,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 <a id="r037"></a>
 
 ## R037 — 无pending记录的拒签/失败错误按owner全局保留，换池/换输入仍显示
+
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
 
 **状态：待统一处理。级别：P3。类别：已证实的过期反馈。**
 
@@ -690,6 +747,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 <a id="r038"></a>
 
 ## R038 — Shift在切到GLV或深链时保持选中，缺EVM同款回退
+
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
 
 **状态：待统一处理。级别：P3。类别：已证实的EVM一致性缺口。**
 
@@ -717,6 +776,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R040 — LP program id与WSOL mint定义在domain，未归属config/gmsol
 
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
+
 **状态：待统一处理。级别：P3。类别：明确规范不符合（Solana规范：program id与token放 `src/config/gmsol`）。**
 
 **证据：** [stakingAccounts.ts:9-10](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/stakingAccounts.ts#L9-L10) 定义 `GMSOL_LP_PROGRAM_ID`，且 `GMSOL_LP_POSITION_FILTER` 是 `POSITION_DISCRIMINATOR` 的base58副本；[liquidityAddresses.ts:13](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/liquidityAddresses.ts#L13) 字面量 `WRAPPED_SOL_MINT` 与 `config/gmsol/tokens.ts` 的WSOL mint重复。与[第九轮](#第九轮维护性架构复用与局部精简)未编号的ASSOCIATED/COMPUTE别名建议不同，本项针对规范归属，不重复那条。
@@ -727,6 +788,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R041 — submissionGate新增两个无消费者导出
 
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
+
 **状态：待统一处理。级别：P3。类别：死代码/可删减。**
 
 [submissionGate.ts:43-44](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/lib/solana/submissionGate.ts#L43-L44) `subscribeToSolanaSubmission`、`getIsSolanaSubmitting` 在整个src（含测试）无引用，消费者都直接用 `solanaSubmissionGate`。删除两行即可；不涉及gate语义。
@@ -734,6 +797,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 <a id="r042"></a>
 
 ## R042 — PoolsTimeRange与SolanaLiquidityBox两份spec不满足测试准入
+
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
 
 **状态：待统一处理。级别：P3。类别：明确测试准入不符合/可精简；与R023（form回调转发）根因和文件不同。**
 
@@ -744,6 +809,8 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 <a id="r043"></a>
 
 ## R043 — PR正文含内部过程、相对R013/R015过期，缺flag与共享/sdk变更说明
+
+**最新处理：** 见[开放项逐项评估](#open-verification-20261203)，本轮已处理；下方发现及旧状态保留为历史。
 
 **状态：待统一处理（发布需用户授权）。级别：P3。类别：交付表达与Solana PR清单。**
 
