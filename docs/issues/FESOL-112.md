@@ -1,5 +1,9 @@
 # FESOL-112 — 金融集成验收依赖
 
+## 当前SDK消费者版本核验（2026-12-03）
+
+当前编号TRD-108，角色：只读项目调查。实时正文仍In Progress/Divhead，受控开仓附TP/SL→改单→平仓及每步minContextSlot一次读取、consumer sign-off继续开放，评论为空。API main `11381174e6`已经移除sdk-next别名，Solana positionRecords直接消费单一SDK3.1.1；历史2.9.3参考/读取通过只能作为原版本证据，未独立复验新版本财务/消费者或运行revision，不判定兼容或不兼容。GitHub部署job成功不能替代上述验收。见[整体报告](../solana-progress-2026-12-03.md)，无测试、探针或签名交易。
+
 ## 五需求晚间核查（2026-11-23）
 
 参与角色：只读依赖调研。TRD-108更新12仓位/28订单GMTrade keeper/链上对照与SDK检查成功；旧参考比较待办已过时。仍待consumer sign-off与真实open-with-TP/SL→edit→close单次slot-floor刷新序列。 版本、证据与验证边界见[统一增量核查](../solana-trading-dependencies.md#五需求晚间增量核查2026-11-23-2130-cst)。本轮未修改业务或外部状态。

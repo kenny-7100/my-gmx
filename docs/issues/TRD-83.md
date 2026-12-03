@@ -1,5 +1,9 @@
 # TRD-83 — Solana 仓位操作与保证金存取
 
+## 当前验收载体核验（2026-12-03晚间）
+
+角色：只读项目调查。最新101明确3335关闭、保证金在3337验收；读取3337 `5ef58eead9`的buildOrderActions与provider，确认存入/取出builder及共享sender接线存在。3337当前七项检查成功，替代下文上午旧head失败状态；GitHub现报告冲突。此证据没有证明3335最终head全部差异等价迁入，83仍Sulliven/In Review，原生SOL/WSOL、Max、限制、费用与余额刷新等完整AC和真实验收继续开放。3337旧PR正文“collateral remains separate”已落后，不以其推翻最新计划与源码。见[整体报告](../solana-progress-2026-12-03.md)，本轮无实现、测试或签名交易。
+
 ## 每日协调核验：原PR关闭（2026-12-03）
 
 角色：只读交付跟踪，非实现负责人。实时Linear仍Sulliven/In Review/Cycle2，正文与评论已重读。[#3335](https://github.com/gmx-io/gmx-interface/pull/3335)于北京时间12月3日13:54由Sulliven关闭，mergedAt为空，旧head `f82c912793`；GitHub事件及PR响应均确认未合并。其早期保证金实现提交`664fa1ac5c`已在[#3337](https://github.com/gmx-io/gmx-interface/pull/3337)当前完整提交历史中，后续状态不再沿用“3335独立待合并”。没有据此证明3335最后版本的全部改动已等价迁入或父任务已验收；最终保证金覆盖、SOL/WSOL/费用/刷新及组合验收仍须核对。3337当前`a54b8489ff`、OPEN/非Draft/MERGEABLE/REVIEW_REQUIRED，六检查成功、一项AccountDashboard测试失败。已按用户要求更新每日文档；未改他人代码、issue/PR属性或发评论。核验范围见[本轮总记录](FESOL-109.md#每日讨论文档全表刷新2026-12-03-1413北京时间)。

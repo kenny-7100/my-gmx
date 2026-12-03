@@ -1,5 +1,9 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## 项目现状核验（2026-12-03晚间）
+
+当前编号TRD-72，角色：只读进度调查。#3337现`5ef58eead9`、OPEN/REVIEW_REQUIRED，无正式review/inline，七项检查SUCCESS；TRD-101明确Reflectiv使用12月3日新preview验真实钱包，Kenny独立核对size-only edit精度、原子TP/SL和pending恢复不重提。撤掉旧head AccountDashboard失败和“全面等重构再测”的当前判断。GitHub现报告冲突；实际release已到`891cc0d0bd`，比报告同步的`8d7bff4ce8`多24条commit，最终组合未验证。本轮读provider、保证金builder及发送/生命周期源码，没有新跑测试、钱包或改业务。保证金已由最新101明确在3337验收，旧PR正文独立交付描述已落后；不据此宣称完整83AC通过。详细证据与边界见[本轮报告](../solana-progress-2026-12-03.md)。
+
 ## 独立重构经验吸收（2026-12-01）
 
 本轮角色：原实现与统一整合的深入复盘。固定 #3337 `8b7dbfc26c` 与重构 `cdfbc5b287`，排除保证金提交后核对 22 条 Divhead 提交；补充发送分层、单次 progress、状态 class、按动作构建、ABI/校验边界及失败副作用测试经验。修正此前将 class/测试位置泛称风格的判断，区分原实现、Divhead 前轮修复和本轮整理归属。完整源码证据、归因与下一次开发判断见[独立重构复盘](../solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)，经验已进入现有编码/自审入口。仅静态分析与文档检查，未运行业务测试或钱包验收、未改产品和外部状态。

@@ -1,5 +1,9 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## 项目整体核验（2026-12-03晚间）
+
+角色：只读进度调查。实时101已接续今日新preview：3337 `5ef58eead9`七检查成功，指定Reflectiv真实钱包pass、Kenny独立三项检查、Sulliven保证金验收；review/合并/全链路验收仍开放，12月10日仍验收后条件目标。它替代上午旧head失败及12月1日暂缓旧钱包pass的当前判断。release比预览同步基线新24提交，GitHub现报冲突；PR接口base仍可能返回旧SHA，不能冒充真实release。API main已单SDK3.1.1、部分新main test仍运行，GitHub Solana deploy成功不代替运行revision/流量与消费者验收。151已In Progress，116新修复与剩余证据按最新issue记录，不能沿用上午开放finding清单。完整状态、范围/统计及建议见[本轮报告](../solana-progress-2026-12-03.md)；未修改每日Linear文档、issue或发布消息，未执行产品测试/部署/交易。
+
 ## 每日讨论文档全表刷新（2026-12-03 14:13，北京时间）
 
 角色：协调状态核验。按用户明确要求更新同一[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，原文保持英文，聊天提供完整中文。核验时点14:12，保存后线上updatedAt为`2026-12-03T06:13:13.582Z`。回读确认五表数据行23＋15＋7＋10＋1，原34个TRD/DES/INF引用完整保留；另核对272最新范围。34条原issue的正文、关系、附件、负责人、cycle和全部评论已实时读取，评论均无下一页；文档无评论。Trading Cycle2分页结束，项目18项排除207普通维护与119重复，余16条有效Solana需求；151新增进本cycle，共同事项仍7条。未修改issue字段或发外部评论。
