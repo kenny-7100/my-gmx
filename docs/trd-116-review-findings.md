@@ -1,6 +1,36 @@
 # TRD-116 持续 Review 问题清单
 
-本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新第十五轮深度 review（2026-12-03，交付 head `4aadde8281`）：需修改；新增 R045、R046 两项 P2，均待统一处理。** R001 的 API 身份接缝修复仍有效，本轮分别证实广播后的重发资格遗漏和公共总 TVL 的完整性遗漏；不是重开 R001 或重复 R036。R017/R039/R044 三项补证／决策与 release 最终组合验证继续未闭合，不代表完整需求验收或合并就绪。版本、反例、经验账本及边界见[第十五轮记录](#round15-20261203)；R001 已闭合依据见[R001 修复复审](#r001-repair-20261203)。历史判断按对应版本保留，下一项 R047。
+本文件是 TRD-116 / [PR #3407](https://github.com/gmx-io/gmx-interface/pull/3407) 多轮 review 的统一问题落点。**最新修复复审（2026-12-03，交付 head `967f2d97c9`）：R045、R046 已闭合，本次修复 delta 定向复审通过；PR 整体仍关键证据不足。** R001 的 API 身份接缝修复继续有效。R017/R039/R044 三项补证／决策与 release 最终组合验证仍未闭合，不代表完整需求验收或合并就绪。最新版本、修复、经验账本及验证边界见[R045/R046 修复复审](#r045-r046-repair-20261203)，原始反例保留在[第十五轮记录](#round15-20261203)；R001 已闭合依据见[R001 修复复审](#r001-repair-20261203)。历史判断按对应版本保留，下一项 R047。
+
+<a id="r045-r046-repair-20261203"></a>
+
+## R045／R046 修复与定向复审（2026-12-03）
+
+**结论：两项已闭合，修复 delta 定向复审通过；整 PR 仍关键证据不足。** 用户授权实施，按原开发线→精确转入既有 delivery→目标目录复验处理，不重建历史、不升级 #3337、不处理 R017/R039/R044 或 release 冲突。沿 gmx-pr-self-review 与当前 interface-dev/review、Solana、tests 规范，检查修复 delta、全部调用方及历史保护。R045/R046 根因、旧反例及真实性判断保留在原编号下，下一项仍 R047。
+
+**版本及归属：** 原开发 `/Volumes/kenny/gmx/gmx-interface-trd-116-v3`、分支 `solana-pools-v3-trd-116`，起点 `53b1f43bdcb4046ff9b2a9ab6f14d9d83411d5a2`；交付 `/Users/kenny/.codex/worktrees/trd-116-draft/gmx-interface`、分支 `codex/solana-pools-release-trd-116`，起点 `4aadde8281b2467ebf9b30a211d74d951fd74a1b`。两处起点完整 tree 同为 `1a225e737330a4c357c06734aa9682c3e0738468`，均 clean。原开发提交 `0e5173ed68`→`bdaa16f6d9db52716012a1c544835e27d073a4c0`，按原顺序精确签名 cherry-pick 为 `8fffab9833`→`967f2d97c9ca7ffd417944fb895d3a814935dee5`；逐提交 tree 相同，最终 tree 均 `dfd082fbc9abc106dbe51cb35df498a5622a0abe`。所有四条新 commit 验签通过；最终 delivery 相对继承祖先 `58669046a411351e06c2c25af3d25a6490408553` 的31条提交本地签名全部 G。开发已推 my-gmx、交付已快进推 origin，并更新同一 Draft #3407 正文。
+
+**需求／依赖刷新：** TRD-116 updatedAt 仍 `2026-12-02T02:40:12.691Z`，七条 AC 及唯一拆分评论未变，Earn 延期／TRD-269 边界不变。#3337 仍 OPEN、最新 `a54b8489ff847b43c615b7eb63c088bc9b241d74`，本线仍仅继承 `58669046a4`；SDK/WASM 0.11.0-beta.1、协议 `7fe4008292ffc09061f3a733ad9b5cd2e6235fa8` 未动。本轮 fetch 官方 release 至 `af5e06dca76610408fcc06944901df1224a23f6e`，最终交付只读 `merge-tree --write-tree HEAD origin/release` 报22个内容冲突，含10个 locales文件。旧版12文件结果仅属历史；没有修改真实工作区、解冲突或验证最终组合，也不把这些冲突当作两项局部修复阻碍。
+
+| 经验／规范 | 当前触发路径 | 最终消费者／外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-04：每个主动副作用入口须有发送资格 | runtime 原 session→sender→confirmation shouldResend→原 RPC | 同一签名后续广播 | 已保护：wallet/network/flag失效后五秒仍仅首次1次，健康为3次；pending request/signature 检查保留 |
+| RL-04／#3201：输入意图与已发生事实分开 | isIntentCurrent→签名前／首次广播；session→后续重发 | 新签名资格与已签交易正常传播 | 已保护：签名前 intent=false 不签不发；广播后仅改 intent 仍3次相同 bytes，不清 pending；断连、同地址换连接器及网络离开再返回补充检查通过 |
+| RL-04/05：未知不当失败，晚确认可恢复 | 已持久 signature→资格失效→只读 status→runtime | 旧 owner 的 pending 与 executionPending | 已保护：旧 owner 记录保留、新 owner 无记录；迟到 confirmed 后 runtime 正常进入 executionPending，未把停止重发标成取消 |
+| RL-02／#3193：局部可用不等于完整总额 | API merge/coverage→marketsError→provider TVL→页面标签 | 完整公共总TVL／健康池LP估值 | 已保护：1000→缺900时undefined→恢复1000；request/stale 同样unknown，健康池真实WASM价格仍有效、marketErrors为空；disabled合法排除、无关wallet错误不隐藏公共总额 |
+| RL-07：最终版本与真实组合分别证明 | 同tree／锁／配置／WASM→开发构建／交付定向复验→release | 两条业务线一致性及发布判断 | 局部已保护／组合未闭合：逐提交tree相同、两目录正式与静态通过；release22冲突、R017/R039/R044及真实钱包／keeper证据不由局部结果替代 |
+
+**正式回归与反证：** 复用两个 owning suite，各新增一个 table-driven `it`，未新建 harness。原代码运行2文件20项，18通过／2失败，合计六处目标 soft 断言失败：wallet/network/flag失效后三处仍重发3次；coverage/request/stale三处仍给出总额。最小修复后同组20项全部通过。sender 使用真实 SDK/WASM builder、validator、crypto signer、runtime、active session和 durable storage，RPC、status、时钟受控；pool测试使用真实 hook／SWR／WASM／provider/context，selector和账户源受控，金额为独立手算 USD30 的100+900。测试并非仅验证 mock 回调或 helper 被调用。
+
+开发与交付实目录分别运行 `yarn vitest run --project isolated` 的相关 **12文件／100项，全部通过**。集合为 pools 下 `sendLiquidityTransactions`、`useGmsolPoolData`、`GmsolLiquidityController`、`PoolHoldingsSlotTracker`、`trackLiquidityRequest`、`marketTokenPricing.wasm`、`composeGlvs.wasm`、`poolComposition`，加 `useGmsolWalletBalances`、共享 `selectMultichainMarketTokenBalances`、EVM `depositCapacity`、订单 `useGmsolOrderTransactions`。开发12.96秒、交付24.58秒。最后仅调整测试的JSX对象创建方式以满足零warning规则，所属pool suite另跑8项通过，再对最终tree执行交付整组100项；没有以旧文件结果冒充新目标。两目录 app `tsc -p tsconfig.json --noEmit --incremental`、五个修改TS/TSX的ESLint `--max-warnings=0`、Prettier和 `git diff --check` 均通过。Node22.17.0／Yarn4.12.0／Vitest4.1.11 isolated，Node命令级8GiB。
+
+**消费者和状态转换补证：** 两份临时 table／消费者检查通过后精确移除。R045 覆盖断连、同 owner 换连接器、Solana离开再返回，各自session失效后停止重发且晚确认与pending仍保留。R046 补真实React18 `PoolsContent/PoolsTvl/UsdValue`、真实merge/coverage／market composer、pool hook及固定WASM，确认缺项时总额为unknown且DOM不再把100标成完整TVL，恢复1000。来源／RPC／无关布局仍受控，不称浏览器验收。临时源码备份 `/tmp/trd116-r45-r46-repair-probes/`，日志 `/tmp/trd116-r45-r46-{session,consumer}-dev.log`，不是永久回归或可移植依赖。
+
+**构建与历史保护：** 开发 `NODE_OPTIONS=--max-old-space-size=8192 yarn build-app` 通过，约65秒；最终修改仅为测试JSX写法，生产输入未变。交付源码tree／锁／构建配置／固定WASM相同，复用该生产构建，不称在交付目录重复构建。保留既有PURE annotation、locale导入、Sass、Browserslist及chunk warnings。未新增产品文案，无Lingui增量。静态追踪全部sender调用方，仅原runtime与测试helper需更新；不改共享transport／订单策略，不清pending、不重签或修改bytes，不削弱双模拟、签名校验、storage失败和多步prepare事实；相关正式回归继续通过。TVL只收紧Solana provider完整性，未改健康池compose／动作资格或EVM provider，R001持仓身份与总额保护继续保留。
+
+**边界与恢复约束：** 反证／正式／static／build日志分别在 `/tmp/trd116-r45-r46-before.log`、`-after.log`、`-formal-dev.log`、`-formal-delivery.log`、`-pool-final.log`、`-types-*.log`、`-lint-*.log`、`-format-*.log`、`-build-dev.log`；最终release预演 `/tmp/trd116-r45-r46-release-final-merge.txt`。这些是本机运行证据，临时文件可能清理，仓库永久回归保留在原suite。未全量测试、真实浏览器／钱包签名、链上广播、真实keeper或部署。R017执行后未关闭责任、R039生产RPC许可／成本／频率、R044 USD／priceImpact／高影响确认策略仍待补证／决策；未修改Linear、发布评论、转Ready、请求review或合并。后续修复继续回原开发线，精确转现有delivery；不将本轮通过解释为完整AC验收或可合入。
+
+**文档检查：** 三文件 `agent:docs-check` 仍未通过，179项诊断（126项 `missing-heading-anchor`、53项 `unsupported-link-syntax`），较前轮多出的6项来自本轮显式HTML锚点引用。检查器不识别该既有格式；已人工核对本轮引用目标存在、三个相关id各唯一，diff检查通过。没有修改检查器或声称文档检查全绿；本机日志 `/tmp/trd116-r45-r46-docs-check.log`。
 
 此前十四项P2与十九项P3的评估、修复和验证保留为历史，其中P3十七项已修复，R032/R034有证据跳过；逐项依据见[十九项P3评估表](#p3-verification-20261203)及[十四项P2评估表](#p2-verification-20261203)。实际sender部分prepare确认后失败/存储失败/重建runtime已有受控组合证据，不能扩为真实浏览器、钱包、广播或keeper验收。完整历史见[TRD-116](issues/TRD-116.md)；此前只读review轮次与本轮实施记录按下文日期区分。
 
@@ -60,8 +90,8 @@
 | [R042](#r042) | PoolsTimeRange与SolanaLiquidityBox两份spec不满足测试准入 | P3 | 明确测试准入不符合/可精简 | 已闭合（部分采纳，误判纠正） |
 | [R043](#r043) | PR正文含内部过程、相对R013/R015过期，缺flag与共享/sdk变更说明 | P3 | 交付表达/规范清单 | 已闭合（开放项评估） |
 | [R044](#r044) | Solana LP表单缺价格影响、USD值及高影响/高费用确认 | P2风险 | EVM产品一致性/待决策 | 待决策 |
-| [R045](#r045) | 广播后切换钱包／网络资格失效仍自动重发同签名交易 | P2 | 已证实的交易生命周期缺陷 | 待统一处理 |
-| [R046](#r046) | 市场覆盖部分缺失时将健康子集的和显示为完整总 TVL | P2 | 已证实的数据完整性与展示缺陷 | 待统一处理 |
+| [R045](#r045) | 广播后切换钱包／网络资格失效仍自动重发同签名交易 | P2 | 已证实的交易生命周期缺陷 | 已闭合：发送会话与意图分离，重发复核会话／网络 |
+| [R046](#r046) | 市场覆盖部分缺失时将健康子集的和显示为完整总 TVL | P2 | 已证实的数据完整性与展示缺陷 | 已闭合：市场来源错误时完整总 TVL 保持未知 |
 
 <a id="open-verification-20261203"></a>
 
@@ -855,7 +885,9 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R045 — 广播后切换钱包／网络资格失效仍自动重发同签名交易
 
-**状态：待统一处理。级别：P2。类别：已证实的交易生命周期缺陷。版本：`4aadde8281b2467ebf9b30a211d74d951fd74a1b`。**
+**状态：已闭合（2026-12-03，交付 `8fffab9833`，组合 head `967f2d97c9`）。级别：P2。类别：已证实的交易生命周期缺陷。原缺陷版本：`4aadde8281b2467ebf9b30a211d74d951fd74a1b`。**
+
+**修复及关闭证据：** 原开发提交 `0e5173ed68`，精确签名转入交付 `8fffab9833`。runtime 将发送 session identity 与 `isIntentCurrent` 分开传入 sender；签名前／首次广播前仍同时检查两者，confirmation 的 `shouldResend` 检查网络开关、原 session 和原 durable pending 身份。钱包／网络／flag 失效后不再重发，但继续只读确认并保留 pending；同会话输入意图变化不取消已签交易的正常重发。正式真实 sender/runtime 回归覆盖五类转换，本地真实签名、发送 bytes、旧／新 owner pending 与晚确认均核对；另定向覆盖断连、同地址换连接器及离开网络再返回。原代码三处发送次数断言失败，修复后通过。完整版本、测试及受控 RPC 边界见[修复复审记录](#r045-r046-repair-20261203)。以下原始调查按对应版本保留。
 
 **位置与根因：** [sendLiquidityTransactions.ts:199](https://github.com/gmx-io/gmx-interface/blob/4aadde8281b2467ebf9b30a211d74d951fd74a1b/src/domain/gmsol/pools/sendLiquidityTransactions.ts#L199) 传给 confirmation 的 `shouldResend` 只核对 durable pending 的 request/signature，未继续核对 `getIsSolanaNetworkEnabled()` 或发送会话。首次签名／广播前已有 `assertSession`，但这些检查不覆盖等待期间的定时器。共享 [sendSignedTransaction.ts:75](https://github.com/gmx-io/gmx-interface/blob/4aadde8281b2467ebf9b30a211d74d951fd74a1b/src/lib/solana/sendSignedTransaction.ts#L75) 每两秒读取该 predicate，为 true 时主动重新发送相同 bytes。
 
@@ -879,7 +911,9 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R046 — 市场覆盖部分缺失时将健康子集的和显示为完整总 TVL
 
-**状态：待统一处理。级别：P2。类别：已证实的数据完整性与展示缺陷。版本：`4aadde8281b2467ebf9b30a211d74d951fd74a1b`。**
+**状态：已闭合（2026-12-03，交付及组合 head `967f2d97c9`）。级别：P2。类别：已证实的数据完整性与展示缺陷。原缺陷版本：`4aadde8281b2467ebf9b30a211d74d951fd74a1b`。**
+
+**修复及关闭证据：** 原开发提交 `bdaa16f6d9`，精确签名转入交付 `967f2d97c9`。仅在 Solana TVL 聚合 owner 增加 `!marketsError`，coverage/request/stale 期间返回 undefined 并复用未知展示；保留逐市场估值错误与 disabled 排除，不以包含钱包错误的 `base.error` 阻断公共总额。正式真实 pool hook/WASM/provider/context 验证完整 1000→缺 900 市场时未知→恢复 1000，并覆盖 request/stale、disabled 排除、无关 wallet 错误；每步健康池 LP 价格仍有效、marketErrors 为空。补充真实页面 TVL 与真实 merge/coverage/market composer 的组合验证通过。原代码三处总额断言失败，修复后通过。完整版本、测试及受控数据边界见[修复复审记录](#r045-r046-repair-20261203)。以下原始调查按对应版本保留。
 
 **位置与根因：** [GmsolPoolsDataProvider.tsx:70](https://github.com/gmx-io/gmx-interface/blob/4aadde8281b2467ebf9b30a211d74d951fd74a1b/src/domain/gmsol/pools/GmsolPoolsDataProvider.tsx#L70) 只要求存在 markets、deposit tokens 且 `marketErrors` 为空，随后对当前可见 markets 求和。它虽接收 `marketsError` 并展示通用错误，却未用来源 coverage 判定总额是否完整。API config 列出 A/B、values 只含 A 时，真实 `mergeMarketsConfigValues` 跳过 B，`getGmsolMarketValuesGaps` 允许健康 A 继续可用并报告 B 缺失；B 不参与 pool compose，也不会生成 `marketErrors[B]`。因此这些条件不能证明全集完整。真实 [PoolsTvl:114](https://github.com/gmx-io/gmx-interface/blob/4aadde8281b2467ebf9b30a211d74d951fd74a1b/src/pages/Pools/Pools.tsx#L114) 直接将该值标为 “TVL in vaults and pools”。
 
