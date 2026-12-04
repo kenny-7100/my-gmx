@@ -1,6 +1,6 @@
 # Agent 分工、成果接收与整合
 
-更新日期：2026-11-24。只有任务适合拆分且当前授权/环境允许时才使用多个 Agent；普通任务由单 Agent 直接完成。本页补充[日常开发流程](linear-development-workflow.md)，不增加固定会议、轮询或任务管理服务。
+更新日期：2026-12-04。只有任务适合拆分且当前授权/环境允许时才使用多个 Agent；普通任务由单 Agent 直接完成。本页补充[日常开发流程](linear-development-workflow.md)，不增加固定会议、轮询或任务管理服务。
 
 ## Unification 的 UI 与前端协作
 
@@ -32,6 +32,18 @@
 Chloe 在本次对话明确：当前 cycle 任务大部分进入 review/test 时就应梳理后续需求，准备下一批可接续工作；有望在本 cycle 完成的可提议继续纳入，其余先准备下一 cycle。review/test 修复仍是工作，不能因没有 Todo/In Progress 就称团队已经停工；本 cycle 接近完成也不代表项目全部完成。
 
 Refining 的目标是弄清产品范围、已有 UI/代码、真实数据与交易契约、具体依赖、可开发与可验收的边界，并提出合理分工；用既有 issue 记录保存足以实施的结论即可，不新增固定模板或字段。未分配不等于无人做过，先查正式成果与相关评论；建议分工不等于已认领。
+
+#### Earn、GT Points、Referrals 的 refining 交接（2026-12-04）
+
+用户明确告知：**已将这三个需求交给 Sulliven 做 refining**。本阶段由 Sulliven 评估正式 UI PR 当前状态及前端承接条件，对照 GMTrade 实现梳理界面、交互、业务规则与数据依赖的差异，明确可复用、待补充/调整及接入前待确认事项。该安排只确认 refining 分工，不自动表示 Sulliven 承担全部业务实现或承诺排期，也不代表 Linear Assignee/状态已变更。
+
+| 实现需求 | 正式 UI 交付 | 恢复入口 |
+| --- | --- | --- |
+| TRD-115 / Earn | DES-88 / [#3211](https://github.com/gmx-io/gmx-interface/pull/3211) | [Earn 交接与数据依赖](issues/TRD-115.md)、[UI 代码评估](issues/DES-88.md) |
+| TRD-113 / GT Points 与 Stake | DES-89 / [#3220](https://github.com/gmx-io/gmx-interface/pull/3220) | [GT 实现记录](issues/TRD-113.md)、[UI 交接](issues/DES-89.md) |
+| TRD-114 / Referrals | DES-90 / [#3226](https://github.com/gmx-io/gmx-interface/pull/3226) | [Referrals 实现记录](issues/TRD-114.md)、[UI 交接](issues/DES-90.md) |
+
+沿用本轮已有证据，不为交接重查全项目；恢复 refining 时刷新受影响 PR/评论与来源版本。本轮只对 Earn 做了深入代码/依赖追踪，不将其结论扩为 GT/Referrals 已完成同等深度调查。三张设计单 Done、UI PR 待收尾与真实业务未接分别记录；承接正式 UI，不合入 Tester。Earn 的 GMTrade `/earn` 占位事实、RPC/SQD/市场价格/GT 操作服务边界和未核实数据集中维护在 TRD-115，其他记录引用，避免复制多份正文。
 
 本轮拆分经验：已有能力上的完善和新的平台扩展可以分开，保留可独立推进的原需求，将扩展放到关联新单。例如 TRD-92 保留现有 Privy 外部钱包、资产和收发，Solana embedded 创建/访问/会话/签名迁至 TRD-210。先核对共享边界，拆分不代表独立新能力已经就绪；Linear 正文只写简洁需求与验收，建立关联即可，调研过程和讨论取舍留 issue 知识记录。此为可复用方式，不默认拆分每条需求。
 
