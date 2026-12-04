@@ -114,6 +114,8 @@
 
 ## RL-02 数据含义与完整性
 
+**共享组件与同名指标仍须核对原站统计口径和完整业务身份（2026-12-04，TRD-116用户验收）：** EVM的GM poolValueMax之和与GMTrade的Store托管代币余额价值都被标为Pools TVL，但来源、范围和含义不同；完整性回归通过也不能证明选对指标。以原页面最终hook和主网余额核对口径，不能直接加GLV估值凑总额。静态GLV名单仅两项也不能证明其余全属未支持RWA，本次漏掉的第三Crypto有完整10成员/API覆盖；逐mint核对最新官方分类、成员和真实价格支持，再说明能力边界。共享name字段应只传类别，不能把GLV前缀与币对拼好后再次交共享formatter。证据及历史误判更正见[本次排查](issues/TRD-116.md#pools-tvl六个-glv-与共享显示排查2026-12-04)。本轮只读调查，不扩大为实现或测试通过。
+
 **局部可用不能直接汇总为完整总额（2026-12-03，TRD-116第十五轮）：** API coverage按市场局部降级时，健康市场仍可展示／交易，但对当前集合reduce得到的只是已覆盖子集；逐项错误表为空也可能因为缺失市场根本没有进入compose。沿来源全集→merge/coverage→聚合集合→最终总额标签检查完整性，通用错误banner不能替代unknown／明确partial语义。用完整1000→缺900市场→恢复1000反证真实总额消费者，同时保留健康市场局部可用，不把总额保护扩大为全页封禁。真实merge/coverage及React18 provider/页面TVL反例见[R046](trd-116-review-findings.md#r046)；合成金额与受控selectors不代表线上资金流出。
 
 本次修复已将市场来源 `marketsError` 接入 Solana 公共总 TVL 资格，coverage/request/stale 时总额未知；不使用混合钱包错误的 `base.error`，避免无关个人余额 RPC 故障隐藏公共总额。正式回归同时核对健康池真实 WASM 价格、disabled 排除、无关 wallet 错误及恢复；修复前六目标失败中的三项属于该总额遗漏，修复后通过，见[修复复审](trd-116-review-findings.md#r045-r046-repair-20261203)。沿现有聚合 owner 维护完整性，不新增缓存或把局部降级改成整页封禁。
