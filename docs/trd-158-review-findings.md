@@ -29,11 +29,16 @@
 | R010 | 验证边界 | 明确保留，不算缺陷 | 本轮未重新实链制造余额竞态、精确lamport耗尽、failed-chain signed-pending整页重载或穷举市场/钱包；release重定向及必需CI未发生。 | 仅离线review；既有真实样本与四场景用户反馈见issue。 | 受控故障/存储恢复不等于真实网络/keeper/整页恢复；不得关闭全部AC或称release就绪。 |
 
 | R011 | P3 / 明确规范、已具名常量 | 已证实 | `isSolanaInsufficientFunds`用字面量`"11111111111111111111111111111111"`判断System program，测试也另写一份；同目录`lib/solana/balances.ts`已从`config/gmsol/program`导入`SOLANA_SYSTEM_PROGRAM_ID`，依赖方向已有先例。 | `transactionFailure.ts:31`、`__tests__/transactionFailure.spec.ts:5`、`balances.ts:14`。 | 改用现有具名常量，测试同源导入；不新建常量文件。依据RL-01“已具名的上限没有被写成字面量”。 |
-| R012 | P3 / 复用、归因韧性 | 重复调用已证实；瞬时null影响PLAUSIBLE | `fetchSolanaTransactionFailure`手写`getTransaction`(json/confirmed/v0)，与`lib/solana/rpc.ts`现有`fetchSolanaTransaction`参数逐项重复，却不复用其403→`SolanaRpcForbiddenError`区分；catch全吞，null回执单次即返回。确认状态后立即读历史在负载均衡节点上可能暂时null，则真实落链System转账不足只显示通用失败，且无遥测可区分“无日志”与“非SOL”。 | `transactionFailure.ts:47-64`、`rpc.ts:142-158`；`sendSignedTransaction.ts:166-168`、`pendingSubmission.ts:124-127`两消费者；sender测试默认`getTransaction: respond(null)`只证明verdict保留。**反证：** 2026-12-04只读探测`rpc.gmx.io/solana/{fallback,dev}`的`getTransaction`均HTTP200并返回本PR真实签名回执，旧3337“代理403”经验当前不成立，不升级为生产必然失败。 | 复用前须保持RPC身份：当前`fetchSolanaTransaction`固定取全局RPC，新函数用caller RPC。可给已有helper加默认全局RPC的显式参数，保留signal/timeout及403契约后再复用；catch仍须保留failed verdict。是否补短重试另作取舍，当前未证实实网null频率，不新增全局重试框架。 |
+| R012 | P3 / 复用、归因韧性 | 重复调用已证实；瞬时null影响PLAUSIBLE | `fetchSolanaTransactionFailure`手写`getTransaction`(json/confirmed/v0)，与`lib/solana/rpc.ts`现有`fetchSolanaTransaction`参数逐项重复，却不复用其403→`SolanaRpcForbiddenError`区分；catch全吞，null回执单次即返回。确认状态后立即读历史在负载均衡节点上可能暂时null，则真实落链System转账不足只显示通用失败，且无遥测可区分“无日志”与“非SOL”。 | `transactionFailure.ts:47-64`、`rpc.ts:142-158`；`sendSignedTransaction.ts:166-168`、`pendingSubmission.ts:124-127`两消费者；sender测试默认`getTransaction: respond(null)`只证明verdict保留。**反证：** 2026-12-04只读探测`rpc.gmx.io/solana/{fallback,dev}`的`getTransaction`均HTTP200并返回本PR真实签名回执，旧3337“代理403”经验当前不成立，不升级为生产必然失败。 | 复用前须保持RPC身份：当前`fetchSolanaTransaction`固定取全局RPC，新函数用caller RPC。可给已有helper加默认全局RPC的显式参数，保留signal/timeout及403契约后再复用；catch仍须保留failed verdict。是否补短重试另作取舍，当前未证实实网null频率，不新增全局重试框架。**第四轮补充（同一根因的接口形状）：** `fetchSolanaTransactionFailure`把入参`error`原样回传，并在lib读取内嵌入“已是fee/rent不足就跳过”的归因短路；`waitForSolanaConfirmation`先构造`logs: null`占位再整体覆盖，并在try内外各调一次`lifetime.abort()`。复用已有helper时可一并收敛为只返回logs的读取（参数降为两个，同时消除R007中transactionFailure那一半），由调用方组装`{error, logs}`；abort移到try/finally之后统一处理，保留“resend停止后再读日志”的顺序。不另开编号。 |
 | R013 | P3 / 状态建模、维护 | 已证实、非阻断建议（第三轮120组合差分通过） | 同一事实双写：`failure`枚举含`"insufficientSol"`，又新增可选`insufficientSol?: boolean`；UI用`insufficientSol && failure !== "insufficientSol"`互斥渲染，store在unknown分支须同时手动清两处（`failure=undefined`与`insufficientSol=false`）。该字段是类型中唯一`?:`，与其余显式`| undefined`字段风格不一致，初始状态构造处不赋值。 | `types.ts:14-15`、`classifyOrderFailure.ts:32,54`、`GmsolOrderNotificationStore.tsx:233-235`、`SolanaOrderStatusNotification.tsx:109,142`。 | 二选一保留单一来源：推荐保留必填`insufficientSol: boolean`、删除枚举成员，UI对其独立渲染一行，`prepared`/`paySetToWsol`语义不变；须保留unknown清零与准备+不足同时显示的现有回归。品味/维护建议，不称bug；第三轮真实classifier、通知DOM与wrapped recovery差分120组合一致，尚非已落地修复。 |
 | R014 | P3 / PR表达规范 | 已证实 | PR正文约1,170词，包含个人环境（Kenny Chrome、Phantom、`localhost:3028`）、排障时间线（fixture精度首轮错误、早先重试过期、钱包余额快照），并列391/142/240/103/28多组重叠计数，reviewer难找出本PR新增行为与必需证据。 | PR #3424 body；本地[PR表达规范](linear-development-workflow.md#commit分支与-pr-表达规范)“不写个人环境”“不复述排障时间线”“Validation只列实际命令与结果”。 | 压缩为问题→行为→依赖、一组定向测试命令与结果、关键覆盖缺口；实链签名与矩阵细节留在issue记录。修改PR正文需Kenny交付指令，本轮不改。 |
+| R015 | P3 / 维护、冗余派生 | 已证实，第四轮候选通过 | 同一函数内两次手写“simulation slot与floor取较大值”：新增的later读取floor与原返回值`minContextSlot`是同一个值，但用两种不同三元表达式各写一次；同文件已经可用`bigMath.max`。 | `sendOrderTransactions.ts:185`与`:193`（后者为继承行，前者为本PR新增重复）。 | 提取`const simulatedSlot = bigMath.max(simulation.context.slot, minContextSlot ?? 0n)`，供后续预算与返回值共用。行为不变，floor语义仍由RL-02保护。 |
+| R016 | P3 / 架构、单一成本owner | 已证实，第四轮候选通过 | 准备账户成本“先加后减”分散在三处：validator对ATA/user/position分别手写`createdAccounts++`/position-cut循环累加，同时并行push一份`preparations`；`accountPreparationCosts`再按kind分支反向扣减，并重新调用`getGmsolPositionPreparationCost`。position的`isPureMarket`在validator中重复计算两次，类型以可选`isPureMarket?: boolean`表达，扣减时只能写`=== true`兜底。新增一种准备账户需同步三处。 | `validateTransaction.ts:359-360,391-392,402-413`；`accountPreparationCosts.ts:57-65`；`solReserve.ts:38-42`。 | 在`solReserve`以`getGmsolAccountPreparationCost(item)`作为单一成本来源，类型改为判别联合（仅position带必填`isPureMarket`）；validator用局部`prepare(item)`同时记录准备事实并按该成本累加，剩余预算按同一函数无分支扣减。不新建registry或class，`transactionCosts`的唯一消费者（sender签名前检查）不变。与R001正交：rent credit仍应在读取账户后计算。 |
+| R017 | P3 / 状态建模、重复构造 | 已证实，第四轮候选通过 | 待处理记录核对失败分支重复建模：`reconcileGmsolSubmission`同时返回`failed: boolean`与`failure?: {error, logs}`，二者都由`status.err !== null`决定；`fetchSolanaTransactionFailure`不会抛错，因此`previous.failure ? … : fallback`中的fallback是死分支。无准备时还手写8字段`GmsolTransactionError`，其结果与`createPreparedSubmissionError({confirmedSignatures: []…})`逐字段相同；`hasOnlyPreparationConfirmed`要求已确认签名非空，因此不会被误判为prepared。 | `pendingSubmission.ts:123-127`；`GmsolOrderSubmitter.ts:207-230`；`errors.ts:85-105`。 | 删除`failed`，以`failure`是否存在判断失败；该分支统一调用现有工厂，并沿用下方`prepare`分支已经使用的`preparation?.signatures ?? []`写法。若工厂名“Prepared”在空准备时不够贴切，可另议改名，不影响本建议。两处测试断言从`failed: false`改为`failure: undefined`，属于契约同步，不是放宽断言。 |
+| R018 | P3 / 调用方包装、隐式就绪 | 已证实，第四轮候选通过 | Max的就绪判断借用了`rent`：`rent: preparedWallet.data && !preparedWallet.error ? rentData : undefined`把“钱包准备事实未就绪”伪装成租金缺失，下面再三次写`preparedWallet.data?.`。为配合这一写法，`getGmsolIncreaseSolCosts`把`hasUser`设为可选并默认`false`，但唯一生产调用方在默认值生效时结果必被丢弃。另外`getPlanError`的硬拦截移除后，`getIncreaseFeeReserve`只剩一个调用方，已成为无消费者价值的包装；测试中prepared-wallet的fallback也被迫挂在`rentLoaded`标志下。 | `GmsolOrderTxnSenderProvider.tsx:85-90,547-561`；`solReserve.ts:64-90`；`GmsolOrderTxnSenderProvider.spec.tsx:203`。 | 在`getNativeFeeReserve`内一次解析`walletAccounts = error ? undefined : data`，显式要求`rentData && walletAccounts`，并内联单调用包装；`hasUser`改为必填，`isPureMarket`可由mint集合大小得出。`missingWalletTokenAccounts`仍保留“无market时取两个mint上界”的语义，在类型旁注释。R005若采纳，同一位置改为消费余额owner的投影，本条仍适用。 |
+| R019 | P3 / 文档归属 | 已证实 | 源码目录`transactions/README.md`新增约20行，包含工单号“TRD-158”、“需与前置交易能力组合部署”的交付状态说明，以及一张手工验收矩阵；同目录及其他gmsol README只描述不变量和契约，没有工单号或验收计划先例。前两段也与步骤2、5的新增句重复描述同一归因规则；另有一处连续空行。 | `src/domain/gmsol/transactions/README.md:44-60`；`git grep TRD- -- '*.md'`在src内仅此一处。 | README只保留一段持久不变量（归因证据边界、Max是建议值而非否决、WSOL不抵gas），删去工单号、部署前提和验收矩阵；矩阵移入PR Validation或issue记录（与R014一起收短）。修改业务README需原开发线实施。 |
 
-两个P2需求/功能发现，三个P3明确规范项（R007、R011、R014），五个P3非阻断建议/维护项（R002、R005、R006、R012、R013），三个排除项及一项验证边界。它们不是“十四个bug”。
+两个P2需求/功能发现，三个P3明确规范项（R007、R011、R014），十个P3非阻断建议/维护项（R002、R005、R006、R012、R013，以及第四轮R015–R019），三个排除项及一项验证边界。它们不是“十九个bug”。
 
 ## 高风险约束账本
 
@@ -52,6 +57,8 @@
 已有主流程实链和用户四场景手测见 [issue 记录](issues/TRD-158.md)。它们不替代本次逐增量 review，也不自动证明极端/异步/账户布局及测试有效性。所有本轮探针记录固定 head、具体输入与结果；临时探针不进入业务 diff。
 
 ## 当前结论
+
+第四轮（实现品味）新增R015–R019及R012补充，均为非阻断维护建议，并已有338/338通过的组合候选，详见[第四轮](#第四轮实现品味与精简候选2026-12-04)。
 
 只读深度review完成，**当前不适合标记人工review就绪**。先处理R001/R008，再精简R006并对齐R007/R011，收短PR正文R014；R002/R005/R012/R013为非阻断维护建议，其中R005修订后建议复用既有余额owner而非仅收窄mint。
 
@@ -95,6 +102,40 @@ RL-01的单一owner与最小设计用于R005/R013；直接重读Divhead在#3195�
 文档检查：问题表与issue的全部支持语法链接通过；三个改动文档合并检查发现`review-lessons.md`原有29个失效锚点，逐行与HEAD对比均为本轮未改行，本轮新增链接没有诊断。`git diff --check`通过；不将整篇经验文档称为全绿。
 
 当前仍为**需修改**：R001/R008为既有需求残余；R005/R013有可证实且值得优先采用的简化方向，但不因品味建议自动阻断。R006可先落实已有无损局部整理，R007/R011对齐明确规范。后续修复先保留账本中的资金/恢复/floor/EVM约束，再在原开发线实施并复审最终组合；本轮不修改PR/Linear正文、状态或发布评论。
+
+## 第四轮：实现品味与精简候选（2026-12-04）
+
+用户要求再做一轮以代码可维护性、简洁、架构合理与复用为核心的深度review，排除#3337部分，并以本表去重。开始时重新核对：#3424 head仍为`9515816dec`，base（#3337来源）仍为`5ef58eead9`，merge-base相同，PR仍Draft，0人工review、0行内评论；业务worktree干净。逐行复读36文件中的生产增量，并逐一追踪`transactionCosts`、`getNativeFeeReserve`、`reconcileGmsolSubmission`、`createPreparedSubmissionError`的全部生产消费者。
+
+### 新登记与补充
+
+- **R015–R019**（见问题表）：slot floor重复派生；准备成本先加后减、分三处维护；待处理记录失败分支的双字段与手写错误；Max就绪借用`rent`、单调用包装及可选参数；源码README混入工单号和验收矩阵。
+- **R012补充**：日志读取把`error`原样回传、`waitForSolanaConfirmation`的占位与两次abort，归入R012/R007的同一修复，不另开编号。
+
+### 合并候选及运行证据
+
+在`/Volumes/kenny`临时detached worktree中（依赖以APFS克隆复制，用后已删除）实现R015–R018的组合候选，不触碰业务worktree的tracked文件：
+
+| 检查 | 结果 |
+| --- | --- |
+| 基线（同head、未改动） | 6文件220/220通过，确认临时环境与原结果一致。 |
+| 候选`tsc -p tsconfig.json --noEmit` | 通过，无输出。未跑landing项目，也未跑完整`yarn tscheck`。 |
+| 候选ESLint `--max-warnings 0`、Prettier | 改动文件通过。 |
+| 候选首轮Vitest | 8文件328通过/2失败：恰为断言`failed: false`的两条reconcile用例，正是R017删除的字段，符合预期，不是行为回退。 |
+| 契约同步后Vitest | 10文件**338/338**通过：sender、validator、builder、account costs、provider、classifier、notifications、prepared wallet、transactionFailure、order transactions hook。 |
+
+候选的生产代码为7文件+74/−84，净减10行。provider因格式化反而+2行。收益主要在概念和分支减少：去掉position专用扣减分支、可选`isPureMarket`、死fallback、8字段手写错误、重复max表达式及单调用包装。不以行数衡量。R019、R012补充未写候选。候选diff/numstat位于业务worktree忽略目录`.local/trd158-review/taste-r4-20261204/`，不是业务修复，也未进入任何分支。
+
+### 本轮反证、未登记
+
+- **bigint `JSON.stringify` replacer就地书写**：仓库内Metrics、DecodeError、subaccount、sdk/hash等多处均就地书写，sdk/http有私有`bigIntReplacer`但未导出，不存在共享helper。PR写法与仓库惯例一致，不登记。
+- **`GMSOL_COMPUTE_UNIT_PRICE_MICRO_LAMPORTS`移入`solReserve`**：builder反向依赖reserve模块看似倒置。但provider同步导入`solReserve`，若常量留在builder，会把WASM builder拉进provider依赖；同文件已有validator常量`GMSOL_MAX_COMPUTE_UNIT_PRICE_MICRO_LAMPORTS`作先例。保留现状。
+- **`preparedWalletAccounts`与`accountPreparationCosts`的owner/space判定相同**：若采纳R005，前者整体删除，判定自然消失；不单独为两处提取predicate。这与第三轮“不合并三处初始化成注册表”的结论一致。
+- **`getGmsolTransactionFailure`返回Error而名为get…Failure**：属于命名偏好，可在实施R012/R017时顺手改名，不登记为问题。
+
+### 本轮结论
+
+整体结论仍为**需修改**，由既有R001/R008决定。R015–R019是非阻断维护建议，但候选已经证明可以无行为差异地落地。建议在原开发线修R001/R008时一并采纳R016/R017/R018，R015、R019顺手处理。修复后沿原编号复审最终组合，保留账本中资金、floor、恢复、unknown及EVM的保护。本轮没有改业务分支、PR、Linear，也没有浏览器或链上操作。
 
 ## R001：独立依据与最小反例
 
