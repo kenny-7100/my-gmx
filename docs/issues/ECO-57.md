@@ -11,3 +11,9 @@ PR检查含一项失败，其他多项成功，本轮未查失败日志归因、
 角色：只读查询。用户询问 Stats 最近是否改版；刷新官方 `release`/`master` 并核对 PR 与最终源码。#3396 于北京时间 12 月 3 日 20:45:30 合入 release（`891cc0d0bd`）；[Release 138 #3422](https://github.com/gmx-io/gmx-interface/pull/3422) 于 12 月 4 日 01:35:20 合入 master。当前 release `265d902475`、master `f34a4c5592` 均包含改版；本次查询所在个人基础 `solana-integration` 尚不包含，未合并业务代码。
 
 `src/App/MainRoutes.tsx` 的 `/stats` 已从 `DashboardV2` 切到懒加载的 `pages/Stats/StatsPage`，`/dashboard` 仍重定向。新页面按 DES-94 分为 Overview、Fees、Protocol、Liquidity 四个页签，替换旧总览、token 卡片、buyback dashboard 和 markets list 的单页布局。图表按文档读取 `https://stats.apps.gmxinfra.io/v1/stats/charts/<id>`，五分钟刷新；all-time totals 继续读取 GMX API 的 protocol summary，覆盖 V1/V2/Solana，不能把其口径与始于 2023 年 7 月的图表历史混同。四页签及数据来源已由最终源码核对；Solana 模式入口限制仍保留。本轮未打开生产页面、核对部署或验证线上数据，不把 master 合并等同生产页面验收，也未重新核验 Linear 状态或历史失败检查。
+
+## 旧页面接口兼容性核验（2026-12-04）
+
+用户进一步明确关注底层接口及运行旧版是否要重新对接。对比 #3396 的父版本与最终合并，`getStatsPageApiUrl` 是新增入口；原 `getUiStatsApiUrl`、SDK summary/timeseries 请求、API host 配置、backend 与 indexer 配置未在该 PR 更改。新页仍使用原 summary。结论：当前个人基础保留的旧 Dashboard 无需因这次改版改接新图表 API；新图表文档与旧 summary/timeseries/GraphQL 不是相同契约，不能仅替换 base URL。若在最新代码中恢复旧 UI，则还需恢复本 PR 删除的旧组件/hooks/import，属于源码依赖恢复，不代表旧后端已下线。
+
+本轮携带 localhost Origin 实际只读请求：Arbitrum GMX API 的 `stats/summary?networks=solana`、`stats/timeseries`（fees.total、none、Solana、近七天），Arbitrum/Avalanche V1 server 的 `total_volume`、`position_stats`，三条 EVM 链 Subsquid 的总交易量/总费用 GraphQL 与 Goldsky 的 userStats，以及 Arbitrum/Avalanche `buyback/weekly-stats`，共 14 项旧接口检查均 HTTP 200、返回预期顶层结构及 `Access-Control-Allow-Origin: *`，GraphQL 均有数据且无 errors。新图表 `trading-summary` 也为 200，但结构为 id/fees/kind/unit/volume/dataThrough，区别于原 summary 的 meta/totals/byNetwork/byVersion。边界：仅验证这些请求当前可达及样本结构，未核验各索引数据新鲜度、全部时间窗口、RPC/链上 multicall、完整页面或任意更早历史版本；不承诺旧服务长期保留。未修改业务或外部状态。
