@@ -61,9 +61,9 @@
 
 **维护性review要给能落地的删减边界（2026-12-03，TRD-116第九轮）：** 先比较真实owner的输入/单位/未知与失败语义，再建议复用。Pools费用/rent读取可承接已有Solana成本入口，PDA/ATA包装可接已有原语，但Token-2022不能套Classic-only helper，Storage吞异常不能替代fail-closed pending/floor，向上/向下舍入的同名minimum也不能机械合并。跨runtime/controller的一个副作用只保留一个owner；memo依赖整个新快照时，输入或周期render仍可能反复构造WASM，先缩窄实际依赖而非共享可变simulator。对照/探针支持局部简化不等于已经修复、量化性能或验证新上游组合。具体来源、已复现的双刷新/重算与最小方案见[第九轮维护性review](trd-116-review-findings.md#第九轮维护性架构复用与局部精简)；此前PDA建议只补证，不重复登记。
 
-**2026-12-04 TRD-158精简补证：** 同一事实复用优先于再次轮询：余额为0不能推导ATA缺失，可在原解码快照保留初始化事实供Max；GMSOL user PDA仍归domain，不能为合并请求让generic balances依赖协议布局。原因与已发生效果正交时，删重复枚举、保留独立原因和准备恢复，比叠加UI互斥条件更直接；120组合真实classifier/DOM/WSOL差分通过，尚非已实施修复。复用RPC helper还要逐项核对caller RPC与全局RPC、signal/timeout和slot floor，不能只看同名method/相同encoding。见[维护性专项及证据](trd-158-review-findings.md#第三轮维护性架构复用与精简验证2026-12-04)，在R005/R012/R013原编号接续，不重复报问题。
+**2026-12-04 TRD-158精简补证：** 同一事实复用优先于再次轮询：余额为0不能推导ATA缺失，可在原解码快照保留初始化事实供Max；GMSOL user PDA仍归domain，不能为合并请求让generic balances依赖协议布局。原因与已发生效果正交时，删重复枚举、保留独立原因和准备恢复，比叠加UI互斥条件更直接；120组合真实classifier/DOM/WSOL差分先证明候选可行；后续已在原需求线实施，余额/Max实际hook和错误降级恢复另有组合验证。复用RPC helper还要逐项核对caller RPC与全局RPC、signal/timeout和slot floor，不能只看同名method/相同encoding。见[维护性专项及证据](trd-158-review-findings.md#第三轮维护性架构复用与精简验证2026-12-04)，在R005/R012/R013原编号接续，不重复报问题。
 
-**2026-12-04 TRD-158第四轮补证：** 删除一个消费者（如硬拦截）后，回查它留下的单调用包装、可选参数和默认值是否仍有调用方意义。不要借用另一个输入（如把`rent`置为undefined）表达“数据未就绪”，在消费处一次解析就绪状态即可。成本若在一处累加、在另一处按kind反向扣减，应收敛为单一“每项成本”函数，并用判别联合替代只对某一kind有意义的可选字段。新增字段已能表达事实时（`failure`对象），删除并行布尔（`failed`）；能被现有工厂逐字段等价生成的错误不要手写。以上在候选上用tsc/lint/338项定向测试证明行为不变，见[第四轮](trd-158-review-findings.md#第四轮实现品味与精简候选2026-12-04)。
+**2026-12-04 TRD-158第四轮补证：** 删除一个消费者（如硬拦截）后，回查它留下的单调用包装、可选参数和默认值是否仍有调用方意义。不要借用另一个输入（如把`rent`置为undefined）表达“数据未就绪”，在消费处一次解析就绪状态即可。成本若在一处累加、在另一处按kind反向扣减，应收敛为单一“每项成本”函数，并用判别联合替代只对某一kind有意义的可选字段。新增字段已能表达事实时（`failure`对象），删除并行布尔（`failed`）；能被现有工厂逐字段等价生成的错误不要手写。以上先在候选上用tsc/lint/338项定向测试证明行为不变；后续原需求线组合修复及445项验证见[逐项修复](trd-158-review-findings.md#逐项决策与修复2026-12-04)，历史候选见[第四轮](trd-158-review-findings.md#第四轮实现品味与精简候选2026-12-04)。
 
 **新网络流水线要与同仓库已有流水线逐层对照（2026-12-03，TRD-116第十一轮）：** 为同一协议新增第二条交易流水线（如Pools对照订单）时，逐层检查已有实现：交易解码与canonical校验、钱包消息校验、store指令解码、预算/费用常量、RPC超时与主网校验、签名状态、pending记录转换、SWR刷新key、错误分类、explorer与精度常量。只看新文件内部是否整洁，会漏掉“同一策略两份副本”的问题；还要确认已具名的上限没有被写成字面量。用小差分探针证明可替换（本轮订单解码器以空LUT替换流动性解码器，真实SDK交易12项一致），再建议删除。同时保留必要差异：slot语义不同的tracker、需要minContextSlot的分批读取、协议不同的事件布局都不应合并。 后续P3复核已用六种实际计划funding逐字段差分及订单/Pools回归落地共享原语；保留空LUT、独立ABI白名单、主动主网检查、严格存储和签名前后校验。render-prop/lazy边界与controller纯推导抽拆则因收益不足跳过，不把源码重复一律升级为必须重构。取舍见[十九项评估](trd-116-review-findings.md#p3-verification-20261203)。见[第十一轮](trd-116-review-findings.md#第十一轮与已有交易层和lib原语逐层对照)。
 
@@ -162,7 +162,7 @@
 
 ## RL-03 资格条件属于具体用途
 
-**已资助、已初始化、仍需支付分开判断（2026-12-04，TRD-158深度review）：** 合法空System ATA不能当作已初始化token账户，但关联账户程序只补rent差额；保守预算若只做initialized/absent二分，仍可能错误拒绝足额多步动作。用固定WASM合法计划、独立rent算式和初始化账户对照核验首次签名资格，不把少见可构造状态说成实链普遍故障。钱包资产列表需全mint与Max准备预算只需可用抵押mint属于不同消费者，不能机械共享过滤。具体反例、归因及未修复状态见[TRD-158 R001/R005](trd-158-review-findings.md#r001独立依据与最小反例)。
+**已资助、已初始化、仍需支付分开判断（2026-12-04，TRD-158深度review）：** 合法空System ATA不能当作已初始化token账户，但关联账户程序只补rent差额；保守预算若只做initialized/absent二分，仍可能错误拒绝足额多步动作。用固定WASM合法计划、独立rent算式和初始化账户对照核验首次签名资格，不把少见可构造状态说成实链普遍故障。钱包资产列表需全mint与Max准备预算只需可用抵押mint属于不同消费者，不能机械共享过滤。后续原需求线已只抵后续未准备、不可执行且空数据/space0的System ATA，按地址一次、封顶rent；exact/少1lamport回归恢复原实现时失败。具体反例及归因见[TRD-158 R001/R005](trd-158-review-findings.md#r001独立依据与最小反例)。
 
 **支付来源与错误scope按真实消费者划界（2026-12-03，TRD-116）：** GM-as-pay的资格取实际LP支付字段余额，不能继承无关collateral源失败；同一readiness须贯通review、confirm回调与sender，已有review后余额变unknown也撤销资格，不能仅禁按钮。owner级pending继续全局阻断，无pending失败绑定opaque intent，已知失败恢复保留经验证pool identity；全局storage/refresh/gate错误清旧失败scope，避免被上一intent隐藏。保留SOL/rent独立预算、严格存储及钱包锁，见[逐项评估R015/R037](trd-116-review-findings.md#open-verification-20261203)。
 
@@ -215,7 +215,7 @@
 
 **RPC 数值解码与诊断不能遮蔽错误（2026-12-04，TRD-158 实测）：** Kit 的真实 simulation 响应会把 InstructionError / Custom 数字升为 bigint；普通数字 mock 不能覆盖该边界。归因前急切 JSON.stringify(err) 会先抛序列化异常，丢失可信 System transfer 不足证据。原始 error/logs 保留给分类器，诊断单独安全转换 bigint；使用真实 RPC decoder 复现并反证无 System 证据时不误报 SOL。实际钱包账户须从用户当前连接读取，本地 mnemonic 配置地址与扩展所选账户不等同；先核对 owner/fee payer 条件，不能只凭余额建议充值。见 [TRD-158 恢复验收](issues/TRD-158.md#恢复浏览器验收与-bigint-错误修复2026-12-04)。
 
-同日深度review补充：错误对象新增raw failure字段不等于诊断可用。TRD-158新增typed不足包装后，外层transaction error→typed error→RPC error超过现有parseError深度，最终toast只取顶层message、metrics不读新字段，受控真实sender和生产metrics事件构造验证原始证据丢失。修复应接现有有界、可序列化诊断契约并保留用户主文案，不全局扩大EVM parser或只断言对象有字段；本轮只发现未修复，见[R008](trd-158-review-findings.md#r008对象保留不等于诊断保留)。
+同日深度review补充：错误对象新增raw failure字段不等于诊断可用。TRD-158新增typed不足包装后，外层transaction error→typed error→RPC error超过现有parseError深度，最终toast只取顶层message、metrics不读新字段，受控真实sender和生产metrics事件构造验证原始证据丢失。后续修复接现有ErrorLike.data并保留用户主文案，不全局扩大EVM parser；诊断转字符串须显式读Error非枚举message/cause、处理bigint/循环并限制长度，不能只spread Error。实际sender三阶段、parser/debug和生产metrics sink均核到证据，预算拒绝数值也要到出口；复用RPC helper另须保留caller RPC及已知fee/rent无需查日志的短路。修复证据见[逐项修复](trd-158-review-findings.md#逐项决策与修复2026-12-04)，原反例见[R008](trd-158-review-findings.md#r008对象保留不等于诊断保留)。
 
 同日验收补充：共用失败契约从 generic error 改为携带失败签名后，除了 sender/classifier 新测试，还需运行原 Hook 的 pending 查回消费者。TRD-158 补测发现旧用例仍断言 signatures=[]；按需求保留签名并断言 generic Custom(1) 的 insufficientSol=false，不能为旧测试绿而恢复丢证据行为。真实钱包重复弹窗按链上签名与具体诊断判断，聊天确认序号不等于链上交易序号；本轮 SL 过期与撤单120秒超时均无成功广播，重建后成功，未放宽保护。见[本地验收收尾](issues/TRD-158.md#本地自动化与授权实链验收收尾2026-12-04最新)。
 
