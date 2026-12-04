@@ -5,3 +5,9 @@
 PR与release路由表明新Stats替换原`/stats`、使用真实Stats API、总量包括EVM与Solana；Solana模式仍保留EVM-only提示，菜单没有开放Stats，不能把跨链统计等同Solana专属页面已交付。它属于其他项目的新成果，不把已取消FESOL-79标为完成或自行恢复范围。需求正文仍有未更新的早期“未push”说明，以实际PR/代码区分阶段。
 
 PR检查含一项失败，其他多项成功，本轮未查失败日志归因、生产部署/数据及页面验收，也未修改业务或Linear。该合并使release比交易preview报告同步基线`8d7bff4ce8`多24条commit；交易最终组合需重核。范围与证据见[整体报告](../solana-progress-2026-12-03.md)。
+
+## 改版与发布分支核验（2026-12-04）
+
+角色：只读查询。用户询问 Stats 最近是否改版；刷新官方 `release`/`master` 并核对 PR 与最终源码。#3396 于北京时间 12 月 3 日 20:45:30 合入 release（`891cc0d0bd`）；[Release 138 #3422](https://github.com/gmx-io/gmx-interface/pull/3422) 于 12 月 4 日 01:35:20 合入 master。当前 release `265d902475`、master `f34a4c5592` 均包含改版；本次查询所在个人基础 `solana-integration` 尚不包含，未合并业务代码。
+
+`src/App/MainRoutes.tsx` 的 `/stats` 已从 `DashboardV2` 切到懒加载的 `pages/Stats/StatsPage`，`/dashboard` 仍重定向。新页面按 DES-94 分为 Overview、Fees、Protocol、Liquidity 四个页签，替换旧总览、token 卡片、buyback dashboard 和 markets list 的单页布局。图表按文档读取 `https://stats.apps.gmxinfra.io/v1/stats/charts/<id>`，五分钟刷新；all-time totals 继续读取 GMX API 的 protocol summary，覆盖 V1/V2/Solana，不能把其口径与始于 2023 年 7 月的图表历史混同。四页签及数据来源已由最终源码核对；Solana 模式入口限制仍保留。本轮未打开生产页面、核对部署或验证线上数据，不把 master 合并等同生产页面验收，也未重新核验 Linear 状态或历史失败检查。
