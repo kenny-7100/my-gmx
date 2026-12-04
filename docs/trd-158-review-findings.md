@@ -21,14 +21,19 @@
 | R002 | P3 / advisory Max 一致性 | 已证实、非阻断建议 | 新 prepared-wallet 读取丢 slot，较旧“账户缺失”响应可覆盖较新“已存在”：1 SOL 样本 Max 976,555,560→972,477,000 lamports。 | `preparedWalletAccounts.ts:19`、provider SWR；真实 fetcher/Provider/SWR/Max 函数受控探针，200→100响应。 | Max 明确允许缓存保守，sender仍模拟，因此不作为签名安全或需求阻断。若收敛一致性，应在原读取 owner 保留scope/slot并按确认floor读取，不建设独立全局缓存；不可把普通 poll 提升为全来源floor。 |
 | R003 | 排除 / 错误归因假设 | 受支持链路未证实，排除正式 finding | 任意日志可构造“顶层捕获 System CPI 不足后因另一原因失败”，但固定协议支持的 prepare/create/close 路径对应 System transfer/ATA CPI 用 `?` 传播；找到的 catch 在 keeper execute，非本 sender 签名动作。 | `transactionFailure.ts:24`；固定 `7fe40082` 的 user/order/execution_fee/token 读取。 | 不用不可达日志报当前 bug；保留程序边界日志测试及 future-helper 消费边界。 |
 | R004 | 排除 / owner 切换假设 | 已反证 | 怀疑 prepared-wallet SWR 跨 owner 保留旧数据；实际本项目 `SWRConfigProp` 没启用 keepPreviousData，key 已含 owner。 | `src/App/swrConfig.tsx`、provider:188。 | 不把旧 GMTrade 的 keepPreviousData 教训机械套到此项目；仍单独检查同 owner 的 slot 问题 R002。 |
-| R005 | P3 / 维护与数据范围 | 已证实、非阻断建议 | prepared-wallet 每次轮询独立派生/读取45个Classic mint ATA，加user共46账户，实际可用抵押mint仅7个，38个其余mint不参与任何本入口Max。 | `preparedWalletAccounts.ts:12`；静态配置枚举45/7；两实际Max消费者均只传pool long/short。 | 从受支持markets的抵押mint并集派生，保留一批全市场可复用读取，避免每个所选市场建缓存。不要将此建议套到“钱包资产列表应读全部币”的 #3195。 |
+| R005 | P3 / 维护、数据owner重复 | 已证实、非阻断建议（第二轮修订根因与建议） | prepared-wallet 每次轮询独立派生/读取45个Classic mint ATA，加user共46账户，实际可用抵押mint仅7个。**第二轮补充：** 既有 `fetchSolanaBalances`（`useGmsolWalletBalances`，同owner、同`GMSOL_TOKENS`、同ATA派生）已在同一全局`refreshInterval`下读取这些ATA，只是把“缺失”折叠为`0n`；新SWR对同批账户形成第二套请求、快照、错误与刷新责任，key还以内联字面量出现在query、`onConfirmed` mutate与测试三处，旁边已有`getSolanaBalancesKey`工厂模式。 | `preparedWalletAccounts.ts:12`；`lib/solana/balances.ts:66-101`；Provider `:166`、`:189`；静态配置枚举45/7。 | 优先在现有余额owner保留“ATA已初始化”事实（或在同一读取里附带user PDA），由Max消费，删除第二次全量ATA轮询；不能改变余额“缺失=0”的展示语义。若坚持独立读取，至少收窄到抵押mint并提key工厂。依据RL-01“共享hook不等于单一数据owner”及“SWR刷新key逐层对照”。不套用到#3195“钱包资产列表应读全部币”。 |
 | R006 | P3 / 明确测试规范、质量 | 已证实，待精简 | 功能增量新增475行测试、296行TS生产代码，约1.60倍；整单不是可豁免预算的纯math/codec模块。存在可合并案例及未满足volume门槛的单纯透传检查。 | numstat；`preparedWalletAccounts.spec.ts`、classifier和sender新增cases，具体命名见下文。 | 精简组织、移出不准入案例，不按比率删除gated资金保护。本轮未证明所有475行必要，也未形成可无损删除全部179行的补丁。 |
 | R007 | P3 / 明确编码规范 | 已证实 | 新增 `getGmsolRemainingSolCosts(costs, currentIndex, minContextSlot)`、`fetchSolanaTransactionFailure(rpc, signature, error)` 使用三个位置参数，未遵循3+参数采用object的现行规范。 | `accountPreparationCosts.ts:19`、`transactionFailure.ts:45`；code-guidelines “Object Parameters for 3+ Arguments”。 | 局部改object参数及既有调用；不用扩展为全仓库重构或偏好争议。 |
-| R008 | P2 / 诊断AC、真实消费者 | 已证实，需修改 | 新typed不足错误保存原始error/logs，但classifier只取顶层message；遥测parseError最多depth1且不读transactionFailure。外层transaction wrapper→不足错误→原始RPC错误多一层后，最终调试/遥测丢掉原始preflight原因和System transfer证据。 | `errors.ts:7` → classifier:33、`Metrics.pushError:258` / `sendTxnErrorMetric:1039`；真实sender与生产parser/metrics探针。 | 在现有Solana错误边界把有界、可序列化诊断接入ErrorLike.data等已被消费的契约；保留用户主文案，不全局扩大EVM parser深度，不只留无人读取字段。 |
+| R008 | P2 / 诊断AC、真实消费者 | 已证实，需修改 | 新typed不足错误保存原始error/logs，但classifier只取顶层message；遥测parseError最多depth1且不读transactionFailure。外层transaction wrapper→不足错误→原始RPC错误多一层后，最终调试/遥测丢掉原始preflight原因和System transfer证据。 | `errors.ts:7` → classifier:33、`Metrics.pushError:258` / `sendTxnErrorMetric:1039`；真实sender与生产parser/metrics探针。 | 在现有Solana错误边界把有界、可序列化诊断接入ErrorLike.data等已被消费的契约；保留用户主文案，不全局扩大EVM parser深度，不只留无人读取字段。**第二轮补充边界：** 签名前剩余预算拒绝`sendOrderTransactions.ts:499`仍`new GmsolInsufficientSolError()`无参，postWallet/reserve数值完全不进入任何诊断；同一修复应一并携带有界数值，不另开编号。 |
 | R009 | 排除 / 冗余读取假设 | 未证实为独立功能问题 | helper读取later preparations，即使部分已由current准备；固定WASM普通单动作样本均单交易，真实附带单两步需要读独有escrow，未发现可独立报告的常见无谓阻断。 | 纯/双币种×5 kinds×有/无LUT实际plan形状探针。 | 不把人为重复ATA用例推广成当前builder普遍冗余；数据范围建议归R005。 |
 | R010 | 验证边界 | 明确保留，不算缺陷 | 本轮未重新实链制造余额竞态、精确lamport耗尽、failed-chain signed-pending整页重载或穷举市场/钱包；release重定向及必需CI未发生。 | 仅离线review；既有真实样本与四场景用户反馈见issue。 | 受控故障/存储恢复不等于真实网络/keeper/整页恢复；不得关闭全部AC或称release就绪。 |
 
-两个P2需求/功能发现，两个P3明确规范项，两个P3非阻断建议，三个排除项及一项验证边界。它们不是“十个bug”。
+| R011 | P3 / 明确规范、已具名常量 | 已证实 | `isSolanaInsufficientFunds`用字面量`"11111111111111111111111111111111"`判断System program，测试也另写一份；同目录`lib/solana/balances.ts`已从`config/gmsol/program`导入`SOLANA_SYSTEM_PROGRAM_ID`，依赖方向已有先例。 | `transactionFailure.ts:31`、`__tests__/transactionFailure.spec.ts:5`、`balances.ts:14`。 | 改用现有具名常量，测试同源导入；不新建常量文件。依据RL-01“已具名的上限没有被写成字面量”。 |
+| R012 | P3 / 复用、归因韧性 | 重复调用已证实；瞬时null影响PLAUSIBLE | `fetchSolanaTransactionFailure`手写`getTransaction`(json/confirmed/v0)，与`lib/solana/rpc.ts`现有`fetchSolanaTransaction`参数逐项重复，却不复用其403→`SolanaRpcForbiddenError`区分；catch全吞，null回执单次即返回。确认状态后立即读历史在负载均衡节点上可能暂时null，则真实落链System转账不足只显示通用失败，且无遥测可区分“无日志”与“非SOL”。 | `transactionFailure.ts:55-71`、`rpc.ts:142-158`；`sendSignedTransaction.ts:696-699`、`pendingSubmission.ts:124-127`两消费者；sender测试默认`getTransaction: respond(null)`只证明verdict保留。**反证：** 2026-12-04只读探测`rpc.gmx.io/solana/{fallback,dev}`的`getTransaction`均HTTP200并返回本PR真实签名回执，旧3337“代理403”经验当前不成立，不升级为生产必然失败。 | 复用`fetchSolanaTransaction`（或在其上加有界短重试），保留“failed verdict不因日志缺失回退unknown”；不新增全局重试框架。是否值得补短重试由Kenny取舍；只做复用即可消除重复。 |
+| R013 | P3 / 状态建模、维护 | 已证实、非阻断建议 | 同一事实双写：`failure`枚举含`"insufficientSol"`，又新增可选`insufficientSol?: boolean`；UI用`insufficientSol && failure !== "insufficientSol"`互斥渲染，store在unknown分支须同时手动清两处（`failure=undefined`与`insufficientSol=false`）。该字段是类型中唯一`?:`，与其余显式`| undefined`字段风格不一致，初始状态构造处不赋值。 | `types.ts:14-15`、`classifyOrderFailure.ts:32,54`、`GmsolOrderNotificationStore.tsx:233-235`、`SolanaOrderStatusNotification.tsx:109,142`。 | 二选一保留单一来源：推荐保留必填`insufficientSol: boolean`、删除枚举成员，UI对其独立渲染一行，`prepared`/`paySetToWsol`语义不变；须保留unknown清零与准备+不足同时显示的现有回归。品味/维护建议，不称bug。 |
+| R014 | P3 / PR表达规范 | 已证实 | PR正文约1,170词，包含个人环境（Kenny Chrome、Phantom、`localhost:3028`）、排障时间线（fixture精度首轮错误、早先重试过期、钱包余额快照），并列391/142/240/103/28多组重叠计数，reviewer难找出本PR新增行为与必需证据。 | PR #3424 body；本地[PR表达规范](linear-development-workflow.md#commit分支与-pr-表达规范)“不写个人环境”“不复述排障时间线”“Validation只列实际命令与结果”。 | 压缩为问题→行为→依赖、一组定向测试命令与结果、关键覆盖缺口；实链签名与矩阵细节留在issue记录。修改PR正文需Kenny交付指令，本轮不改。 |
+
+两个P2需求/功能发现，三个P3明确规范项（R007、R011、R014），五个P3非阻断建议/维护项（R002、R005、R006、R012、R013），三个排除项及一项验证边界。它们不是“十四个bug”。
 
 ## 高风险约束账本
 
@@ -48,7 +53,15 @@
 
 ## 当前结论
 
-只读深度review完成，**当前不适合标记人工review就绪**。先处理R001/R008，再精简R006并对齐R007；R002/R005为非阻断维护建议。修复后沿原编号补证，保留unknown、WSOL、钱包rent floor及EVM反例，不重审3337整个diff。审查目标完成不意味着产品修复完成。
+只读深度review完成，**当前不适合标记人工review就绪**。先处理R001/R008，再精简R006并对齐R007/R011，收短PR正文R014；R002/R005/R012/R013为非阻断维护建议，其中R005修订后建议复用既有余额owner而非仅收窄mint。
+
+### 第二轮补充（2026-12-04，同一head）
+
+同一head `9515816dec`、base `5ef58eead9`复核，PR仍Draft，0 review / 0 行内评论，仅两条Pages机器人评论。逐行复读36文件生产diff，逐个反证候选：
+
+- **已反证、未登记：** 准备钱包账户加载中时reserve为`undefined`会否让Max按零预留——`getMaxAvailableTokenAmount`对同源fee未定义返回`isFeeLoading`，不放行；`isPure ? 1 : 2`的每单escrow假设——validator固定`swapPathLength: 0n`，pay只能是pool mint，无第三个mint；本地化——10个catalog仅替换msgid，zh/de译文存在；旧文案无残留生产引用。
+- **新登记：** R011–R014；R005修订根因（与既有余额读取重复）及R008补充边界（预算拒绝无参）。
+- **验证边界：** 本轮仅源码追踪与一次只读RPC探测（`getTransaction`两路HTTP200），没有新增测试运行、钱包操作或业务修改；R012瞬时null与R013替代方案未做探针，故分别标PLAUSIBLE和建议。修复后沿原编号补证，保留unknown、WSOL、钱包rent floor及EVM反例，不重审3337整个diff。审查目标完成不意味着产品修复完成。
 
 ## R001：独立依据与最小反例
 
