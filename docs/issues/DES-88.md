@@ -1,5 +1,19 @@
 # DES-88 — Solana Earn 设计代码交接
 
+## Earn 前端交接就绪评估（2026-12-04）
+
+角色：需求与代码交接分析，非完整 PR 自审或功能验收。核对正式 UI head `61a50ac83b83471406cecbef030008b66feeb2a8` 与 TRD-115 全文、DES-88 产品/体验确认、正式 review；当前 release 固定为 `265d90247546a5934759d8033a8deab03239f9d4`。
+
+结论：**设计主体可承接，前端现在可做 refining、数据映射并在需求分支接续实现；正式 UI PR 尚未完成技术收尾，不能称已合入或 Earn 功能完成。** 不要求设计师先实现 TRD-115 的数据能力，不从零重写已交付 UI。DES-88 Done 可解释为设计交付完成，无需仅因业务未接而退回；PR 收尾与业务接入分别跟踪。
+
+- 已有 Solana Portfolio/Discover 路由、两 tab、Summary、GT/LP 面板、GM/GLV 资产卡片与 FAQ；Chloe/Tano 的设计确认可复用。`useSolanaEarnData` 仍只有钱包会话，`gt/lp=undefined, assets=[], isLoading=false`，不存在真实资产/收益交付。
+- UI PR 内最小收尾：处理[余额未知误显示零资产的未解决 review](https://github.com/gmx-io/gmx-interface/pull/3211#discussion_r4773590128)、同步 release 解决冲突、完成技术 review。只读 `git merge-tree --write-tree` 确认当前冲突仅在十份 `src/locales/*/messages.po`，MainRoutes/FAQ 自动合并；未实际解决或验证合并产物。七项 CI 成功只覆盖现有 PR，不能证明解冲突后的组合通过。
+- 接入边界：`SolanaEarnAsset` 沿用 EVM 的 `GlvOrMarketInfo`/多链 balances，`GmGlvAssetCard` 仍使用 `PLATFORM_TOKEN_DECIMALS=18`、ContractsChainId 和 `/pools/details` 的旧路径/查询参数；不可直接传 Solana 原始 9 位 LP 数量。接入方须适配精度、链标识/徽标、目标页面及 Buy/Sell 行为，尽量扩展既有组件，避免另造平行卡片。
+- `SolanaEarningsOverview` 的 portfolioBreakdown 被 `!gt || !lp` 一并阻断：只有持仓/估值可用、GT 或 LP 历史暂不可用时，总资产也显示 N/A。接入应按模块表达 loading/unavailable/error/confirmed-zero，不让独立的持仓估值依赖收益齐全；资产列表/入口 redirect 也需使用真实已知状态，不能把未知余额认作零。
+- GT decimals=7 带待确认注释，GT 两个导航与文档链接明确占位；types 是消费者字段清单，非已确认上游契约。这些属于接续对齐项，不因有链接或 bigint 类型即判可用。
+
+数据接入/跨任务依赖集中见 [TRD-115 本轮评估](TRD-115.md#earn-前端交接与实施切片2026-12-04)。本轮仅静态追踪真实调用链与合并预演，未新跑浏览器、构建、测试或链上交易，未修改他人分支、Linear、PR 或发布评论。
+
 ## web3 UI 交付状态复核（2026-12-04）
 
 角色：只读交付调查。实时Linear已Pasha/Done，completedAt为12月1日23:52北京；这关闭设计任务，不代表PR或真实功能完成。正式[#3211](https://github.com/gmx-io/gmx-interface/pull/3211)仍OPEN/非Draft/REVIEW_REQUIRED/CONFLICTING，head `61a50ac83b`，返回7项SUCCESS；12月1日记录的MERGEABLE已过期。timgmxio于12月3日01:50北京留[inline评论](https://github.com/gmx-io/gmx-interface/pull/3211#discussion_r4773590128)：余额不可用时不应对所有已连接钱包显示No GM or GLV yet，应显示N/A并仅对确认零余额显示空态；不是批准。PR正文仍明确数据未接、N/A/占位链接。对应TRD-115仍Backlog/未分配/无cycle，未发现专属业务交付PR。
