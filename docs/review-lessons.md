@@ -273,6 +273,8 @@
 
 ## RL-06 原生单位与计算顺序
 
+**有符号显示值与非负金额转换分开（2026-12-04，TRD-116）：** 共享费用展示把负price impact的USD20直接传给 `gmsolUsdToAppUsd`，用户输入金额即因非负assert抛错、整页进入ErrorBoundary。复用单位函数前核对sign契约；对PnL／impact等有符号量，在caller先转换绝对值再恢复符号，保留原金额函数的非负／范围校验。不要通过放宽公共helper、吞异常或归零负值掩盖缺陷。补充实际报错负值、0、正值的回归并检查消费者的负影响提醒；本会话按用户要求仅写入、未运行，最终统一验证，详见[输入崩溃记录](issues/TRD-116.md#输入金额崩溃修复验证仍延期2026-12-04)。
+
 **正数输入还须检查原生输出与最小接收（2026-12-02，TRD-116第三轮）：** 真实固定WASM中1atom GM存入已存在GLV可舍入出0 GLV，SDK计划仍可编码min_receive_amount=0并含执行费；“输入>0”和“quote对象存在”不能证明动作有有效输出。按动作在quote/最终review/签名前重算处保持同一约束，并对照固定程序是否也接受0≥0；不能假定链上一定替UI拒绝。区分零预期输出、正1atom但滑点后minimum为0、刚够正数及正常数值，不硬加USD门槛，也不误禁合法单边取出的另一侧0。两段动态证据与未广播边界见[R011](trd-116-review-findings.md#r011)。 第五轮同一固定fixture的1atom GM/GLV取出也得到两侧输出/minimum均0，真实unsigned计划仍通过并含执行费；独立GM controller仍canReview。检查应覆盖withdrawal两侧合计有效输出，同时保留合法单边取出，不能仅修GLV deposit分支；未推断GLV中间舍入后的keeper结果或实际burn。
 
 **显示归一化不可直接反写协议值（2026-11-30，#3337）：** `a924bf7`的unlimited price已经过API/共享mapper的decimals变换，不能只与手填EVM常量做相等比较；`8b7dbfc`只改价格时保留原sizeDeltaUsd/full-close sentinel，避免显示用仓位大小覆盖“全仓”语义。沿API→mapper→display→editor→builder追有限值、无限值、0、未指定和未修改；只改一字段时断言其他字段的存储含义保留，用真实转换输入验证。见[值语义复盘](solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)。
