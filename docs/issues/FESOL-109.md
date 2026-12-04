@@ -1,5 +1,17 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## 每日讨论文档全表刷新（2026-12-04 14:18，北京时间）
+
+按用户明确授权更新同一[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，线上沿用英文、聊天提供完整中文。实时读取原35条TRD/DES/INF的正文、负责人、cycle、关系、附件与评论，新增读取151子任务305；所有评论无下一页、文档无评论。Cycle2项目18项分页结束，排除207普通维护（现Done）及119 Duplicate后仍16条有效Solana需求，另7条共同事项；305无cycle，不重复计量。本轮未改issue字段或发布评论。
+
+- 新客服[#3427](https://github.com/gmx-io/gmx-interface/pull/3427) `7fa40a10d5`，OPEN/非Draft/MERGEABLE/REVIEW_REQUIRED，11成功4跳过；新增[TRD-305](TRD-305.md)为151子任务，Sulliven/Todo/3点/无cycle，跟进自测、review修复、测试反馈、真实Intercom与EVM验证。Deferred交易错误实现仍在父项，独立交付不代表整单完成。
+- 新SOL反馈Draft [#3424](https://github.com/gmx-io/gmx-interface/pull/3424) `db344f3608`，base为3337分支，MERGEABLE、无approval decision，只有两Pages成功；常规测试workflow不覆盖此临时base，3337合并后须retarget/revalidate。158已无Needs Response标签；复用既有记录的391项定向/构建、unsigned probe及后续用户手动确认Phantom主网局部验收。真实恢复重试过期、错误/竞态及完整矩阵仍开放，PR正文尚未接入后续签名验收，未在本轮重测。
+- #3337 `5ef58eead9`现七检查成功但CONFLICTING；#3377/#3378的head未变，现CONFLICTING，原AccountDashboard失败仍在；#3362仍六成功/冲突，#3335仍closed未合并。主表仍10灰5绿（136例外），实际九行PR已合并。
+- Pools [#3407](https://github.com/gmx-io/gmx-interface/pull/3407) `7d0c942dd4`仍Draft/冲突/两Pages成功；撤掉R013/R015/R035未修旧结论，补后续修复及R049证据。Divhead于12月4日01:49评论：掉单未知请求长期锁pending、最新3337编译/expiry组合及prepare路径精简建议；这是人工反馈/提案，尚未实施或同意。R017/R039/R044与最终release组合仍开放，原24冲突仅是8d7bff4ce8上的历史预演，当前release已265d902475。
+- API [#409](https://github.com/gmx-io/gmx-api/pull/409)于12月4日02:05合main，reader prefetch/DB pool shutdown合计最多8秒，两checks成功；401/402/404仍merged。部署job成功与实际serving revision、预取启用、负载/恢复/consumer验收分开，107/108仍In Progress。
+
+保存回读确认五表数据行23＋15＋9＋11＋1，原引用及原排序完整，新增305；线上updatedAt返回`2026-12-04T06:17:28.414Z`。修正Linear将裸API PR编号自动解析到gmx-synthetics-private的错误富引用，改为带正确gmx-api URL的显式链接并再次回读确认。原始证据及前后文档在忽略目录`.local/table-refresh-20261204/`。本轮没有执行产品测试、构建、钱包签名/广播或部署；需求状态、CI、人工反馈、局部验收与发布严格区分。
+
 ## 项目整体核验（2026-12-03晚间）
 
 角色：只读进度调查。实时101已接续今日新preview：3337 `5ef58eead9`七检查成功，指定Reflectiv真实钱包pass、Kenny独立三项检查、Sulliven保证金验收；review/合并/全链路验收仍开放，12月10日仍验收后条件目标。它替代上午旧head失败及12月1日暂缓旧钱包pass的当前判断。release比预览同步基线新24提交，GitHub现报冲突；PR接口base仍可能返回旧SHA，不能冒充真实release。API main已单SDK3.1.1、部分新main test仍运行，GitHub Solana deploy成功不代替运行revision/流量与消费者验收。151已In Progress，116新修复与剩余证据按最新issue记录，不能沿用上午开放finding清单。完整状态、范围/统计及建议见[本轮报告](../solana-progress-2026-12-03.md)；未修改每日Linear文档、issue或发布消息，未执行产品测试/部署/交易。
