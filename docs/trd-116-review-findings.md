@@ -1037,9 +1037,11 @@ T3最终复审按资金与费用、签名消息、异步状态与恢复、金额
 
 ## R044 — Solana LP表单缺价格影响、USD值及高影响/高费用确认
 
-**状态：待决策（产品/设计）。级别：P2风险。类别：EVM产品一致性；未在本轮量化真实价格影响。**
+**当前状态（2026-12-04）：用户已授权，共享表单与协议显示适配已在原开发线本地实施，待本会话最终统一测试与review，未关闭。级别：P2风险。类别：EVM产品一致性。**
 
-**2026-12-04定向源码核实修正：** 下文“EVM要求确认”不是当前Pools提交路径事实。官方release `265d902475`的useGmWarningState→GmSwapWarningsRow只显示高影响／高网络费warning，useGmSwapSubmitState→useLpTransactions未接强制风险勾选。固定协议`7fe4008292ff`与旧前端最新`ede41879`共同支持：无额外swap paths的GM／GLV取出impact为0；Shift的impact仅来自目标存入报告，费用合计存取两报告；已有GM买GLV无deposit report是合法零费用／impact路径。因此不应继续把这些项目统称待产品设计或缺SDK。基础对齐与现有warning可实施；仍需局部适配的是DepositReport原始正impact与实际cap后奖励的区别、费用／成本符号与同快照。完整来源、矩阵和未测试边界见[两项目核实](issues/TRD-116.md#两项目交易表单口径核实2026-12-04)。本项未实施、未关闭；原状态与下文调查按历史版本保留，不作为新的产品审批门禁。
+实施使用共享主卡片、BuyInputSection、PoolSelector／Pool行、InfoRows／GmFees与warning；按同报价market快照适配正向impact cap、USD单位与真实成本时点，保留交易流程。仅格式化与Vite开发模块转换，未运行测试／类型／lint／build或浏览器验收；业务尚未提交或转入PR。当前切片与后续验证范围见[实施记录](issues/TRD-116.md#detail-交易表单共享组件实施待统一验证2026-12-04)。下文为原发现与核实的历史证据。
+
+**2026-12-04定向源码核实修正：** 下文“EVM要求确认”不是当前Pools提交路径事实。官方release `265d902475`的useGmWarningState→GmSwapWarningsRow只显示高影响／高网络费warning，useGmSwapSubmitState→useLpTransactions未接强制风险勾选。固定协议`7fe4008292ff`与旧前端最新`ede41879`共同支持：无额外swap paths的GM／GLV取出impact为0；Shift的impact仅来自目标存入报告，费用合计存取两报告；已有GM买GLV无deposit report是合法零费用／impact路径。因此不应继续把这些项目统称待产品设计或缺SDK。基础对齐与现有warning可实施；仍需局部适配的是DepositReport原始正impact与实际cap后奖励的区别、费用／成本符号与同快照。完整来源、矩阵和未测试边界见[两项目核实](issues/TRD-116.md#两项目交易表单口径核实2026-12-04)。本段核实时未实施；现已按上方记录本地实施、仍未关闭，下文调查按历史版本保留，不作为新的产品审批门禁。
 
 **证据：** [simulateLiquidity.ts:39](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/simulateLiquidity.ts#L39)等处quote携带 `priceImpactUsd20`（GM存入取自报告[decodeLiquidityReport.ts:38-41](https://github.com/gmx-io/gmx-interface/blob/3c6870f8c8d044510b987b943bbff44b05035064/src/domain/gmsol/pools/decodeLiquidityReport.ts#L38-L41)，GLV存入0n，取出undefined），controller与 `PoolLiquidityForm` 均不消费；表单无USD值、无价格影响行，review弹窗“Pay {symbol}”显示原始字符串。EVM GM表单显示USD、`GmFees` 价格影响，并由 `useGmWarningState` 在价格影响≥`HIGH_PRICE_IMPACT_BPS`（sdk/src/configs/factors.ts:4，80bps）或高执行费时要求确认。
 
