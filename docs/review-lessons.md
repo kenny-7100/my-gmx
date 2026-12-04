@@ -158,6 +158,8 @@
 
 ## RL-03 资格条件属于具体用途
 
+**已资助、已初始化、仍需支付分开判断（2026-12-04，TRD-158深度review）：** 合法空System ATA不能当作已初始化token账户，但关联账户程序只补rent差额；保守预算若只做initialized/absent二分，仍可能错误拒绝足额多步动作。用固定WASM合法计划、独立rent算式和初始化账户对照核验首次签名资格，不把少见可构造状态说成实链普遍故障。钱包资产列表需全mint与Max准备预算只需可用抵押mint属于不同消费者，不能机械共享过滤。具体反例、归因及未修复状态见[TRD-158 R001/R005](trd-158-review-findings.md#r001独立依据与最小反例)。
+
 **支付来源与错误scope按真实消费者划界（2026-12-03，TRD-116）：** GM-as-pay的资格取实际LP支付字段余额，不能继承无关collateral源失败；同一readiness须贯通review、confirm回调与sender，已有review后余额变unknown也撤销资格，不能仅禁按钮。owner级pending继续全局阻断，无pending失败绑定opaque intent，已知失败恢复保留经验证pool identity；全局storage/refresh/gate错误清旧失败scope，避免被上一intent隐藏。保留SOL/rent独立预算、严格存储及钱包锁，见[逐项评估R015/R037](trd-116-review-findings.md#open-verification-20261203)。
 
 **同一来源隔离要双向验证（2026-12-03，TRD-116第十六轮）：** 修复“普通collateral错误不阻GM-as-pay”后，还须反证“LP/staking失败不阻普通collateral存入”。混合 `pools.isStale` 即使只在一处定义，也会把无关holdings失败传到review/confirm；最终error不消费balancesError时只剩静默禁用。真实pool hook/WASM/quote/controller的健康→已有review→仅holdings失败→恢复证据见[R015](trd-116-review-findings.md#r015)，必要支付余额／估值失败对照仍阻断。不能通过删除整个stale guard修复，须保持每路来源和实际用途的资格边界。 同日修复将controller估值资格接到独立marketError，实际支付字段继续判断walletBalance；真实holdings读取／WASM／quote／form复验只使LP来源失败，存入与已有确认保持可用，支付未知和估值失败仍阻断，见[修复证据](trd-116-review-findings.md#r015r008-修复与定向复审2026-12-03)。 复核“无提示”须检查表单以外的page/provider：本例详情页已有通用警告，缺的是动作相关原因；不能把局部error undefined写成整页静默。
@@ -208,6 +210,8 @@
 
 
 **RPC 数值解码与诊断不能遮蔽错误（2026-12-04，TRD-158 实测）：** Kit 的真实 simulation 响应会把 InstructionError / Custom 数字升为 bigint；普通数字 mock 不能覆盖该边界。归因前急切 JSON.stringify(err) 会先抛序列化异常，丢失可信 System transfer 不足证据。原始 error/logs 保留给分类器，诊断单独安全转换 bigint；使用真实 RPC decoder 复现并反证无 System 证据时不误报 SOL。实际钱包账户须从用户当前连接读取，本地 mnemonic 配置地址与扩展所选账户不等同；先核对 owner/fee payer 条件，不能只凭余额建议充值。见 [TRD-158 恢复验收](issues/TRD-158.md#恢复浏览器验收与-bigint-错误修复2026-12-04)。
+
+同日深度review补充：错误对象新增raw failure字段不等于诊断可用。TRD-158新增typed不足包装后，外层transaction error→typed error→RPC error超过现有parseError深度，最终toast只取顶层message、metrics不读新字段，受控真实sender和生产metrics事件构造验证原始证据丢失。修复应接现有有界、可序列化诊断契约并保留用户主文案，不全局扩大EVM parser或只断言对象有字段；本轮只发现未修复，见[R008](trd-158-review-findings.md#r008对象保留不等于诊断保留)。
 
 同日验收补充：共用失败契约从 generic error 改为携带失败签名后，除了 sender/classifier 新测试，还需运行原 Hook 的 pending 查回消费者。TRD-158 补测发现旧用例仍断言 signatures=[]；按需求保留签名并断言 generic Custom(1) 的 insufficientSol=false，不能为旧测试绿而恢复丢证据行为。真实钱包重复弹窗按链上签名与具体诊断判断，聊天确认序号不等于链上交易序号；本轮 SL 过期与撤单120秒超时均无成功广播，重建后成功，未放宽保护。见[本地验收收尾](issues/TRD-158.md#本地自动化与授权实链验收收尾2026-12-04最新)。
 
