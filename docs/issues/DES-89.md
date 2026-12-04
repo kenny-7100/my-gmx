@@ -1,5 +1,11 @@
 # DES-89 — GT Points 与 Stake 设计代码交接
 
+## web3 UI 交付状态复核（2026-12-04）
+
+角色：只读交付调查。实时Linear已Pasha/Done，completedAt为12月1日23:52北京。正式[#3220](https://github.com/gmx-io/gmx-interface/pull/3220)仍OPEN/非Draft/REVIEW_REQUIRED/CONFLICTING，head `43319659df`，返回7项SUCCESS，无正式review记录；12月1日同head的MERGEABLE不再有效。PR正文继续明确GT数据N/A，Sell/Stake/Claim/Unstake/Claim rent未接交易、确认仅toast，部分链上参数仍常量。业务TRD-113仍Backlog/未分配/无cycle，未找到专属业务PR。设计Done、CI通过均不代表真实功能交付。
+
+读取对应DES/TRD正文、关系与全部评论（均无下一页），正式PR状态/body/comments/reviews/checks及作者全状态PR列表。Tester继续仅供设计评审，不作为合并或真实交易证据；本轮未修改Linear/PR、未执行页面/测试/签名广播。
+
 2026-11-24，角色：只读调研。读取 Linear 正文/全部评论、GitHub PR 和正式/Tester 源码，与用户提供的 Chloe 聊天核对。
 
 - [需求](https://linear.app/gmx-io/issue/DES-89)：Pasha / In Progress。正式 [PR #3220](https://github.com/gmx-io/gmx-interface/pull/3220)：`des-89` → `release`，head `19e9b8cfeed77497bb3b5472522283a1859c4474`，Open、非 Draft、REVIEW_REQUIRED，无正式 GitHub review，未合入。
