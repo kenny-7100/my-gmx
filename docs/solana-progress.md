@@ -93,6 +93,20 @@
 
 2026-12-01 北京时间约00:36完成[全项目需求现状核对](solana-progress-2026-12-01.md)：读取项目89项全部正文/关系，排除TRD-207普通维护；新增确认Swap #3377、收发 #3378、API #384合入、保证金#3335新head及Pools新版本地现场/269拆分。交易主线仍待合并与组合验收。已分页枚举六仓分支、定向读代码及PR，未穷举历史/所有分支或验证生产验收，因此不计算工作量百分比，不更新完整评估latest；报告含全部未完成需求台账。
 
+### 2026-12-06 周报事实核对（11 月 30 日至 12 月 6 日）
+
+角色：只读团队周报起草。沿用 [11 月 28 日项目更新](https://linear.app/gmx-io/project/gmx-and-gmtrade-frontend-unification-0774804d1299/activity#project-update-593a56b9) 的“团队概述＋需求分组＋剩余验收/下一步”格式；中文在前、英文在后，不发布线上更新。
+
+- 核心交易 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 仍 OPEN / REVIEW_REQUIRED，head `5ef58eead9`、七项检查成功。实时 TRD-101 确认重构后的 12 月 3 日预览、真实钱包及 EVM 验收安排，并明确 **12 月 4 日里程碑未完成**。保证金 #3335 已关闭未合并，改在 #3337 验收，不再列为独立待合并项。最新 release 冲突与组合仍待收口；不能将旧正文“保证金独立”当当前事实。
+- SOL 不足保护 [#3424](https://github.com/gmx-io/gmx-interface/pull/3424) head `fc20bccffb`、临时 base 为 #3337 开发分支，只有两项 Pages 成功，不能写 release CI 全绿。当前 14 文件 / 445 定向测试及类型、构建等证据见 [158 记录](issues/TRD-158.md)。早期版本的真实订单/保证金与准备取消后 WSOL 复用、用户四主流程反馈有效；后续成本/诊断修复仅离线复验，精确耗尽、真实余额竞态及失败链上交易整页恢复未实链覆盖。测试预算质量残余和 release 组合仍开放。接口实时 `isDraft=false`，与 PR 正文/本地记录的 Draft 不一致；本轮只记录，不代改状态。
+- Swap [#3377](https://github.com/gmx-io/gmx-interface/pull/3377)、收发 [#3378](https://github.com/gmx-io/gmx-interface/pull/3378) 均 In Review，head 分别 `b1711227a1` / `91ecc5cd21`；作者报告手测通过，当前只见两项 Pages 成功，非完整最终组合验收。内嵌钱包 TRD-210 已 In Progress。
+- Pools Draft [#3407](https://github.com/gmx-io/gmx-interface/pull/3407) 当前 head `55e234c241`，推进钱包＋质押持仓、共享表单/通知、第三个 Crypto GLV 和显示修复；最新 follow-up 未完成统一检查。真实开发/交付版本和旧局部验证分别见 [116 记录](issues/TRD-116.md)，不把本地新增改动都描述为已交付。丢失请求恢复、最新交易/release 组合仍开放；历史指标和质押收益归属在 TRD-269。
+- API 本周合入 #384 slot 落后指标、#401 v1 replay、#402 可选快照预取、#404 重叠部署重试说明、#409 八秒关闭上限；#399/#406 完成统一 SDK 3.1.1 的对应阶段。预取生产 canary 在实时 101 中仍未启动，性能/恢复、真实交易后一次 minContextSlot 读取和消费者 sign-off 未完成。优化合入不等于容量与新鲜度验收完成。
+- 客服 [#3427](https://github.com/gmx-io/gmx-interface/pull/3427) OPEN / REVIEW_REQUIRED、七检查成功；TRD-151/305 继续实施/自测跟进，真实 Intercom 验证仍开放。Earn/GT/Referrals 三条需求已 Refining；本周明确 UI 承接与数据/业务缺口，新增 309–312 涉及折扣历史、GT 回购、GM/GLV staking 和每日 GT minting 等契约，均不计为功能完成。
+- Net Rate #3362 仍开放/待 review，不能把上周进入 review 当本周新增合入。12 月 7–9 日组合验收为下一步，12 月 10 日仍须以验收完成为前提，不给上线保证或整体百分比。
+
+覆盖：官方 MCP 查询最近五条项目更新（足够覆盖本次格式/基线，未穷举更早更新）；Trading＋Unification 共 82 条需求、无下一页（不含其他团队设计项，不能与此前跨团队 90 项直接比较）；定向读取 101/158/116/151/210/110/213/107/108/115/113/114/269 正文、部分关系，101/72/107/108 评论均空且无下一页。GitHub 查询本周更新的 UI 84 条、API 35 条 PR（均少于请求上限），补读七个关键 UI PR 的实时 head/body/checks，复用本周已有 issue 验证记录。未重新执行产品测试、浏览器、链上、部署或生产容量检查，未改 Linear/PR/外部消息；本轮只是周报事实整理，不更新完整迁移评估 latest。
+
 ### 2026-11-28 周报事实核对
 
 北京时间18:22，角色：只读团队周报整理。以实时项目更新（11月23日）为上期基线，枚举Unification项目88项（hasNextPage=false），补读101/107/108/109/72/83/91/110/213正文及关系、101/107空评论，并核对前端最近150个PR、API最近70个PR及关键PR当前head/checks。仅形成周报，不作全量迁移工作量评估、不更新完整评估latest。
