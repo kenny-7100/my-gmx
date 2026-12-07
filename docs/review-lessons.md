@@ -227,6 +227,8 @@
 
 **RPC 数值解码与诊断不能遮蔽错误（2026-12-04，TRD-158 实测）：** Kit 的真实 simulation 响应会把 InstructionError / Custom 数字升为 bigint；普通数字 mock 不能覆盖该边界。归因前急切 JSON.stringify(err) 会先抛序列化异常，丢失可信 System transfer 不足证据。原始 error/logs 保留给分类器，诊断单独安全转换 bigint；使用真实 RPC decoder 复现并反证无 System 证据时不误报 SOL。实际钱包账户须从用户当前连接读取，本地 mnemonic 配置地址与扩展所选账户不等同；先核对 owner/fee payer 条件，不能只凭余额建议充值。见 [TRD-158 恢复验收](issues/TRD-158.md#恢复浏览器验收与-bigint-错误修复2026-12-04)。
 
+**零 SOL 新账户需要付款账户证据（2026-12-07，TRD-158）：** 已持有 USDC 的 ATA 不代表原生钱包账户已存在；实测账户 null 时模拟可能返回 InvalidAccountForFee。该码也可对应无效 owner，不能全局改成不足。现有签前 sender 仅在模糊 fee-payer 错误且 message fee>0 时补查已校验的 payer，使用同 RPC、confirmed、max(simulation slot, 原 floor)、超时及 slot 重试；完整响应的显式 null 或合法空 System 零余额才归因不足，未知/非 System/有资金继续原错误。保留原始 error/logs 到通知诊断，正常成功不新增读取，不将后来的零余额盲目用于已广播交易归因。原实现回归失败、修复后分类/slot/签名与广播0次/诊断出口均通过；新零余额样本的用户手测仍待执行，见 [TRD-158 修复](issues/TRD-158.md#零-sol-新账户提示修复2026-12-07)。
+
 同日深度review补充：错误对象新增raw failure字段不等于诊断可用。TRD-158新增typed不足包装后，外层transaction error→typed error→RPC error超过现有parseError深度，最终toast只取顶层message、metrics不读新字段，受控真实sender和生产metrics事件构造验证原始证据丢失。后续修复接现有ErrorLike.data并保留用户主文案，不全局扩大EVM parser；诊断转字符串须显式读Error非枚举message/cause、处理bigint/循环并限制长度，不能只spread Error。实际sender三阶段、parser/debug和生产metrics sink均核到证据，预算拒绝数值也要到出口；复用RPC helper另须保留caller RPC及已知fee/rent无需查日志的短路。修复证据见[逐项修复](trd-158-review-findings.md#逐项决策与修复2026-12-04)，原反例见[R008](trd-158-review-findings.md#r008对象保留不等于诊断保留)。
 
 同日验收补充：共用失败契约从 generic error 改为携带失败签名后，除了 sender/classifier 新测试，还需运行原 Hook 的 pending 查回消费者。TRD-158 补测发现旧用例仍断言 signatures=[]；按需求保留签名并断言 generic Custom(1) 的 insufficientSol=false，不能为旧测试绿而恢复丢证据行为。真实钱包重复弹窗按链上签名与具体诊断判断，聊天确认序号不等于链上交易序号；本轮 SL 过期与撤单120秒超时均无成功广播，重建后成功，未放宽保护。见[本地验收收尾](issues/TRD-158.md#本地自动化与授权实链验收收尾2026-12-04最新)。
