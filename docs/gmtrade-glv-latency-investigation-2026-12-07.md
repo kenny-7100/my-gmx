@@ -1,6 +1,6 @@
 # GMTrade Crypto USDC-USDC GLV 波动与延迟套利调查
 
-核验日期：2026-12-07，本轮截至北京时间约 11:43。用户要求深入分析指定池最近两天的波动及“延迟套利攻击”说法。本文为只读调查，不是协议方事故公告或最终资金审计；未修改协议、前端、Linear 或线上配置，未发送消息、签名或广播。
+核验日期：2026-12-07。用户要求深入分析指定池最近两天的波动及“延迟套利攻击”说法，随后追问全站所有池合计损失；全站交易固定截止北京时间 12 月 7 日 11:24:13。本文为只读调查，不是协议方事故公告或最终资金审计；未修改协议、前端、Linear 或线上配置，未发送消息、签名或广播。
 
 ## 结论与置信边界
 
@@ -135,6 +135,64 @@ GLV 的 USDC-USDC 命名指抵押资产组合，不保证美元本金稳定。GL
 普通存款会同时增加池资产和 GM 供给，通常不直接提高每份 NAV；随后销毁 GM，资产留在池里，剩余份额的权益上升，GLV 作为 GM 持有人受益。这解释为何 GLV supply 约 685,168 份基本不变时，事件价格能从约 $1.033 恢复到约 $1.449。22:49 首笔 GLV Deposit 的 inputValue 仅约 $0.09996，不能把它误认成带来反弹的大额 GLV 申购。
 
 这是可验证的经济补入/销毁行为。本文未取得协议官方说明或核实多签法律主体、资金最初来源与补偿方案，故不将其写成官方承诺或已确认全额赔付。提前低位退出的用户也不能仅凭这笔烧 GM 被认为已获补偿。
+
+## 全站所有底层 GM：交易结算损耗与补入
+
+用户进一步追问全站总损失。本节按底层 GM 汇总，GLV 是 GM 的持有人，不再把 GLV 损失加一次。覆盖全部市场而非只取前述 12 个 GLV 成员；固定窗口为 UTC `2026-12-04T00:00:00Z` 至 `2026-12-07T03:24:14Z`（右端不含），即北京时间 12 月 4 日 08:00 至 12 月 7 日 11:24:14，包含异常发生前后的完整交易记录。
+
+### 全站永续交易结算口径
+
+按 UTC 日拆查询、每页 10,000 条、`orderBy:[timestamp_ASC,id_ASC]`，12 月 4 日分页为 10,000 / 10,000 / 7,487，5 日为 10,000 / 10,000 / 6,285，6 日 5,445，7 日截止点前 1,752。ID 去重后 **60,969** 条事件、**82** 个有永续事件的市场，其余无事件市场对本项为零。12 月 4–6 日的全部逐日逐市场毛 PnL 与 `marketDailyStats.dailyTradesPnl` 一致，无不匹配；原始交易算出的逐日扣费后 PnL 同样与日表一致。
+
+| 项目 | 美元事件估值 |
+| --- | ---: |
+| 全站交易者已实现毛 PnL | +855,317.573203 |
+| 减仓已实现 position impact | +13,215.852731 |
+| 减仓 priceImpactDiff | 0 |
+| 永续交易直接留给 pool 的费用 | 6,281.727781 |
+| **池子永续交易结算净支出** | **862,251.698152** |
+| 另行进入 receiver 的永续费用 | 621,885.780012 |
+| 全站交易者扣上述费用后的结算收益 | +240,365.918141 |
+
+每条事件先用整数计算，最后转 USD20：`pnlPnl +（仅减仓的 priceImpactValue-priceImpactDiff）-poolFeeUsd`；费用价格按 `flags & 2` 选择 `pricesLongMax` 或 `pricesShortMax`。`poolFeeUsd = (orderPool + borrowingTotal-borrowingReceiver + liquidationTotal-liquidationReceiver) × collateralPrice`。不能把所有市场抵押资产都按 USDC6/$1 估算。Funding 是交易者间支付，不在此公式当作 LP 收入或损失；执行 gas、链外对冲等也不在内。
+
+该 **$862,251.70 是永续交易结算对池资产的净支出估计**，不是全站 GM/GLV NAV 差额或最终纯攻击损失。尤其 position impact 同时有专门 reserve 的变化：正 impact 会减少 primary 资产并减少 impact reserve，不能未经 reserve/负债桥接就把全部结算净支出等同于可赎回 LP 净值下降。仅毛 PnL 减直接 pool fee 为 $849,035.85；这也不能替代包含 reserve、未实现 PnL、借贷应计和抵押资产涨跌的完整 NAV 桥。其他 swap/申赎业务的 pool 费用未纳入此“永续结算”小计；已闭合的 12 月 4–6 日这部分共约 $2.10，不影响万元级结果。
+
+| 市场 | 永续结算净支出（美元） |
+| --- | ---: |
+| SOL/USD USDC-USDC | 315,567.18 |
+| BTC/USD USDC-USDC | 305,449.51 |
+| ETH/USD USDC-USDC | 212,581.09 |
+| 其余全部市场净和（含盈利抵销） | 28,653.93 |
+| **全站合计** | **862,251.70** |
+
+窗口敏感性检查：仅取异常集中时段 UTC 12 月 4 日 22:00 至 5 日 10:00，即北京时间 12 月 5 日 06:00–18:00，22,754 条事件的同口径净支出为 $862,177.69。与扩大窗口结果接近，不代表窗口内其他普通交易都属于攻击。
+
+### 六池补入与结算缺口
+
+除前述三个 USDC 主池外，已把同笔多签 burn 的另外三种 mint 反查到存入交易。三笔 RPC 均 finalized、`meta.err=null`，其 `mintTo` 数量分别为 2,293.763343366 / 752.258818145 / 3,674.494133756 GM，逐一与 22:19:08 多签 `burnChecked` 相符。
+
+| 市场 | 实际补入资产 | 存入事件 min 价格估值（美元） |
+| --- | ---: | ---: |
+| BTC USDC-USDC | 146,604.436257 USDC | 146,563.39 |
+| SOL USDC-USDC | 158,020.054080 USDC | 157,974.70 |
+| ETH USDC-USDC | 97,759.290346 USDC | 97,731.92 |
+| SOL WSOL-USDC | 3,261.564441 USDC | 3,260.65 |
+| LINK WSOL-USDC | 543.716853 USDC | 543.56 |
+| SOL WSOL-WSOL | 22.006892070 WSOL | 1,214.34 |
+| **合计** | **406,189.061977 USDC + 22.006892070 WSOL** | **407,288.56** |
+
+另外三笔公开交易：[SOL WSOL-USDC](https://solscan.io/tx/Cyi6qoXPJwo6MwJFeX15qWMziVu2tydaAdNVZXutSDghGiW7HxHShVfHKGAmJFYQxq5E7SQL5L7nYq9towgqePf)、[LINK WSOL-USDC](https://solscan.io/tx/5c2b8NcNBSYwqjJzrWyUADrssEKuXFPNCpkE6MVfVN6oBkcR3jeVm9UzHLazst1UnBGUbVkDRUtMc2DoqbQti1RW)、[SOL WSOL-WSOL](https://solscan.io/tx/YpicMrL3jCU38Lf4yz7JDuUBybRWgxMbA6RHBzc935wMAUdg2iCcJG6rZ2RXELjnbUp3yvrqEearRxhUemeBrgg)。各 token 都采用自己的原始数量与存入时 oracle min 价格；以 max 计为 $407,322.50。前文 $402,383.78 是前三笔 USDC 面额，不是此处六池统一美元估值，二者范围和估值口径有别。
+
+**将全站永续结算净支出与已核实补入对冲，缺口约为 $454,963.13（约 $45.5 万）**：`862,251.698152 - 407,288.564524`。这只是上述两项的资金桥小计；SOL/LINK 双资产池存入费用合计约 $2.66、impact 及烧 GM 时点估值会造成小额差异，不能把它称为精确剩余 LP NAV 损失或每位投资者未获赔金额。补入资金最初来源未核实；若来自协议手续费金库，对“协议＋receiver＋LP”的合并经济体属于内部转移，不能作为外部回收额再扣一次。
+
+### 可疑地址与全站总数的关系
+
+用相同筛选重新检查全部 82 个活跃市场，仍为原 **23** 地址，仍仅涉及三个 USDC 主池，没有因扩大池范围而发现额外满足该门槛的地址。该群体按事件 collateral 价格统一计费后：毛 PnL $777,012.18，减仓 impact $13,692.41，直接 pool fee $3,799.21，故对应池子结算净支出 **$786,905.38**；receiver fee $376,121.17，交易者扣这些费用后的结算收益 **$410,784.21**。后者未扣 funding、gas 或链外费用，与前文按 USDC 面额并扣估计 funding 的 $410,726.21 口径不同，不是新发现额外利润。
+
+因此“已识别可疑群体对应约 $78.7 万池结算损耗”“全站窗口约 $86.2 万结算损耗”“补入对冲后约 $45.5 万资金桥缺口”各有明确定义，均不能互相替代，也不能加上单只 GLV 的 $34.4 万。不能把 $78.7 万当作严格下界或完整攻击损失：筛选有盈利条件、可能漏掉其他模式，且尚未逐笔剥离普通交易/证明共同控制。
+
+原始证据缓存：`allsite-{day}-{offset}.json`、`allsite-complete.json`、`allsite-summary.json`、`all-replenish.json`、`replenish-relations-exact.json`、`replenish-tx-135732/135820/135835.json`。复核可按上述固定窗口/日分页读取 `tradeEvents`，取得全部本节公式字段；补入用 `depositExecuteds` 的 `reportMinted`、两侧 amount/prices/fees，再通过 `instructionRelations.innerId` 取得 hash 与 RPC 的 mint/burn 核对。未依赖动态不断变动的总 TVL 来推算攻击损失。
 
 ## 当前是否解决、下一步验证
 
