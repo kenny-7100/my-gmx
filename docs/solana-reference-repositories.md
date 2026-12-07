@@ -85,6 +85,10 @@ git -C gmx-adrs show origin/adr-0015-solana-gmx-api:adr/0015-serve-solana-data-t
 
 2026-11-28 按用户要求同步全部 10 个 Git 子项目，均成功 fetch 官方 `origin` 并核对远端默认分支为 `main`。安全快进 `gmx-api`（`90df09fd` → `95c55c7d`，33 个提交）、`gmx-solana`（`3e0a4115` → `29d74d99`，7 个）和 `gmtrade-sqd`（`4b4f8d8` → `66f3998`，4 个），同步主项目对应的 3 个 gitlink。旧前端原停在已合入的 `fix/trd-157-rent-receiver`（`9df133bd`），核对其 tree 与最新官方 main 完全一致后，保留需求分支，切回 main 并快进至 `8229ee1b`；其余 6 个仓库已最新。更新后逐一确认 10 个 HEAD 均等于本轮 fetch 的 `origin/main`，工作区干净；API 保持 detached，API/协议其他 worktree 未移动，未发现相关 Vite/tsx 运行进程。主要变化包括 API 快照压缩与追赶、索引可观测性、v1 签名路由迁移及流连接容量调整；协议 GT exchange rent receiver/legacy bank、WASM 时钟和 EVM proxy 配置/账户/SDK；SQD price impact rebates 索引。仅同步源码及版本指针，未安装依赖、运行迁移、重建产物、重启或部署服务，未验证产品运行兼容性。无 remote 的 `gmtrade-web-backend` 快照无法自动同步，保持不变。
 
+2026-12-07 按用户要求同步全部 Git 子项目，复用本轮已成功完成的 10 个官方 `origin` fetch 及远端默认分支核验（均为 `main`）。安全快进 `gmx-api`（`95c55c7d` → `ad06a95a`，175 个提交，包含合并提交及合入分支历史）、`gmx-solana`（`29d74d99` → `15bedeb8`，15 个）、旧前端（`8229ee1b` → `d552e854`，6 个）、`gmtrade-sqd`（`66f39989` → `554923b1`，3 个）及审计仓库（`89d79a13` → `fe61d07b`，1 个），同步主项目对应的 4 个 gitlink；其余 5 个 Git 仓库已最新。更新后逐一核验 10 个 HEAD 均与本轮核验的官方 `origin/main` 一致、工作区干净，API 保持 detached，其他任务 worktree 的 HEAD/分支未移动。
+
+本轮主要变化包括 API 的 Solana v1 交易索引兼容、reader 预取与退出处理、GT buyback 统计、GMX SDK 3.1.1 与旧 `/v1` 签名路由清理；协议的 v1 交易编译/签名/序列化、合并 compute budget 上限及 EVM proxy intents；SQD 的费用汇总/统计/用户交易量重构（含 schema 和迁移文件）；旧前端恢复 Pools Performance 数据及市场搜索关键词；新增 2026-11-30 Zenith 审计报告。仅同步源码与版本指针，未安装依赖、执行数据库迁移、重建 SDK/WASM、重启或部署服务，未验证运行兼容性，也未据审计报告文件新增推断当前部署的安全结论。无 remote 的 `gmtrade-web-backend` 快照保持不变；已弃用的 `gmx-prompts` 本轮无更新，当前规范仍以 `frontend@gmx-kits` 插件为入口。
+
 ## 必看：ADR-0015
 
 clone `gmx-adrs` 后，**必须查看 ADR-0015 的最新正文**。2026-11-18 核验：对应 [PR #27](https://github.com/gmx-io/gmx-adrs/pull/27) 已于 2026-11-17 合入 `origin/main`（`830995c`），正文状态仍为 **Proposed**。本地固定 checkout 尚不含该文件时，直接从远端引用读取，无需移动 checkout。
