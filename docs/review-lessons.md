@@ -200,6 +200,8 @@
 
 ## RL-04 入口与状态生命周期
 
+**未知结果的人工退出绑定真实请求，不能伪装链上失败（2026-12-07，TRD-116/Divhead）：** owner级持久pending可能永久阻断所有Pools；在原runtime提供最小unknown出口，明确explorer与重复操作风险，确认时重查session/request/signature/来源和资格。RPC失败、processed、有效lifetime及已知创建确认不当作掉单证据；expiry第二次读取观察到的确认也必须保留。仅成功删除并读回active记录后停止其poll，不自动重签／重发；普通toast关闭不清pending。其他表单旧review和解除前开始、之后才返回的prepare同样要失效，刷新期间新prepare／confirm须读共享busy；sender自有isIntentCurrent继续表示用户意图／数据资格，不能把其自身busy或新写pending混进去导致发送自我撤销。用户选择简明实现时无需额外archive／多请求框架；内存通知不是持久历史，解除不取消链上交易。真实sender旧反例、删除失败／二次确认／迟到check对照及最终controller消费者证据见[实施记录](issues/TRD-116.md#divhead-unknown-阻断修复2026-12-07当前接续入口)。
+
 **长期pending不能丢掉当前步骤已知成功的事实（2026-12-03，TRD-116第十七轮）：** 多阶段流程中，sender成功返回与keeper完成之间可能隔很久；durable只保留原始签名／lifetime及前序prepare签名，会让恢复再次把当前请求当从未确认的广播。已finalized创建之后，后续signature history为空且超过旧blockhash lifetime，不应覆盖已知成功或让可验证terminal事件连查询机会都没有。实际sender→storage→live/restore反例与健康／未过期对照见[R047](trd-116-review-findings.md#r047)。修正在现有owner保留当前步骤成功事实／slot，区分broadcast unknown、confirmed、finalized和keeper terminal；confirmed仍可能reorg，不能机械推广为永不回滚。拿不到终态继续可恢复，初次未知广播的真正过期仍应可退出；不以删除expiry、seeded pending或只检查签名查询调用代替串联验证。此问题归本次长期keeper恢复接续，不将继承的共享expiry helper整项算给前置PR；未证明生产RPC频率、自动重复执行或资金损失。 独立RPC依据已补核：Agave历史查询的归档错误可转换为null，response context较新不保证旧签名索引完整；见R047固定源码链接。普通RPC抛错与这种null响应须分开，且错误过期分支仍会普通refresh，不扩大成余额必定不刷新。
 
 修复后补充：只在成功返回后保存确认字段仍不足以覆盖确认写入失败／关页后未观察确认。R047最终在广播前保存slot，并只在最终签名读取仍处于标准recent-status-cache覆盖范围时用null证明非上链；超出范围或旧记录缺少边界时保留未知，可信keeper终态独立对账。恢复链必须同时核对“成功事实如何保存”和“保存失败之后还剩什么证据”，不能用格式版本把无确认字段等同从未成功；recent-cache常量须追到固定协议／RPC定义，不能按墙钟猜测。实际确认写入失败×live／reload×完成／取消／无终态已纳入同一真实sender回归，另检查两次查询跨过cache边界、真过期及异步替换签名。详见[R047修复复审](trd-116-review-findings.md#r047-授权修复与定向复审2026-12-03)，不扩展为所有旧交易都永久pending或所有shared caller都改策略。
