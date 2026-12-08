@@ -1,5 +1,15 @@
 # Solana 交易链路依赖审计
 
+## #3337 当前冲突方案预演（2026-12-08）
+
+角色：按用户请求只读分析方案，未在业务分支实施。fetch 后固定 #3337 `5ef58eead94b8085306e42351d03b7ebbfc8da1a`、release `9be7c8fb7932671d17be30a966ea61ee1640f7a3`，共同祖先 `8d7bff4ce8`。`merge-tree --write-tree` 实测仅 **10 个 messages.po 文件内容冲突、每文件 7 块**，并非业务源码冲突；不把此前其他版本/下游的冲突数量套用本次。两侧同时修改的非locale文件为9个，均自动合并；核心 `src/domain/gmsol`、`src/lib/solana` 及共享sender/provider文件相对PR head没有变化。
+
+冲突是Solana交易提示与新Stats条目相邻插入，以及订单标题来源注释迁移。推荐沿原PR普通merge release，保留全部既有commit/SHA/拓扑，在合并结果中保留两侧独立条目及release翻译，用标准 `lingui extract --clean` / `lingui compile`重建来源、顺序与pseudo；不整文件选ours/theirs，不rebase/squash，不混入3424。本地统一worktree干净但落后远端413条，实际实施先核对现场、fast-forward到上述远端head，再合入固定release；若远端变化则重验本方案。
+
+临时预演只将Git自动合并tree导出到忽略目录 `.local/pr3337-conflict-analysis-20261208/candidate`，没有修改业务worktree、branch、index或远端。10语言提取及编译均成功，最终每语言3439条；以msgctxt/msgid/复数标识检查，无重复key、无同条目双侧不同翻译、保留条目无翻译覆盖。旧head消失的31条有翻译条目均已在release删除，来源属于旧Dashboard/MarketsList/Buyback页面，组合源码提取不再引用。非英文8语言仍各45条缺翻译，属现有待翻译范围，不声称翻译齐全。临时resolved tree为 `11f6e0ef769510d4720151469dc4659b12708e00`，`git diff --check`通过；它是预演对象，没有生成正式merge commit。
+
+业务源码无文本冲突不等于组合验证通过。release仍带来共享TradeBox URL/卸载setter修复、SDK3.1.1及TRD-242 PnL/清算与margin计算、TRD-244交换费用比较和新Stats。实际实施建议先SDK构建、app/landing types、相关lint与定向回归（TradeBox state/URL、共享订单发送/平仓/改单/保证金、SDK positions/liquidation/increase/decrease、Stats数据和路由），再生产构建与PR CI；全量测试按既有授权规则另确认。保留Solana/EVM分流、session失效、pending未知保护、原子附单及刷新slot floor。当前仅验证locale方案，没有跑上述业务回归、构建、浏览器或真实钱包验收，不宣称已解决线上冲突。
+
 ## #3337 与对应需求现状核验（2026-12-08）
 
 角色：按用户请求回顾进度并只读刷新 GitHub、Linear 正文/关系/全部评论，抽查固定 head 的保证金接线及 Limit 附单限制；未实施业务、运行测试、打开浏览器或执行钱包操作。

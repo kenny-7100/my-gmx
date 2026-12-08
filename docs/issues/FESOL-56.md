@@ -1,5 +1,9 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3337 冲突方案分析（2026-12-08）
+
+角色：只读方案分析。固定3337 `5ef58eead9`与最新release `9be7c8fb79`，merge-tree仅10个locale文件各7块冲突；临时保留双侧条目后，Lingui提取/编译及翻译保留核验通过。推荐原PR普通merge release、重建locale并定向复验共享交易/SDK/路由，保留历史与3424独立范围；未正式合并、提交业务或推送PR，故线上仍冲突。现场、候选tree、验证及实施边界见[冲突预演](../solana-trading-dependencies.md#3337-当前冲突方案预演2026-12-08)。
+
 ## #3337 当前状态回顾（2026-12-08）
 
 角色：只读查询。TRD-72 仍 Kenny / In Review，正文、关系与空评论已刷新；统一 #3337 `5ef58eead9`七项检查成功，但仍 OPEN / Ready / CONFLICTING / REVIEW_REQUIRED、无正式 review。独立重构已进入当前 PR，最新101要求真实钱包验收，不沿用12月1日暂缓安排。完整范围、release差集与验收缺口见[统一现状](../solana-trading-dependencies.md#3337-与对应需求现状核验2026-12-08)；本轮未跑测试或签名交易。
