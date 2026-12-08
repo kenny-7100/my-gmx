@@ -1,5 +1,9 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## Cycle 3 调整后的散落工作核查（2026-12-08 17:23之后）
+
+角色：只读范围调查。当前TRD-101仍In Progress/Divhead/无cycle；11条Solana需求现已归入Cycle 3，项目内另7条无cycle、16条留Cycle 2。总计划完整正文/关系/评论（空）已读，仍有全迁移本地化、桌面/移动和钱包/EVM验收、delivery owners/monitoring/rollback执行项；本地化没有独立Cycle 3任务或已确认专项执行人，不等于翻译从未开展。计划仍把已Canceled的222写为Cycle2独立保护任务，并保留部分旧状态；实时字段/用户撤销决定优先。新发现PROT-341撤改请求规则和INF-155 TradeEvent索引迁移需前端协调；未据此改Linear或重开已取消项。完整清单/PR/排除与观察边界见[范围报告](../solana-cycle-3-scope-audit-2026-12-08.md)。
+
 ## 每日讨论文档全表刷新（2026-12-08 14:10，北京时间）
 
 按用户要求更新原 [Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，线上继续英文，聊天中文呈现。角色：协调跟踪，不接管实施或整体发布验收。实时重读原36条TRD/DES/INF的正文、负责人、cycle、关系、附件与全部评论；评论均无下一页、文档无评论。Cycle2项目20项、分页结束，排除207普通维护与119 Duplicate后为18条有效Solana记录，含305子项；210和305新入cycle。顶部17条需求＋7条共同事项，305归151跟进，不将父子记录当独立工作量。索引已加每日会文档直达入口。
