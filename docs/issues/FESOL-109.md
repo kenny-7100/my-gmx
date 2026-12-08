@@ -1,5 +1,9 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## TRD-101 补充周期当前进度（2026-12-08）
+
+按用户要求在各cycle主要工作说明下、issue列表前增加简短当前进度。实时核对项目全部95条、分页结束：Cycle 1为14 Done/2 Duplicate；Cycle 2为5 In Test/7 In Review/4 In Progress/1 Done/1 Duplicate；Cycle 3为内嵌钱包In Progress、其余10 Todo；Cycle 4为空。正文标明12月8日快照，Cycle 1基础任务关闭不等于交易整体验收；Cycle 2仍待release验收。保存后独立回读确认四段进度存在，全文issue引用未改变；本轮未重新核验GitHub/部署，沿用同阶段已核实的验收边界。
+
 ## TRD-101 补充周期目标（2026-12-08）
 
 用户进一步明确：保留原生issue列表，并在每个cycle标题下、列表前简明说明主要工作。已分别补充基础接入、核心交易及配套验收、历史/Claims/Earn/Referrals/GT等后续功能、Cycle 4尚未承诺范围的一句话英文说明；不恢复逐项简介或表格。保存后独立回读确认四段均在对应标题下，全文原生issue引用与修改前完全一致。
