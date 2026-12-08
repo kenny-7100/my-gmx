@@ -1,5 +1,9 @@
 # TRD-84 — Solana 平仓、编辑和撤单
 
+## #3337 当前状态回顾（2026-12-08）
+
+角色：只读查询，非原实现负责人。TRD-84 仍 Sulliven / In Review，正文/关系及空评论已刷新；当前 #3337 `5ef58eead9`已经包含后续改单/恢复和共享sender重构。最新101明确验收limit create/size-only edit/cancel、partial/full close与页面更新，Kenny另核size-only精度；未获得当前版本完整钱包验收证据。详见[统一现状](../solana-trading-dependencies.md#3337-与对应需求现状核验2026-12-08)；未修改业务或进行新测试。
+
 ## Divhead 修改的系统经验吸收（2026-11-30）
 
 角色：统一整合/审查参与者的复盘，不接管原作者业务线。#3337 `8b7dbfc26c`后续修改中，本需求重点为图表入口、cancel/update资格分离、部分成功entry、busy/origin与弹窗关闭、加载门控及full-close显示值回写。逐项来源、原遗漏与后续纠偏、测试覆盖边界见[系统复盘](../solana-trading-dependencies.md#divhead-交易链路修改的系统复盘2026-11-30)；不把swap cancel支持扩大为已修复终态账户owner-close。未运行新测试/钱包验收或修改业务、外部状态。

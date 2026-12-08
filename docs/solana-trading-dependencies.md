@@ -1,5 +1,22 @@
 # Solana 交易链路依赖审计
 
+## #3337 与对应需求现状核验（2026-12-08）
+
+角色：按用户请求回顾进度并只读刷新 GitHub、Linear 正文/关系/全部评论，抽查固定 head 的保证金接线及 Limit 附单限制；未实施业务、运行测试、打开浏览器或执行钱包操作。
+
+[#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 仍 OPEN / 非 Draft，head `5ef58eead94b8085306e42351d03b7ebbfc8da1a`，最后代码提交为北京时间 12 月 3 日 20:18。七项当前 head 检查全部 SUCCESS；正式 reviews、inline comments 均空，普通评论只有机器人。当前 `CONFLICTING / DIRTY / REVIEW_REQUIRED`，不能直接合入。在线 compare `5ef58eead9...release` 为 diverged：release 独有 76 条、PR 独有 118 条，共同祖先 `8d7bff4ce81c64714fd605a82a56c41e38944e43`；不据这些数量推算冲突文件数。
+
+12 月 1 日记录中的独立重构 `cdfbc5b287` 已进入当前 PR 历史，其后还有统一共享交易发送器 `58669046a4`、Solana/EVM 提交及恢复修复 `a54b8489ff`、测试修复和 release 同步。不能继续把该重构当作尚待接入的独立分支，也不能沿用 12 月 1 日暂缓钱包 pass 为当前计划。最新 [TRD-101](https://linear.app/gmx-io/issue/TRD-101)（12 月 4 日更新，Divhead / In Progress）指定 Reflectiv 在[12 月 3 日预览](https://d1de0e58.gmx-interface.pages.dev/trade)验收，Kenny 独立核对 size-only edit 精度、市价原子 TP/SL 和 pending 签名恢复不重发，Sulliven 验收保证金。计划明确冲突解决后复验新预览、四钱包签名证据与 EVM Classic/Express/1CT smoke；12 月 4 日功能里程碑未完成，12 月 10 日仍只是目标，不是公开交易批准。计划记录的 209 项定向 / 7 浏览器场景是既有验证，本轮未复跑。
+
+四条原整合需求均仍 **In Review**，正文/关系及空评论已刷新：[TRD-72](https://linear.app/gmx-io/issue/TRD-72)、[TRD-70](https://linear.app/gmx-io/issue/TRD-70)、[TRD-78](https://linear.app/gmx-io/issue/TRD-78)由 Kenny 负责，[TRD-84](https://linear.app/gmx-io/issue/TRD-84)由 Sulliven 负责。交易构建/验证/发送、共享 TradeBox、发送与成交跟踪、平仓/改单/撤单已有集成实现；当前版本的真实钱包、keeper、失败恢复及成交后页面刷新验收未闭合。尤其 TRD-70 原文含限价附 TP/SL，而固定 head 的 `buildGmsolIncreaseAction` 明确拒绝 `LimitIncrease` 携带 triggers；此前 playground“限价带 TP/SL 成功”的历史陈述不代表当前支持，也不能直接宣称整单 AC 满足。
+
+两个需更新的范围判断：
+
+- [TRD-83](https://linear.app/gmx-io/issue/TRD-83) 仍 Sulliven / In Review；[#3335](https://github.com/gmx-io/gmx-interface/pull/3335)已于 12 月 3 日关闭且未合并，但当前 #3337 的 `buildGmsolOrderSteps` 已将 EditCollateral 分派至 deposit/withdraw builder 和公共 sender。按最新计划在 #3337 验收，不再列独立待合 PR；这不证明 #3335 最终全部差异等价迁入或保证金完整 AC 通过。#3337 正文“collateral remains separate”已过期。
+- [TRD-158](https://linear.app/gmx-io/issue/TRD-158)仍 Kenny / In Progress；[#3424](https://github.com/gmx-io/gmx-interface/pull/3424)是以 #3337 分支为 base 的独立剩余增量，OPEN / 非 Draft，head `98e442c96774a231908943dc3bea104b06aed4bc`。12 月 8 日四条 review finding 已按[原需求记录](issues/TRD-158.md)修复并做局部验证，当前 app/home Pages 均 SUCCESS；GitHub 仍 CHANGES_REQUESTED，旧 review 对象为 `8b924c795d`，尚无新 review。两项 Pages 不是完整 CI，尚未合入 #3337 或 release，需组合验收。
+
+原“五需求”里的 [TRD-77](https://linear.app/gmx-io/issue/TRD-77)已 Done、[#3314](https://github.com/gmx-io/gmx-interface/pull/3314)已合并；playground/TRD-136 在最新计划中为 Done 的实验载体。两者不替代上述交易需求验收。本次只保存核验结论，不修改 Linear、PR、外部评论或部署。
+
 ## 独立重构与统一实现的差异（2026-12-01）
 
 角色：Kenny 侧原实现、统一整合和自审的深入复盘。目标是减少可提前避免的返工；按实际代码及历史归因，不推测 Divhead 的个人动机。本节分析独立重构的 **22 条提交**，与下文 11 月 30 日复盘的前轮 **22 条非 merge / 4 条 merge** 是两批不同工作。

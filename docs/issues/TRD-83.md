@@ -1,5 +1,9 @@
 # TRD-83 — Solana 仓位操作与保证金存取
 
+## #3337 验收归属接续（2026-12-08）
+
+角色：只读查询，非实现负责人。实时仍 Sulliven / In Review；#3335仍closed未合并。抽查当前 #3337 `5ef58eead9`的EditCollateral分派，确认deposit/withdraw已进入公共sender；最新101继续指定Sulliven在3337验收，不再等待独立3335合入。未证明3335最终全部差异等价迁入或完整AC通过。完整状态及158组合边界见[统一现状](../solana-trading-dependencies.md#3337-与对应需求现状核验2026-12-08)；未实施或运行测试。
+
 ## 当前验收载体核验（2026-12-03晚间）
 
 角色：只读项目调查。最新101明确3335关闭、保证金在3337验收；读取3337 `5ef58eead9`的buildOrderActions与provider，确认存入/取出builder及共享sender接线存在。3337当前七项检查成功，替代下文上午旧head失败状态；GitHub现报告冲突。此证据没有证明3335最终head全部差异等价迁入，83仍Sulliven/In Review，原生SOL/WSOL、Max、限制、费用与余额刷新等完整AC和真实验收继续开放。3337旧PR正文“collateral remains separate”已落后，不以其推翻最新计划与源码。见[整体报告](../solana-progress-2026-12-03.md)，本轮无实现、测试或签名交易。
