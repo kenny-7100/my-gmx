@@ -1,5 +1,21 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## TRD-101 正文旧状态专项核对（2026-12-08）
+
+用户要求检查总计划是否未同步最新现状。只读重读101全文/关系/全部评论（空），读取Unification全95条含归档、实时GitHub PR状态/检查与API源码；未修改Linear。101正文updatedAt为12月4日12:20 UTC。新增发现如下，早期日期和测试结果仅作为历史保留，不直接删除或改成当前已验收：
+
+- 83正文仍In Review，实际In Test；70/72/78/84亦In Test。158仍写In Progress，实际In Review；3424已非Draft，CHANGES_REQUESTED，head98e442c967，临时base仍solana-trading-integration-trd-72，仍需等3337进入release后转base/复验。116仍写In Progress，实际In Review，3407仍Draft。151仍写In Progress，实际In Review；305亦In Review。
+- 222仍写Cycle2独立后续，实际Canceled且cycle空；SOL验收已分别落116/110/213/90/113/114，158保留永续。不能删除保护要求或把取消写成完成。
+- 3337验收指引仍head5ef58eead9/release8d7bff4ce8/12月3日preview。当前head5f06b9af625e4f865186cc5fedd3d44d6abf01be，PR说明已同步released5a00deb；MERGEABLE/REVIEW_REQUIRED，检查含Linting, Type Checking, and Tests FAILURE。因此“当前有冲突、七checks全过”都不能延用；旧preview/209tests/7browser仅历史版本证据。当前PR自报12月8日局部890前端+235SDK测试，不等于本轮独立验收或CI全过。
+- After trading写3362/3377/3378全部conflict已不准确：3362 MERGEABLE，返回7checks均SUCCESS；3377新headc0b1a97803 MERGEABLE但lint/type/test FAILURE；3378仍CONFLICTING，仅两Pages成功。均尚OPEN且REVIEW_REQUIRED，不能据无冲突称可合并。
+- API“仍分别pin EVM2.8.0/Solana2.9.3”已过时：最新main0a03917f2fe4fbfaa15e3dec854e46f4054481fc的package.json依赖@gmx-io/sdk3.1.1，Solana marketRecords/positionRecords已使用同包gmsol/math导入。此为源码当前依赖，不证明生产部署版本；11月旧SDK验证样本仍可保留其日期。
+- 101的backlog replay #380和slot-gap #384被Linear自动展开为gmx-synthetics-private的无关PR（RO-42 switchover/L-03 sGLP）。实际应为[gmx-api#380](https://github.com/gmx-io/gmx-api/pull/380)与[gmx-api#384](https://github.com/gmx-io/gmx-api/pull/384)，本轮均确认MERGED。这是仓库错链，非单纯状态滞后。
+- Earn115/Referrals114/GT113仍写Refining，实际均Todo/Cycle3（115 Sulliven，其余未分配）；89/90/269与210、309–312也在Cycle3，合计11条。210仍In Progress，但已有正式3442 OPEN，计划未列。309属于114，310/311/312属于113，需补局部依赖范围；DES88/89/90 Done仍正确，而正式UI3211/3220/3226仍OPEN，设计Done不等于代码已合入或业务已完成。
+- “TradFi first”只是旧排序意图，117仍Backlog/未分配/无cycle；其他后续任务已入Cycle3，需与实际排期区分，不能擅改优先级或将117称已开工。原因详见[117调查](TRD-117.md)。
+- 70原需求仍要求限价开仓附TP/SL；3337当前正文明确该组合被拒绝、仅市价原子TP/SL支持。总计划应显式标此未满足范围，不能将限制直接视为批准删AC。12月10日条件目标、API107/108/109未完成、最终组合/EVM/本地化验收未完成的边界仍成立；canary是否执行、生产prefetch开关及最新性能未取得独立运行证据，不能自行写成已完成或沿旧样本认定当前性能。
+
+本轮仅查来源与有限源码，未重审产品diff、跑CI/构建/钱包或检查生产Datadog。更新正文应优先修222归属、3337版本/CI、错误PR链接、SDK pin与状态/cycle；不改变未经重新确认的日期、责任或验收结论。
+
 ## TRD-101 最新周期核对（2026-12-08 17:42）
 
 2026-12-08 17:42（北京时间）只读重读总计划、关系和空评论，并核验Unification的Cycle 1/2：分别16条（14 Done、2 Duplicate）和18条（16活跃、207 Done、119 Duplicate）。70/72/78/83/84已In Test，158/116/151已In Review；222现Canceled且无cycle，101正文仍写其为独立Cycle2任务，存在滞后。12月10日仍验收后条件目标，未独立验证GitHub、部署或真实交易。最新逐项清单及发布边界见[同日调查](../trading-cycle-1-status-2026-12-08.md#unification-范围再次核对2026-12-08-1742北京时间)，后续沿用本历史编号记录，不另建TRD-101重复档案。
