@@ -1,5 +1,19 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3337 最新测试反馈根因核对（2026-12-08晚间）
+
+角色：问题诊断；固定 PR head `5f06b9af625e4f865186cc5fedd3d44d6abf01be`，逐张核对 Rainer 的6张截图与10.67秒视频。来源：[文字反馈](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7520154271)、[视频](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7520272191)。未改业务、签名广播或发布评论。
+
+| 反馈 | 核对结论与根因 |
+| --- | --- |
+| Fulfilling通知不关闭 | 截图只能证明请求已发送，不能证明keeper已成交；订单仍在Orders中。确认存在终态缺口：`watchSubmittedOrders`超时/读失败可返回undefined；通知store仅将isTracking改false，execution仍unresolved；`SolanaOrderStatusNotification`完成条件不含追踪结束，提示切换为outcome not confirmed后仍永久保留。隔离测试复现追踪结束再推进10分钟仍未dismiss。原订单是否已成交但漏识别，缺创建/执行signature，不能归因RPC/keeper/decoder。 |
+| 已有持仓TP/SL两次签名 | `pairTriggerSteps`按TP/SL分别返回step，sender逐step调用submit/signTransaction；底层非atomic create只接受一单，atomic又强制第一单为increase。是已实现能力限制，需支持已有position的双trigger批量构建与校验，不能只合并UI提示或取消校验。 |
+| Market Decrease只显示Market | `OrderItemTypeLabel`使用`getNameByOrderType`，该函数将MarketSwap/Increase/Decrease统一为Market；订单size仍为负。显示差异真实，但不是订单kind映射错误；与本PR已包含的release d5a00deb04行为相同。是否改成完整标签属于共用UI语义选择。 |
+| WBTC池无法以SOL/USDC支付 | `selectTradeboxMarginPayTokens/getNoSwapPayTokens`仅保留collateral及其native/wrapped对应项；底层builder强制空swapPath且payToken==collateralToken。截图表现与代码一致，是routed swap未接入的功能差距；不能只放开selector。 |
+| 视频持仓管理异常 | Set TP/SL直接打开add表单，点击X却显示空订单列表，再点X才关闭。`handleAddFormVisibilityChange(false)`清除addFormSource却调用setIsVisible(true)，关闭与Back落同一列表。隔离组件测试复现；此共用行为在已包含的release基线也存在。视频未输入/提交，不证明其它持仓管理或交易失败。 |
+
+验证：当前PR worktree现有4个相关suite共56项通过；额外2个scratch分别确认通知追踪结束不关闭、直接TP/SL表单X返回列表，2项通过，随后移除scratch并恢复业务checkout clean。上述结果为局部源码/隔离React验证，不是钱包/链上复现或完整PR审查。最新远端release已到`6366795e1f`，本轮未构建其与PR的新组合，不将已包含基线比较冒充当前merge-result验收。
+
 ## #3337 冲突解决实施（2026-12-08）
 
 角色：按用户授权实施并更新原 PR。沿现有开发/交付同一分支，用两个 GPG 签名普通 merge 解决十语言目录冲突并接续实施期间新增 release；最终 head `5f06b9af625e4f865186cc5fedd3d44d6abf01be`，已包含 release `d5a00deb04`，保留原历史、没有强推或混入 #3424。最终目录 50 files / 1125 项定向测试、类型、相关 lint/格式、SDK/生产构建与十语言编译通过；不是本地全量测试或真实钱包验收。合并、自审保护、PR 范围修正和远端状态见[实施记录](../solana-trading-dependencies.md#3337-冲突解决实施2026-12-08)，下方只读预演与冲突状态为实施前历史。
