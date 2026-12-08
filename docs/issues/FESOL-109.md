@@ -1,5 +1,9 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## TRD-101 最新周期核对（2026-12-08 17:42）
+
+2026-12-08 17:42（北京时间）只读重读总计划、关系和空评论，并核验Unification的Cycle 1/2：分别16条（14 Done、2 Duplicate）和18条（16活跃、207 Done、119 Duplicate）。70/72/78/83/84已In Test，158/116/151已In Review；222现Canceled且无cycle，101正文仍写其为独立Cycle2任务，存在滞后。12月10日仍验收后条件目标，未独立验证GitHub、部署或真实交易。最新逐项清单及发布边界见[同日调查](../trading-cycle-1-status-2026-12-08.md#unification-范围再次核对2026-12-08-1742北京时间)，后续沿用本历史编号记录，不另建TRD-101重复档案。
+
 ## Cycle 3 调整后的散落工作核查（2026-12-08 17:23之后）
 
 角色：只读范围调查。当前TRD-101仍In Progress/Divhead/无cycle；11条Solana需求现已归入Cycle 3，项目内另7条无cycle、16条留Cycle 2。总计划完整正文/关系/评论（空）已读，仍有全迁移本地化、桌面/移动和钱包/EVM验收、delivery owners/monitoring/rollback执行项；本地化没有独立Cycle 3任务或已确认专项执行人，不等于翻译从未开展。计划仍把已Canceled的222写为Cycle2独立保护任务，并保留部分旧状态；实时字段/用户撤销决定优先。新发现PROT-341撤改请求规则和INF-155 TradeEvent索引迁移需前端协调；未据此改Linear或重开已取消项。完整清单/PR/排除与观察边界见[范围报告](../solana-cycle-3-scope-audit-2026-12-08.md)。

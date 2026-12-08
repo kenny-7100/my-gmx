@@ -1,5 +1,38 @@
 # Trading Cycle 1 任务状态核对（2026-12-08）
 
+## Unification 范围再次核对（2026-12-08 17:42，北京时间）
+
+角色：只读计划与周期调查。实时读取 [TRD-101](https://linear.app/gmx-io/issue/TRD-101) 完整正文、关系和评论（空），以及 Trading cycles；精确筛选 Trading / GMX and GMTrade Frontend Unification / Cycle 1、2，包含归档，两份清单均 hasNextPage=false。补读 Cycle 2 全部16条活跃任务完整正文、关系与评论，评论均分页结束。本轮不核验 GitHub、代码、部署或实际功能，不将正文所列 PR 状态当作本轮 GitHub 观察。
+
+- Cycle 1 仍16条：14 Done、2 Duplicate，无活跃任务。清单沿用下方同日表格。
+- Cycle 2 现18条：5 In Test、7 In Review、4 In Progress、1 Done、1 Duplicate；活跃16条。TRD-207虽属项目但为普通Ecosystem维护，单独标明；119的本地化范围保留在101，不代表完成。
+- 核心70/72/78/83/84已In Test，标签QA Rainer；负责人仍依assignee区分Kenny/Sulliven。158、116、151已In Review，305已归Cycle 2。
+- 额外回读222：Canceled、cycleId=null，已不在Cycle 2；取代本页15:59时“原Cycle 2保留”的历史观察。非永续SOL保护回归116/110/213/90/113/114，158保留永续与保证金。取消不代表实现或验收完成。
+- 101 updatedAt=2026-12-04T12:20:59.313Z，仍Divhead/In Progress/无cycle、无附属独立文档；正文仍以12月10日为验收后的条件目标，明确12月4日里程碑未完成。正文含旧状态、222独立Cycle2安排及旧preview/SDK版本说明，不能替代实时任务字段或最新GitHub与部署。
+- 发布验收仍包含真实钱包、开仓附TP/SL→改单→平仓及每步minContextSlot消费者核验、保证金、SOL安全、pending/recovery、钱包网络切换与EVM回归、桌面移动、本地化、发布监控与回滚。107/108/109仍In Progress。
+- 91/110/213/116等在本cycle并行推进，不因此改写101“After trading”范围或承诺同步公开；151独立聊天可先交付，交易错误Contact support仍待正式交易进入release，305负责自测/review修复/测试跟进。父子任务行保留，不将行数当独立功能数。
+
+| 需求 | 内容（Linear 原文） | 负责人 | 状态 |
+| --- | --- | --- | --- |
+| [TRD-83](https://linear.app/gmx-io/issue/TRD-83/adapt-solana-position-and-order-actions-to-gmx) | Adapt Solana Position and Order Actions to GMX | Sulliven An | In Test |
+| [TRD-84](https://linear.app/gmx-io/issue/TRD-84/close-positions-edit-and-cancel-orders-on-solana) | Close positions, edit and cancel orders on Solana | Sulliven An | In Test |
+| [TRD-78](https://linear.app/gmx-io/issue/TRD-78/show-solana-market-order-sending-and-filling-status) | Show Solana Market Order Sending and Filling Status | kenny | In Test |
+| [TRD-70](https://linear.app/gmx-io/issue/TRD-70/adapt-perp-order-entry) | Adapt Perp Order Entry | kenny | In Test |
+| [TRD-72](https://linear.app/gmx-io/issue/TRD-72/build-check-and-send-solana-order-transactions-with-the-gmsol-sdk) | Build, check and send Solana order transactions with the gmsol SDK | kenny | In Test |
+| [TRD-158](https://linear.app/gmx-io/issue/TRD-158/complete-sol-insufficiency-feedback-and-balance-check-edge-cases-for) | Complete SOL insufficiency feedback and balance-check edge cases for perpetual actions | kenny | In Review |
+| [TRD-116](https://linear.app/gmx-io/issue/TRD-116/integrate-solana-pools-and-liquidity-actions-into-gmx) | Integrate Solana Pools and liquidity actions into GMX | kenny | In Review |
+| [TRD-110](https://linear.app/gmx-io/issue/TRD-110/support-solana-swap-in-gmx) | Support Solana Swap in GMX | Sulliven An | In Review |
+| [TRD-213](https://linear.app/gmx-io/issue/TRD-213/send-and-receive-sol-and-spl-tokens-from-the-solana-wallet) | Send and receive SOL and SPL tokens from the Solana wallet | Sulliven An | In Review |
+| [TRD-305](https://linear.app/gmx-io/issue/TRD-305/self-test-review-fixes-and-testing-follow-up-for-solana-support-chat) | Self-test, review fixes and testing follow-up for Solana support chat | Sulliven An | In Review |
+| [TRD-151](https://linear.app/gmx-io/issue/TRD-151/support-the-support-chat-on-solana) | Support the support chat on Solana | Rainer | In Review |
+| [TRD-207](https://linear.app/gmx-io/issue/TRD-207/update-the-gmx-ecosystem-page-links-removals-and-new-partners) | Update the GMX Ecosystem page: links, removals and new partners | timgmxio@gmail.com | Done |
+| [TRD-107](https://linear.app/gmx-io/issue/TRD-107/load-check-the-solana-service) | Load-check the Solana service | Divhead | In Progress |
+| [TRD-109](https://linear.app/gmx-io/issue/TRD-109/prepare-mainnet-testing-lookup-tables-and-ui-flags) | Prepare mainnet testing: lookup tables and UI flags | Divhead | In Progress |
+| [TRD-108](https://linear.app/gmx-io/issue/TRD-108/switch-solana-positions-to-the-gmsol-variants-of-the-sdk-trade-math) | Switch Solana positions to the gmsol variants of the SDK trade math | Divhead | In Progress |
+| [TRD-92](https://linear.app/gmx-io/issue/TRD-92/support-solana-wallets-and-asset-transfers) | Support Solana wallets and asset transfers | Sulliven An | In Progress |
+| [TRD-91](https://linear.app/gmx-io/issue/TRD-91/support-the-solana-net-rate-chart-in-gmx) | Support the Solana Net Rate Chart in GMX | Rainer | In Review |
+| [TRD-119](https://linear.app/gmx-io/issue/TRD-119/technical-side-multilingual-alignment) | [Technical side] Multilingual alignment | 未分配 | Duplicate |
+
 后续变更（北京时间15:59）：用户决定将非永续 SOL 保护纳入各产品验收，TRD-222 已 Canceled，原 Cycle 2 保留。下方15:09/15:17清单与统计保留为当时快照；本次确认的变化使其中18条活跃项减少为17条，未重新枚举全部任务以排除其他并发变化。承接范围与操作证据见 [TRD-222 关闭记录](issues/TRD-222.md#已取消保护要求回归产品需求2026-12-08)。
 
 北京时间约 15:09，角色：只读任务状态调查。通过已连接的 Linear MCP 查询 Trading 全部 cycle，并按 Cycle 1 UUID 全量列举任务，包含归档项，83 条，`hasNextPage=false`。补查 Cycle 2 的 GMX and GMTrade Frontend Unification 项目，20 条，`hasNextPage=false`。未修改 Linear。
