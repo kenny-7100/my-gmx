@@ -1,5 +1,11 @@
 # TRD-92 — Solana 钱包与转账
 
+## 当前 PR 对应关系（2026-12-08）
+
+角色：只读状态查询。父项实时仍 Sulliven / In Progress / Cycle 2，附件和评论均空；全量子项7条、无下一页，其中6 Done，正式收发子项 [TRD-213](https://linear.app/gmx-io/issue/TRD-213) 为 Sulliven / In Review / Cycle 2。GitHub 实时核对：[钱包连接 #3110](https://github.com/gmx-io/gmx-interface/pull/3110) 与 [余额展示 #3195](https://github.com/gmx-io/gmx-interface/pull/3195) 已合并；当前收发实现为 [#3378](https://github.com/gmx-io/gmx-interface/pull/3378)，Open、非Draft，标题明确TRD-213，包含Receive/Send入口、SOL/SPL转账、费用/rent与pending反馈。未找到TRD-92父项单独PR；编号搜索仅命中旧FESOL-92单位转换#3243，与本需求不同。不能把“无父项独立PR”说成“没有实现PR”，也不能据子项PR存在认定父项全部AC通过。
+
+本轮未审查实现、CI或重新验收钱包/交易；#3378正文的手测/自动化结果为作者报告。Embedded仍单独归TRD-210，不并入父项当前AC。下方11月历史中的Cycle1与尚无收发PR不作为当前结论。
+
 ## 转账子项与协调表刷新（2026-11-25 14:24，北京时间）
 
 实时父项仍Sulliven/In Progress/Cycle1，收发AC仍在正文；新增[TRD-213](https://linear.app/gmx-io/issue/TRD-213)是其正式子项，已于今天09:29进入In Progress，负责人Sulliven/Cycle1。子项正文明确Send依赖TRD-72的钱包session签名能力合入release；Receive独立推进，不依赖gmsol SDK/gmx-api新接口。此为当前交付契约，优先于下面昨日“未发现硬前置”的旧判断；不据此断言技术上无法在需求分支集成前置。已将关系、依赖补入线上提前讨论表，未修改需求本身。TRD-210 embedded继续单独跟踪。未确认专属公开实现PR，未重验代码或真实转账。
