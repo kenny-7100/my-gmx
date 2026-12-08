@@ -136,3 +136,54 @@
 
 本轮读取周期、任务清单、状态、负责人、项目及 Cycle 1 标签等字段；没有逐条重读正文、评论、关系、PR、代码、CI、部署或真实交易验收。Done 是 Linear 状态；In Review 不自动证明已有 PR 或已通过验收。未判断未完成项的最新阻碍，也不将历史文档里的 PR/阻碍当作本次重新核实的结果。跨团队 Design、未排入该 cycle 的总计划和发布验收不在本次清单范围。
 
+## 逐任务 PR 映射补充（2026-12-08 15:17 北京时间）
+
+角色：只读状态/PR 对照调查。逐条回读前述 34 条需求的完整正文、关系、附件及全部评论（均无下一页）；查询 GitHub gmx-interface 最近 430 条、gmx-api 最近 120 条和 gmx-adrs 全部 33 条 PR，并按缺失编号补做定向搜索。列表按创建时间截取，不声称穷举仓库所有历史 PR。PR 状态为本轮 GitHub 实时结果；不重新验证 CI、部署或真实交易。
+
+UI = gmx-interface；API = gmx-api；ADR = gmx-adrs。Open 未标 Draft 的项，本轮 isDraft=false。已关闭未合并与已合并分开；多条需求共享一个 PR 时不重复计交付数。未找到独立 PR 不证明负责人没有本地工作。
+
+### Cycle 1（16 条）
+
+| 需求 | 负责人 | Linear 状态 | 对应 PR / 说明 |
+| --- | --- | --- | --- |
+| [TRD-63](https://linear.app/gmx-io/issue/TRD-63) | kenny | Done | [UI#3201](https://github.com/gmx-io/gmx-interface/pull/3201) 已合并 |
+| [TRD-65](https://linear.app/gmx-io/issue/TRD-65) | Sulliven An | Done | [UI#3193](https://github.com/gmx-io/gmx-interface/pull/3193) 已合并 |
+| [TRD-75](https://linear.app/gmx-io/issue/TRD-75) | Rainer | Done | [UI#3242](https://github.com/gmx-io/gmx-interface/pull/3242) 已合并；后续共享数学整理 [UI#3285](https://github.com/gmx-io/gmx-interface/pull/3285) 已合并 |
+| [TRD-77](https://linear.app/gmx-io/issue/TRD-77) | kenny | Done | [UI#3314](https://github.com/gmx-io/gmx-interface/pull/3314) 已合并；旧 [UI#3259](https://github.com/gmx-io/gmx-interface/pull/3259) 已关闭未合并 |
+| [TRD-80](https://linear.app/gmx-io/issue/TRD-80) | Sulliven An | Done | [UI#3286](https://github.com/gmx-io/gmx-interface/pull/3286) 已合并；旧 [UI#3238](https://github.com/gmx-io/gmx-interface/pull/3238) 已关闭未合并 |
+| [TRD-85](https://linear.app/gmx-io/issue/TRD-85) | Rainer | Done | [UI#3223](https://github.com/gmx-io/gmx-interface/pull/3223) 已合并；旧 [UI#3210](https://github.com/gmx-io/gmx-interface/pull/3210) 已关闭未合并 |
+| [TRD-98](https://linear.app/gmx-io/issue/TRD-98) | Rainer | Done | [UI#3195](https://github.com/gmx-io/gmx-interface/pull/3195) 已合并，包含 reader/hook；旧 [UI#3190](https://github.com/gmx-io/gmx-interface/pull/3190) 已关闭未合并 |
+| [TRD-99](https://linear.app/gmx-io/issue/TRD-99) | Divhead | Done | [UI#3197](https://github.com/gmx-io/gmx-interface/pull/3197)、[UI#3205](https://github.com/gmx-io/gmx-interface/pull/3205)、[UI#3207](https://github.com/gmx-io/gmx-interface/pull/3207) 均已合并 |
+| [TRD-100](https://linear.app/gmx-io/issue/TRD-100) | Sulliven An | Done | [UI#3287](https://github.com/gmx-io/gmx-interface/pull/3287) 已合并；旧 [UI#3243](https://github.com/gmx-io/gmx-interface/pull/3243) 已关闭未合并 |
+| [TRD-102](https://linear.app/gmx-io/issue/TRD-102) | Divhead | Done | [ADR#27](https://github.com/gmx-io/gmx-adrs/pull/27)、[API#333](https://github.com/gmx-io/gmx-api/pull/333) 均已合并 |
+| [TRD-103](https://linear.app/gmx-io/issue/TRD-103) | 未分配 | Duplicate | 归并 TRD-98：[UI#3195](https://github.com/gmx-io/gmx-interface/pull/3195) 已合并；原 [UI#3190](https://github.com/gmx-io/gmx-interface/pull/3190) 已关闭未合并 |
+| [TRD-104](https://linear.app/gmx-io/issue/TRD-104) | 未分配 | Duplicate | 归并 TRD-98：[UI#3195](https://github.com/gmx-io/gmx-interface/pull/3195) 已合并；原 [UI#3190](https://github.com/gmx-io/gmx-interface/pull/3190) 已关闭未合并 |
+| [TRD-105](https://linear.app/gmx-io/issue/TRD-105) | Sulliven An | Done | 由 [UI#3193](https://github.com/gmx-io/gmx-interface/pull/3193) 承载，已合并；未找到独立 PR，已核对 tokenLookup.ts 等改动 |
+| [TRD-106](https://linear.app/gmx-io/issue/TRD-106) | Sulliven An | Done | 由 [UI#3193](https://github.com/gmx-io/gmx-interface/pull/3193) 承载，已合并；未找到独立 PR，已核对 networkId 存储 key 与 tradeboxStorage.ts 改动 |
+| [TRD-136](https://linear.app/gmx-io/issue/TRD-136) | kenny | Done | [UI#3318](https://github.com/gmx-io/gmx-interface/pull/3318) Open / Draft，实验集成 PR；旧 [UI#3288](https://github.com/gmx-io/gmx-interface/pull/3288) 已关闭未合并，不作正式产品交付完成证明 |
+| [TRD-142](https://linear.app/gmx-io/issue/TRD-142) | Sulliven An | Done | [UI#3294](https://github.com/gmx-io/gmx-interface/pull/3294) 已合并；[UI#3120](https://github.com/gmx-io/gmx-interface/pull/3120) 为已合并的原前置 |
+
+### Cycle 2 未完成项（18 条，补充范围）
+
+| 需求 | 负责人 | Linear 状态 | 对应 PR / 说明 |
+| --- | --- | --- | --- |
+| [TRD-70](https://linear.app/gmx-io/issue/TRD-70) | kenny | In Review | [UI#3337](https://github.com/gmx-io/gmx-interface/pull/3337) Open；原 [UI#3317](https://github.com/gmx-io/gmx-interface/pull/3317)、[UI#3262](https://github.com/gmx-io/gmx-interface/pull/3262) 已关闭未合并，由 #3337 接续 |
+| [TRD-72](https://linear.app/gmx-io/issue/TRD-72) | kenny | In Review | [UI#3337](https://github.com/gmx-io/gmx-interface/pull/3337) Open；原 [UI#3315](https://github.com/gmx-io/gmx-interface/pull/3315)、[UI#3258](https://github.com/gmx-io/gmx-interface/pull/3258) 已关闭未合并，由 #3337 接续 |
+| [TRD-78](https://linear.app/gmx-io/issue/TRD-78) | kenny | In Review | [UI#3337](https://github.com/gmx-io/gmx-interface/pull/3337) Open；原 [UI#3316](https://github.com/gmx-io/gmx-interface/pull/3316)、[UI#3261](https://github.com/gmx-io/gmx-interface/pull/3261) 已关闭未合并，由 #3337 接续 |
+| [TRD-116](https://linear.app/gmx-io/issue/TRD-116) | kenny | In Progress | [UI#3407](https://github.com/gmx-io/gmx-interface/pull/3407) Open / Draft |
+| [TRD-158](https://linear.app/gmx-io/issue/TRD-158) | kenny | In Progress | [UI#3424](https://github.com/gmx-io/gmx-interface/pull/3424) Open；堆叠在前置 [UI#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 上 |
+| [TRD-222](https://linear.app/gmx-io/issue/TRD-222) | kenny | Todo | 未找到独立 PR；不把 [UI#3424](https://github.com/gmx-io/gmx-interface/pull/3424) 的永续检查算成本任务交付 |
+| [TRD-83](https://linear.app/gmx-io/issue/TRD-83) | Sulliven An | In Review | 现由 [UI#3337](https://github.com/gmx-io/gmx-interface/pull/3337) Open 承接保证金操作；原 [UI#3335](https://github.com/gmx-io/gmx-interface/pull/3335) 已关闭未合并（#3337 正文仍有旧的 separate 描述） |
+| [TRD-84](https://linear.app/gmx-io/issue/TRD-84) | Sulliven An | In Review | [UI#3337](https://github.com/gmx-io/gmx-interface/pull/3337) Open；原 [UI#3293](https://github.com/gmx-io/gmx-interface/pull/3293) 已关闭未合并，由 #3337 接续 |
+| [TRD-110](https://linear.app/gmx-io/issue/TRD-110) | Sulliven An | In Review | [UI#3377](https://github.com/gmx-io/gmx-interface/pull/3377) Open |
+| [TRD-213](https://linear.app/gmx-io/issue/TRD-213) | Sulliven An | In Review | [UI#3378](https://github.com/gmx-io/gmx-interface/pull/3378) Open |
+| [TRD-305](https://linear.app/gmx-io/issue/TRD-305) | Sulliven An | In Review | 未找到独立 PR；自测/review 修复/测试跟进对应父项 TRD-151 的 [UI#3427](https://github.com/gmx-io/gmx-interface/pull/3427) Open |
+| [TRD-92](https://linear.app/gmx-io/issue/TRD-92) | Sulliven An | In Progress | 父任务：[UI#3110](https://github.com/gmx-io/gmx-interface/pull/3110)（钱包连接）、[UI#3195](https://github.com/gmx-io/gmx-interface/pull/3195)（资产）已合并；子任务收发 [UI#3378](https://github.com/gmx-io/gmx-interface/pull/3378) Open；未找到父任务独立 PR |
+| [TRD-210](https://linear.app/gmx-io/issue/TRD-210) | Sulliven An | In Progress | 未找到独立 PR；[UI#3378](https://github.com/gmx-io/gmx-interface/pull/3378) 是收发资产，不是 embedded wallet 实现 |
+| [TRD-91](https://linear.app/gmx-io/issue/TRD-91) | Rainer | In Review | [UI#3362](https://github.com/gmx-io/gmx-interface/pull/3362) Open；[API#341](https://github.com/gmx-io/gmx-api/pull/341) 已合并 |
+| [TRD-151](https://linear.app/gmx-io/issue/TRD-151) | Rainer | In Review | [UI#3427](https://github.com/gmx-io/gmx-interface/pull/3427) Open；后续收尾另由 TRD-305 跟踪 |
+| [TRD-107](https://linear.app/gmx-io/issue/TRD-107) | Divhead | In Progress | [ADR#33](https://github.com/gmx-io/gmx-adrs/pull/33) Open；[API#329](https://github.com/gmx-io/gmx-api/pull/329)、[API#331](https://github.com/gmx-io/gmx-api/pull/331)、[API#332](https://github.com/gmx-io/gmx-api/pull/332)、[API#334](https://github.com/gmx-io/gmx-api/pull/334)、[API#335](https://github.com/gmx-io/gmx-api/pull/335)、[API#361](https://github.com/gmx-io/gmx-api/pull/361)、[API#362](https://github.com/gmx-io/gmx-api/pull/362)、[API#364](https://github.com/gmx-io/gmx-api/pull/364)、[API#365](https://github.com/gmx-io/gmx-api/pull/365)、[API#366](https://github.com/gmx-io/gmx-api/pull/366)、[API#373](https://github.com/gmx-io/gmx-api/pull/373)、[API#380](https://github.com/gmx-io/gmx-api/pull/380)、[API#384](https://github.com/gmx-io/gmx-api/pull/384)、[API#402](https://github.com/gmx-io/gmx-api/pull/402)、[API#409](https://github.com/gmx-io/gmx-api/pull/409) 均已合并；早期 [API#336](https://github.com/gmx-io/gmx-api/pull/336) 仍 Open |
+| [TRD-108](https://linear.app/gmx-io/issue/TRD-108) | Divhead | In Progress | [API#340](https://github.com/gmx-io/gmx-api/pull/340) 已合并；数学/数据实施已有交付，需求仍等待消费者与受控交易序列验收 |
+| [TRD-109](https://linear.app/gmx-io/issue/TRD-109) | Divhead | In Progress | [UI#3325](https://github.com/gmx-io/gmx-interface/pull/3325) 已合并（冻结 LUT）；flags/参考钱包等准备仍需单独收口 |
+
+核验说明：TRD-105/106 的 #3193 归属来自该 PR 的实际 diff（tokenLookup、networkId keys、tradeboxStorage），不是依据编号猜测。TRD-83 当前接续依据 TRD-158 的现行正文及 12 月 3 日范围评论，原 #3335 的 GitHub 状态为 Closed；#3337 Summary 的 collateral separate 描述仍是旧文案，本次不修改线上 PR。TRD-305 按其父项/范围对应 #3427，未声称它已绑定独立 PR。TRD-107 的实现/优化 PR 大多合并，但 ADR#33、API#336 仍 Open；不能由合并数量推断负载或交易后新鲜度验收完成。
