@@ -1,5 +1,7 @@
 # Trading Cycle 1 任务状态核对（2026-12-08）
 
+后续变更（北京时间15:59）：用户决定将非永续 SOL 保护纳入各产品验收，TRD-222 已 Canceled，原 Cycle 2 保留。下方15:09/15:17清单与统计保留为当时快照；本次确认的变化使其中18条活跃项减少为17条，未重新枚举全部任务以排除其他并发变化。承接范围与操作证据见 [TRD-222 关闭记录](issues/TRD-222.md#已取消保护要求回归产品需求2026-12-08)。
+
 北京时间约 15:09，角色：只读任务状态调查。通过已连接的 Linear MCP 查询 Trading 全部 cycle，并按 Cycle 1 UUID 全量列举任务，包含归档项，83 条，`hasNextPage=false`。补查 Cycle 2 的 GMX and GMTrade Frontend Unification 项目，20 条，`hasNextPage=false`。未修改 Linear。
 
 ## 周期与统计
