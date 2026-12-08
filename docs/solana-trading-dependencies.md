@@ -1,5 +1,27 @@
 # Solana 交易链路依赖审计
 
+## #3337 冲突解决实施（2026-12-08）
+
+角色：按用户授权实施 release 同步并更新同一 PR。沿既有 `solana-trading-integration-trd-72` 现场 fast-forward 至远端 `5ef58eead9`，以普通 merge 保留原提交和拓扑；没有重建或强推。先合入固定 release `9be7c8fb79`，生成 GPG 签名 merge `b15e4f1dece619f284495452c4edc8a57d9952af`，tree 与下方预演的 `11f6e0ef76` 完全一致。推送前发现 release 新合入 #3398 / #3418，再合入 `d5a00deb048a319d2da2d095fda351dcbf14bb86` 并补验新增的共享价格、费用及启动错误链路；第二次没有文本冲突。最终签名 merge 为 `5f06b9af625e4f865186cc5fedd3d44d6abf01be`，父节点为 `b15e4f1dec`、`d5a00deb04`，tree `68a12bd8ba4b9a90581574b7961ffb392646346d`。两个新 commit 本地签名均为 G；原 PR 118 条提交在实施前均为 GitHub verified / valid。
+
+十份 PO 按双侧独立条目共存处理，并在实际交付目录重新 `lingui:prepare`；最终每语言 3439 条，源码无引用的旧 Dashboard/MarketsList/Buyback 条目随 release 清理，保留条目的翻译没有覆盖。非英文八语言各 45 条缺翻译仍待处理，不扩大本轮范围。未纳入 #3424；核心 `src/domain/gmsol`、`src/lib/solana` 及共享 sender/provider 相对旧 PR head 无业务修改。
+
+最终目录验证：前端 **38 files / 890 tests**，SDK **12 files / 235 tests**，合计 **50 files / 1125 tests** 定向通过；app/landing types、134 个本轮变更源码文件的 ESLint 与定向 Prettier check、SDK 构建、十语言提取/编译、app 生产构建和 diff 检查通过。前轮 710 项属于旧组合结果，不与本轮重复累加，也没有主动运行本地全量 suite。生产构建保留现有 chunk 大小、第三方注释及 Browserslist 提示。格式核验使用 `yarn exec prettier --check`；误用同名全量脚本造成的八份无关格式修改已核对归属并撤销，没有混入交付。
+
+本次自审对象是 release 合并增量，不将下列保护扩大为整单验收结论：
+
+| 经验/规范 | 当前触发路径 | 最终消费者或外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| 历史与翻译保留 | 两次 release merge / 十份 PO | 同一 PR 可 review 的提交历史及产品文案 | 原 head 与两个 release 均为最终祖先；普通双父 merge、GPG 验证、提取与翻译对照通过，已保护。 |
+| 生命周期与新鲜度 | sender/pending → slot tracker → account data hook | 页面显示及下一次提交资格 | 核心源码未变；真实 `useGmsolAccountData` 迟到读取、sender 恢复及 callbacks 定向测试通过，保留既有防旧结果回写/不确定 pending 重发的保护；真实 keeper/钱包未闭合。 |
+| 共享 TradeBox owner | URL 参数、网络切换、卸载 setter | Solana/EVM 交易表单 | state/params processor 与 selector 回归通过，未另建 Solana 表单或修改 feature flag，已保护。 |
+| 协议计算分流 | SDK execution price、PnL、清算、pro discount → edit/close/collateral selectors | 展示金额与待签订单输入 | GMSOL 计算分支及 EVM 专属触发价处理保留；SDK 235 项与前端相关回归通过，静态接线已核对；真实链上资金/价格验收未闭合。 |
+| 上游启动错误契约 | index.html → startup queue → Metrics | 直接报告、重放、指纹与遮蔽 | appStartup、startupErrors、errorReportFields、scrubPersonalData 回归通过，未新增并行上报通道。 |
+
+已正常推送 `origin` 并更新同一 [PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337)，GitHub 确认 head `5f06b9af62`、**MERGEABLE / BLOCKED / REVIEW_REQUIRED**，冲突已消除；最终 PR 返回的 120 条提交全部 verified / valid，包含两个新 merge commit。新 head 的 SDK standalone、regression types/unit 及一项 Audit 已成功，组件测试、主 lint/types/tests、另一项 Audit 与 home Pages 仍在运行；同名跳过项按各次工作流区分，尚不能宣称新 CI 全绿。任务 development/delivery binding 与 context 已接续新 head 和 release 基线。
+
+PR 正文已将保证金纳入当前范围，并明确市价支持原子 TP/SL、限价附 TP/SL 当前拒绝；移除已过期的“保证金独立待合”和笼统“限价附单成功”结论。保留原非 Draft 状态，不修改 Linear、不请求 review、不合并上游。没有新增浏览器、钱包签名或广播，TRD-101 所列四钱包、keeper、失败恢复、成交刷新和 EVM Classic/Express/1CT smoke 仍需按新预览验收。
+
 ## #3337 当前冲突方案预演（2026-12-08）
 
 角色：按用户请求只读分析方案，未在业务分支实施。fetch 后固定 #3337 `5ef58eead94b8085306e42351d03b7ebbfc8da1a`、release `9be7c8fb7932671d17be30a966ea61ee1640f7a3`，共同祖先 `8d7bff4ce8`。`merge-tree --write-tree` 实测仅 **10 个 messages.po 文件内容冲突、每文件 7 块**，并非业务源码冲突；不把此前其他版本/下游的冲突数量套用本次。两侧同时修改的非locale文件为9个，均自动合并；核心 `src/domain/gmsol`、`src/lib/solana` 及共享sender/provider文件相对PR head没有变化。
