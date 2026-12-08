@@ -10,6 +10,7 @@
 
 | 文档 | 适用场景 |
 | --- | --- |
+| [每日会任务进度：Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15) | Solana 前端每日讨论的原始跟踪文档，含 Cycle 2 待办、交付主表、当前 PR、提前讨论及 GMTrade；沿用英文正文，中文核验记录见 [FESOL-109](issues/FESOL-109.md)，不要以历史周期对照或盘点替代 |
 | [GMX 前端安全筛选与案例校准](gmx-frontend-security-triage.md) | 安全检查前筛选真实影响、排除低价值告警；区分公开规则、修复与正式接纳证据，保留私下报告边界；已还原 11 个编号关联修复，正式赏金接纳/支付样本尚待补齐 |
 | [Agent 本地运行版本矩阵](agent-runtime-matrix.md) | 区分仓库版本声明、Agent 工具前置和本机观察；解释 Node 20/22 及 API patch 差异，记录本机 22.17.0/22.22.0 离线测试、真实 Chrome 页面冒烟实测与产物收据边界，指导独立 checkout 的版本核对 |
 | [Agent 本地环境与依赖清单](agent-environment.md) | 支持实际前端/API 目标目录、关键依赖逐项问题、SDK 消费来源、SDK 产物/API 路由和本地数据库前置检查；兼容原本机清单，不将所选前置 ready 当业务就绪 |

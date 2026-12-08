@@ -1,5 +1,19 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## 每日讨论文档全表刷新（2026-12-08 14:10，北京时间）
+
+按用户要求更新原 [Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，线上继续英文，聊天中文呈现。角色：协调跟踪，不接管实施或整体发布验收。实时重读原36条TRD/DES/INF的正文、负责人、cycle、关系、附件与全部评论；评论均无下一页、文档无评论。Cycle2项目20项、分页结束，排除207普通维护与119 Duplicate后为18条有效Solana记录，含305子项；210和305新入cycle。顶部17条需求＋7条共同事项，305归151跟进，不将父子记录当独立工作量。索引已加每日会文档直达入口。
+
+- 核心交易 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337)仍`5ef58eead9`、OPEN/非Draft/REVIEW_REQUIRED/CONFLICTING、七checks成功。70/72/78/84/83仍In Review；3335关闭未合并，保证金在3337验收。未发现新的完整四钱包/EVM/release组合验收证据，12月10日仍条件目标。
+- Net Rate [#3362](https://github.com/gmx-io/gmx-interface/pull/3362)新`48e04d5b9e`、MERGEABLE/七checks成功/待approval；撤掉旧冲突。91仍Rainer/In Review/Cycle2，branch preview及实际覆盖未验。
+- Swap110和收发213已Sulliven/In Review/Cycle2。[#3377](https://github.com/gmx-io/gmx-interface/pull/3377)`861313f7c5`、[#3378](https://github.com/gmx-io/gmx-interface/pull/3378)`efab0756b7`均CONFLICTING/REVIEW_REQUIRED、当前各仅两Pages成功。旧AccountDashboard失败属于旧head。Divhead指出EVM路由串入/SOL reserve及RPC落后误判过期/SOL不足BigInt错误等；Sulliven今天评论报告全部修复及4649/4655测试、各1skip。作者报告不等于本轮独立复验、人审通过或必需CI完成。
+- 210现Sulliven/In Progress/Cycle2/5点；当前open列表及all-state编号检索未识别专属PR，不证明无本地实现。151现Rainer/In Review/Cycle2，305现Sulliven/In Review/Cycle2/3点。[#3427](https://github.com/gmx-io/gmx-interface/pull/3427)`16b8eb6844`、MERGEABLE/七checks成功但CHANGES_REQUESTED。四条行内意见：Phantom恢复入口隐藏、无钱包新boot未清旧属性、GraphQL缺失/错误数据误报零、同钱包新chat session复用旧volume。真实Intercom/EVM、volume口径及父项Deferred错误求助仍开放。
+- 158 [#3424](https://github.com/gmx-io/gmx-interface/pull/3424)已非Draft，临时base仍3337分支；当前`98e442c967`/MERGEABLE/两Pages成功/CHANGES_REQUESTED。复用今天已记录的四项修复、353项及重叠207项定向验证/types/lint/build，不称本轮重跑或reviewer批准。完整恢复/错误/竞态/EVM矩阵、测试体量偏离及retarget后release组合CI保留；旧Phantom局部结果不扩为新head验收。
+- 116 [#3407](https://github.com/gmx-io/gmx-interface/pull/3407)新`00d6f96bd2`、Draft/CONFLICTING/两Pages成功。Divhead三个follow-up已实施：eligible unknown人工风险确认解除、固定3337 `5ef58eead9`接续、新请求单笔原子交易及旧prepare最小恢复。复用开发/交付8文件83项及types/lint/build记录。当前release `027aeda18c`只读预演余10个locale冲突，组合未解决/验证；R017/R039证据与R044/UI组合review/浏览器/实链仍开放。GLV Price历史留116，269保留GM Price及其他指标收益范围；TVL/RWA/Earn延期边界保留。
+- API341/373/380/384/401/402/404/409仍merged，107/108仍Divhead/In Progress，109未收口；实际serving revision、负载/恢复/consumer验收未因此完成。157仍Kenny/Refining/无cycle，旧前端1108仍merged，V2样本待验；136仍Done灰色例外、3318仍Draft/冲突，不作正式产品完成。
+
+保存后独立回读，线上updatedAt `2026-12-08T06:10:31.535Z`。五表数据行24＋15＋9＋11＋1，原36个issue、五个章节与主表排序完整，10灰5绿含136例外、实际九行PR合并；API链接未转为错误仓库。原始响应及前后文档留忽略目录`.local/table-refresh-20261208/`。未改issue/PR字段、评论/review状态或发消息，未运行业务测试、浏览器、钱包签名/广播或部署；局部既有验证、作者报告、CI、人审和功能验收分别标注。
+
 ## 每日讨论文档全表刷新（2026-12-04 14:18，北京时间）
 
 按用户明确授权更新同一[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，线上沿用英文、聊天提供完整中文。实时读取原35条TRD/DES/INF的正文、负责人、cycle、关系、附件与评论，新增读取151子任务305；所有评论无下一页、文档无评论。Cycle2项目18项分页结束，排除207普通维护（现Done）及119 Duplicate后仍16条有效Solana需求，另7条共同事项；305无cycle，不重复计量。本轮未改issue字段或发布评论。

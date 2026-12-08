@@ -1,5 +1,9 @@
 # TRD-91 — Solana Net Rate
 
+## 每日协调刷新（2026-12-08）
+
+角色：只读协调核验。Rainer/In Review/Cycle2；#3362新48e04d5b9e、MERGEABLE/REVIEW_REQUIRED、七checks成功。旧冲突失效，branch preview和实际覆盖仍待验。 已更新原每日文档，证据与范围见[总记录](FESOL-109.md#每日讨论文档全表刷新2026-12-08-1410北京时间)。本轮未改任务字段、业务或执行产品测试，不将作者报告当独立验证。
+
 ## 公开前端 PR 已确认（2026-11-27）
 
 协调表审计：实时仍Rainer/In Progress/Cycle1，现有前端 [#3362](https://github.com/gmx-io/gmx-interface/pull/3362)，head `d278ca5d51d5170c683f7dc8e726ad2e408477b2`，OPEN/Ready/MERGEABLE/REVIEW_REQUIRED，六项返回checks成功。正文报告按network/API环境/market/timeframe隔离请求缓存、复用共享图表、历史缺口/错误/缓存提示及本地浏览器验证；branch preview验证仍pending。本文未审diff或独立验收，不能据PR报告称完整范围完成。撤销当前无公开PR的判断；下文保留为历史观察。API #341仍merged；本轮未请求rates，166点仅为11月26日样本。线上协调表已更新，完整证据见[FESOL-109本轮记录](FESOL-109.md)。
