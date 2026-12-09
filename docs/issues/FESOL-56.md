@@ -1,5 +1,11 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## QA问题6用户分段等待复现（2026-12-09）
+
+用户主动复现并报告：弹出签名后约一分钟内确认，不再弹窗；约一分钟之后确认，实际订单未发送但再次弹签名；约两分钟后先出现timeout错误，随后在钱包点击确认也不再弹窗。用户明确时间为凭感觉估计，不能写成精确60秒/120秒实测阈值；未提供此轮URL/head、signature或blockheight。
+
+代码对照（现有`fe7e9375f9`）：`sendOrderTransactions.ts:365`在钱包签名返回后按confirmed blockHeight > lastValidBlockHeight判断expired；679-686对首次expired自动刷新blockhash并第二次调用sign，无第一次广播。钱包等待独立受`sendSignedTransaction.ts:17,29-36`的120000ms Promise.race限制，timeout先到后原调用结束，晚到signature不会继续原发送路径。用户三个阶段与交易有效期/钱包等待超时两个不同机制吻合；当前用户复现已不再只是QA文字假设，但缺当次区块与进程证据，不声称精确测得边界或已绑定Rainer原交易。若修改，重点是自动重签的交互与说明；保留expiry、timeout、晚到签名不发送和重复广播保护。用户本轮为反馈复现，未授权实施问题6修改；本轮仅记录与解释，没有产品/外部状态修改。
+
 ## #3337同类兼容与状态问题定向核查（2026-12-09）
 
 角色：用户要求核查是否仍有相似问题，按self-review/interface-review规范做只读专项核查，非完整PR重新认证。fresh fetch及GitHub确认当前head仍`fe7e9375f9`；本次只查回执读取、decoder、watcher/通知、签名过期与pending恢复相邻路径，没有改业务或扩大此前问题1修复授权。相关Solana/dev/tests规范及当前经验沿用同阶段已读版本。
