@@ -30,6 +30,8 @@ EVM对照为静态源码核对：Classic经钱包发送接口请求一次签名/
 
 6 个定向文件共 200 例，198 通过。历史 pending 对账 suite 的 row 2/8 预期只显示失败签名，实际还保留已确认准备签名；使用修复前的发送器及错误分类复现相同失败。App 和 Landing 类型、改动源码 ESLint/Prettier、10 套语言目录提取与编译、生产 Vite 构建均通过。真实钱包复测及与 release 合并后的整体验收仍待完成。
 
+12 月 9 日群聊补证：Rainer 确认大视频反馈的是弹两次签名，并明确不同意将他的操作直接归因于 blockhash 过期。他提出价格变化后重建交易的可能性。其 GMTrade 截图显示 `Failed to create order`，仅记录对照表现。已核对 [#3337 的 b18513b97b](https://github.com/gmx-io/gmx-interface/commit/b18513b97bd9fbc98839640fd0b646e5424e6a95)，正常提交使用构建好的交易，钱包返回后核对签名与有效期，未发现报价变化自动重建同一笔交易并重签的路径。拆分的准备与订单步骤各自仍可触发签名。原视频两次钱包请求对应的步骤和区块高度待核实，因此记录为同一反馈现象、原样例原因与新版复测仍开放。[当前交易预览](https://c49d0ca4.gmx-interface.pages.dev/trade) 对应上述提交，Cloudflare 显示部署成功。
+
 ## #3337同类兼容与状态问题定向核查（2026-12-09）
 
 角色：用户要求核查是否仍有相似问题，按self-review/interface-review规范做只读专项核查，非完整PR重新认证。fresh fetch及GitHub确认当前head仍`fe7e9375f9`；本次只查回执读取、decoder、watcher/通知、签名过期与pending恢复相邻路径，没有改业务或扩大此前问题1修复授权。相关Solana/dev/tests规范及当前经验沿用同阶段已读版本。
