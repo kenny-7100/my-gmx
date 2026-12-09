@@ -20,6 +20,8 @@
 
 **交易版本也是回执消费者契约（2026-12-09，#3337实际页面）：** 同一RPC的签名历史可正常返回finalized，但getTransaction限定version 0会拒绝其报告为version 1的keeper交易（-32015）；只读请求允许1后可取得成功执行/关闭指令。线上decoder还单独限定legacy/0，所以不能只改RPC参数。读取失败被吞为unresolved后，追踪超时与通知自动关闭条件又可能脱节。诊断须从实际订单签名核对RPC参数、receipt版本、事件decoder和通知终态；已有持仓/订单空列表不替代同单事件证据。历史QA原单未绑定，勿推广为所有同类反馈的唯一原因。见[实际页面诊断](issues/FESOL-56.md#3337-问题1实际页面订单追踪诊断2026-12-09)。 后续`fe7e9375f9`在同一Kit transport/transformer补齐只读v1类型，真实创建与执行回执重放闭合到通知终态和execution-slot刷新；decoder保留身份/账户索引/CPI校验并拒绝未来版本2，未知追踪结束按既有时长关闭、不误报或清pending。两新增回归均先证明旧限制失败，见[修复及验证](issues/FESOL-56.md#3337-问题1修复交付2026-12-09)。
 
+**兼容拒绝须保留诊断而非放宽证据（2026-12-09，#3337定向核查）：** RPC非403永久错误、decoder invalid reason会在reader/reducer/watch的通用unknown结果中丢失；通知有界关闭只修复等待体验，不恢复成交识别或错误归因。测试可用同一合法fixture改变版本、方法返回错误，检查具体原因是否到达日志/通知，不能把未来version2反例当作线上已发生问题。构建/签名wire的v0限制与外部keeper回执的v1读取边界分属不同消费者，禁止机械全局放宽版本。QA延迟签名的自动一次重签有零广播及晚到签名保护，UX与资金安全分别判断。见[专项证据](issues/FESOL-56.md#3337同类兼容与状态问题定向核查2026-12-09)。
+
 ## 订单终态不等于账户已关闭（2026-11-24）
 
 3337复审核对TRD-78、gmx-api与固定程序：keeper执行成功但关闭失败时，completed/cancelled账户仍可能持有escrow/rent，owner close负责补建ATA并完成归还。update的pending限制不能不加区分地复用于close/cancel；mapper/按钮即使正确拒绝“修改已成交订单”，也须保留协议支持的终态账户清理入口。检查API筛选→compose→操作guard→builder，而非把终态视为可直接从列表丢弃。既有过滤与本次新加守卫分别归因，静态契约证明与真实链上验收区分。见[复审证据](solana-trading-dependencies.md#最新head复审2026-11-24-晚间)。

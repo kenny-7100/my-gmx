@@ -1,5 +1,28 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3337同类兼容与状态问题定向核查（2026-12-09）
+
+角色：用户要求核查是否仍有相似问题，按self-review/interface-review规范做只读专项核查，非完整PR重新认证。fresh fetch及GitHub确认当前head仍`fe7e9375f9`；本次只查回执读取、decoder、watcher/通知、签名过期与pending恢复相邻路径，没有改业务或扩大此前问题1修复授权。相关Solana/dev/tests规范及当前经验沿用同阶段已读版本。
+
+结论：src实际Solana getTransaction集中在`lib/solana/rpc.ts`，getBlock仅生命周期同slot排序，均已允许1；未找到遗漏的v0-only回执入口。`validateTransaction.ts:88`限定compiled.version0的是本应用自己构建/签名的wire安全校验，并非keeper回执读取，不能为统一支持1而放宽。当前真实version1回执已在前轮完整重放成功，未发现另一个已证实的version1兼容故障。
+
+已确认诊断缺口（建议P2跟进）：`readOrderLifecycle.ts:181`把除abort/403外的读取异常降为Incomplete lifecycle history；decoder的具体invalid reason也被reducer换为Unavailable transaction evidence；`watchSubmittedOrders`重试到限时返回undefined，store.catch又静默处理。因此将来出现不支持格式或非403永久RPC错误时，仍可能“已执行但前端无法确认”，具体原因无法到最终通知/日志。已修复的通知收尾避免永久loading，但不等于错误归因已补齐。建议保留结构化方法/版本/解码失败类别并适度诊断，不改fail-closed、不把未知当失败或允许重提。两个scratch使用合规历史fixture分别制造version2及-32601，证实具体错误被丢失；这是已证明的失败路径/可诊断性缺口，不代表线上已发生version2。
+
+QA问题6对应路径：`sendOrderTransactions.ts:679-686`签名后发现blockheight超lastValidBlockHeight，会刷新blockhash并自动请求第二次签名；只有一次自动重试，二次过期不广播。`withSolanaWalletPromptTimeout`120秒未答时结束等待，晚到签名不广播。既有三个定向测试覆盖重新签名、第二次过期、晚到签名；本轮筛选与scratch合计6项通过/113项未选，不冒充全量。此路径能解释“等一段时间再签又弹一次”，但无QA当笔钱包/时间/区块证据，未认定其历史原单根因，亦未将安全重签策略本身判为重复下单缺陷。是否需提示或改为显式重试属于待讨论UX。
+
+兼容风险而非已证实缺陷：固定`orderEventLayout.json`的IDL/CPI布局若发生不兼容变化，可导致unknown discriminator被跳过或字段解码invalid；当前真实执行事件与既有固定布局兼容，没有新程序事件格式不匹配证据。不能预先吞掉格式校验，也不能把未来外部变化写成当前线上bug。
+
+Review ledger：
+
+| 经验/规范 | 触发路径 | 最终消费者 | 证据与结论 |
+| --- | --- | --- | --- |
+| RPC参数与decoder共同契约 | keeper v1及全部transaction/block读取 | lifecycle/通知 | 新head入口已接续1；复用前轮真实回执成功证据，未发现遗漏 |
+| 未知不等于失败 | incompatible receipt / permanent RPC→reader/reducer/watch | generic unknown notification | 两scratch证实诊断原因丢失；保留未知正确，但需完善可诊断性 |
+| 签名前后expiry与幂等 | 用户延迟签名→刷新blockhash→第二prompt | broadcast/pending记录 | 原回归验证第二prompt前零广播、二次过期不发送、120秒晚到签名不发送；已保护安全，QA原单仍未绑定 |
+| 固定ABI与外部演进分开 | pinned IDL→CPI decode | Order filled / canceled | 当前v1真实样本已兼容；未来升级风险不等于已证实缺陷 |
+
+全部scratch已删除，业务checkout clean；未做浏览器/链上新交易、部署、Linear写入或PR评论。对诊断完善建议需修改；对QA6原单根因与当前新事件布局异常无新增实链证据。专项结论不扩大为完整PR APPROVE。
+
 ## 问题1为何曾正常后来失败：历史归因（2026-12-09）
 
 用户追问此前测试正常为何后来失效。Git祖先核对：统一PR继承的最初生命周期提交`295579ab52`（作者日期2026-11-13 18:39 CST）已在readOrderLifecycle固定getTransaction/getBlock `maxSupportedTransactionVersion:0`，decoder只认legacy/0/0n，普通读取异常转unresolved。`1aa4a4862d`（2026-12-01 03:39 CST）只是把相同0限制抽入fetchSolanaTransaction；不是此轮重构首次引入版本限制。通知自动关闭条件在`3ded93847e`（2026-11-26 06:04 CST）引入时已遗漏追踪结束但未知的场景，后续沿用。
