@@ -1,5 +1,19 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3337 问题1：实际页面订单追踪诊断（2026-12-09）
+
+角色：只读浏览器与链上回执诊断。用户指定已打开的 Kenny Chrome 页面 [f3a16343/trade](https://f3a16343.gmx-interface.pages.dev/trade)。原生窗口标题确认 kenny，未新开浏览器、刷新页面、签名或广播；仅切换列表、读取 DevTools、执行只读 fetch。页面观察时无通知、无开放持仓/订单，交易历史为空，`gmsol-pending-submissions` 为 `{}`；这些事实不能证明历史 QA 那笔交易的状态。
+
+**本次发现的实际追踪失败：** Network 中 `readOrderLifecycle.ts:40` 持续查询订单 `HK74ehezJehW8JkB2crzr34NZTwdFiy2aVLwMf4LoTrW`，`getSignaturesForAddress` 返回两笔 finalized / err=null：创建候选 `mcRoqaNMYjQLVGVzmiwpFBRHVkP5fpYRbv4XRbw2WmNrQ39GQAPMbsdGYNaxKqe71QmAU7TykbmEQnT8JUFpVFR`（slot 479198485）及后续 `3e98QVuuoUPiYWEcKjejhZPbrnSZigJ91yE2vjLkfNK5H4arfKeeFt1ZFwf8VKHL3Xq2yxjS9qVcVVaa8opRcqJQ`（slot 479198497）。后者用同一页面 RPC、`getTransaction` / `maxSupportedTransactionVersion:0` 返回 `-32015`，明确提示交易 version 1 不支持；仅在只读诊断请求改为 1 后返回 version=1 / err=null，日志含 `ExecuteIncreaseOrSwapOrderV2` 和 `CloseOrderV2`。因此已排除仅凭提交确认推断成交的旧证据不足，实际看到后续成功执行指令；尚未完整解码并比对该回执所有订单事件，不把它冒充历史 QA 原单的完整成交证明。
+
+RPC 实际地址 `https://rpc.gmx.io/solana/dev`，`getGenesisHash` 返回 Mainnet `5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d`，不能因路径含 dev 判为 Devnet。
+
+**部署源码核对：** 实际加载 `/assets/rpc-Bixl9NH-.js.map` 的 `../../src/lib/solana/rpc.ts:157` 固定 `maxSupportedTransactionVersion: 0`；`/assets/GmsolSyntheticsStateProvider-B1aLFS_c.js.map` 中 `decodeOrderEvents.ts:199` 只接受 legacy/0/0n，即使放宽 RPC 参数，解析器仍会拒绝 version 1。相同 map 的通知 `isCompleted` 仅认失败或已提交且无需追踪/已有 execution 终态，未包含追踪结束但 unresolved。
+
+本地现有交易目录 `5f06b9af62` 核对后续链：`readOrderLifecycle` 普通读取异常被转换为不完整历史；`watchSubmittedOrders` 继续约2秒重试，最多5分钟；store 对 undefined outcome 不更新 execution，finally 只清 `isTracking`；通知从 Fulfilling 改成 outcome not confirmed，但 `isCompleted=false` 导致无自动关闭。根因是 **version 1 回执不被读取/解析 + 未知结果通知没有收尾条件**。不能只加关闭定时器掩盖执行识别失败，也不能只把 RPC 0 改1而跳过事件解码契约、真实回执和版本边界验证。
+
+本轮未修业务、未新增产品测试、未修改 Linear/PR 评论或链上状态。Kenny Chrome 保留原页面与 DevTools，恢复 Positions tab，Network recording 已恢复。历史 QA 12月8日那笔是否同原因仍需其 signature；本结论证明当前页面真实追踪链存在这一故障，不扩大为所有通知问题唯一根因。
+
 ## #3337 最新测试反馈根因核对（2026-12-08晚间）
 
 角色：问题诊断；固定 PR head `5f06b9af625e4f865186cc5fedd3d44d6abf01be`，逐张核对 Rainer 的6张截图与10.67秒视频。来源：[文字反馈](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7520154271)、[视频](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7520272191)。未改业务、签名广播或发布评论。
