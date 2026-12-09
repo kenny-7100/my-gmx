@@ -1,5 +1,15 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## 问题1为何曾正常后来失败：历史归因（2026-12-09）
+
+用户追问此前测试正常为何后来失效。Git祖先核对：统一PR继承的最初生命周期提交`295579ab52`（作者日期2026-11-13 18:39 CST）已在readOrderLifecycle固定getTransaction/getBlock `maxSupportedTransactionVersion:0`，decoder只认legacy/0/0n，普通读取异常转unresolved。`1aa4a4862d`（2026-12-01 03:39 CST）只是把相同0限制抽入fetchSolanaTransaction；不是此轮重构首次引入版本限制。通知自动关闭条件在`3ded93847e`（2026-11-26 06:04 CST）引入时已遗漏追踪结束但未知的场景，后续沿用。
+
+历史正常有直接证据：11月16日13:59:23 CST用户首笔BTC多仓keeper `xeorcRC2DRL77KdCNh77et7VNRyDsxaEA1zf5AKL4P18PSXYDxgw22Hs1jDr9dszZvt76btYbkaAfx1JVggWN6U`，slot470022896，历史页面明确两阶段绿色完成；本轮经当前GMX RPC重新读取仍version0/err=null。11月24日17:18:05 CST的DOGE keeper `5K1HcsSSFsXq2t2fzeqgM4JyTMiPMYMtQimPTuBwNxfvy4MhECrG64mVLTYeCKcoCyaHtCwbnmSDkKh3SDb7FhvW`，slot473291313，本轮重读也version0/err=null。12月9日08:44:19 CST的故障样本slot479198497为version1；同订单的创建交易仍version0。故先前能绿与如今卡住并不矛盾：原有版本边界未变，观察到的keeper回执输入已超出其支持范围。
+
+另有独立历史故障：11月24日正式3337预览GMX proxy拒绝getTransaction/getSignaturesForAddress/getBlock（403/-32004），而同源码playground直连Alchemy能显示Order filled；同日真实开/平仓事件重放均executed/closed。这是运行环境方法权限差异，不是本轮-32015版本不支持；证据见[原取证](../solana-trading-dependencies.md#市价单已成交但通知未确认的线上定位2026-11-24)。不能将过去每次同表象都归为version1。
+
+目前只能确认上述样本间格式差异，未调查keeper发布/validator升级/代理上游版本记录，不知道精确切换日期、谁部署或为何采用version1，也不能宣称全网或所有keeper均切换。工程侧缺口为：读取和解析支持范围仍停留v0，原永久fixtures全为v0，缺少不支持版本的明确诊断与未知通知收尾；单测全绿未覆盖新增外部格式。已补真实v0创建/v1执行组合和未知通知回归，仍不等于主动监测所有外部版本变化。本轮只读历史/公开回执，不改产品、部署、Linear或外发评论。
+
 ## #3337 问题1用户手测确认（2026-12-09）
 
 用户在修复交付后明确反馈“现在看起来好了，第二个通知能结束了，而不是一直 loading”，并提供截图：增加DOGE做多仓位+$4.00，第一阶段“订单请求已发送”和第二阶段“订单已成交”均为绿色勾选，各有查看入口。可确认本次用户实际操作的执行通知已进入成交终态，不再持续loading；这是用户手测报告与截图证据，不是Agent重新下单。截图未提供预览URL/head、交易signature或通知随后自动消失过程，不扩大为该版本所有交易、超时未知分支或自动关闭时长均已实测通过。问题1状态接续为“已修复，用户确认本例执行通知通过”；问题2/6及完整PR验收边界不变。
