@@ -1,5 +1,9 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3337 问题1用户手测确认（2026-12-09）
+
+用户在修复交付后明确反馈“现在看起来好了，第二个通知能结束了，而不是一直 loading”，并提供截图：增加DOGE做多仓位+$4.00，第一阶段“订单请求已发送”和第二阶段“订单已成交”均为绿色勾选，各有查看入口。可确认本次用户实际操作的执行通知已进入成交终态，不再持续loading；这是用户手测报告与截图证据，不是Agent重新下单。截图未提供预览URL/head、交易signature或通知随后自动消失过程，不扩大为该版本所有交易、超时未知分支或自动关闭时长均已实测通过。问题1状态接续为“已修复，用户确认本例执行通知通过”；问题2/6及完整PR验收边界不变。
+
 ## #3337 问题1修复交付（2026-12-09）
 
 角色：按用户明确授权实施、定向验证及修复复审。当前统一开发/交付现场沿用 `solana-trading-integration-trd-72` / `/Volumes/kenny/gmx/gmx-interface-trading-integration`（11月23日接续已明确原四线不再独立开发）；先clean核对并fast-forward到远端 `ad49faba4a`，没有重建业务线或带入个人基础。产品提交 [fe7e9375f915ba101334b7ac412c529f7d212f0d](https://github.com/gmx-io/gmx-interface/commit/fe7e9375f915ba101334b7ac412c529f7d212f0d)，显式GPG签名、本地验为G，已推送origin并回读确认同一 [PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) head及正文。未改变既有非Draft状态、请求reviewer、合并或改Linear；实时TRD-72已为In Test。
