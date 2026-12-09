@@ -1,5 +1,27 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3337 问题1修复交付（2026-12-09）
+
+角色：按用户明确授权实施、定向验证及修复复审。当前统一开发/交付现场沿用 `solana-trading-integration-trd-72` / `/Volumes/kenny/gmx/gmx-interface-trading-integration`（11月23日接续已明确原四线不再独立开发）；先clean核对并fast-forward到远端 `ad49faba4a`，没有重建业务线或带入个人基础。产品提交 [fe7e9375f915ba101334b7ac412c529f7d212f0d](https://github.com/gmx-io/gmx-interface/commit/fe7e9375f915ba101334b7ac412c529f7d212f0d)，显式GPG签名、本地验为G，已推送origin并回读确认同一 [PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) head及正文。未改变既有非Draft状态、请求reviewer、合并或改Linear；实时TRD-72已为In Test。
+
+修改：保留Kit默认request/response transformer、默认transport及同一RPC tracker，通过Kit公开`createRpc/createSolanaRpcApi`补充version1只读transaction/block-signatures overload，不使用`as 0`、any或单独fetch绕过原客户端；不升级依赖，不改变构建/签名/广播版本。`fetchSolanaTransaction`及生命周期block-signatures读接受1，decoder显式接受1/1n且仍拒绝未来2。追踪结束仍unresolved的已提交通知采用既有7秒关闭策略，保留结果未知提示与原交易链接，不报告成功/失败，不清pending或发起重试。
+
+真实样本已进一步闭合：取回上述订单的version0创建与version1执行回执，永久fixture只保留slot/version、transaction、err/innerInstructions/loadedAddresses；同一真实RPC变换→creation识别→watcher→decoder→reducer→通知store链确认execution=executed、executionSignature为实际keeper签名，并按479198497刷新该owner账户。此结果补足下方诊断阶段“尚未完整事件关联”的边界，但仍未绑定Rainer历史QA原单。
+
+验证：11相关文件268项通过（RPC tracker、交易错误归因、orderTracking、sender及sendOrderTransactions）；App/landing类型、7个变更源码lint零warning、9文件格式、diff检查通过；生产Vite构建通过（1m12s，命令级8GiB，SDK/WASM未改并复用现有产物）。两条新增回归先在修复上通过，再反跑旧RPC0/decoder/通知条件，分别因execution unresolved/isTracking=true及无dismiss失败；恢复修复后全量相关集合通过。没有本地全仓测试。误用仓库`yarn prettier`全仓脚本产生的8项无关格式变化已依据操作前clean与HEAD精确撤回，最终业务diff仅9文件（含2真实回执fixtures），无其他代码改动。
+
+修复复审ledger（仅本次delta，非完整PR重新认证）：
+
+| 经验/规范 | 当前触发路径 | 最终消费者/效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| 回执版本属于RPC/decoder共同契约 | keeper v1→同一Kit client→decoder | watcher识别同单执行，store终态 | 真实v0创建/v1执行fixture经真实变换/decoder/reducer成功；旧限制反例失败，已保护 |
+| 提交确认不等于成交 | receipt scope及CPI→reducer | Order filled和执行slot刷新 | 保留signature/slot/program/store/order/account-index/event-envelope检查，原未来版本拒绝用例改为2；268相关集合通过，已保护 |
+| 未知不等于失败/可重提 | tracker无终态→isTracking=false→通知 | 提示结果未知、原链接、7秒关闭 | fake timer反例旧条件不关闭，修复后关闭且不refresh；未触及pending/submitter，已保护 |
+| session及数据floor不回退 | owner/network变化与执行终态 | 跨钱包通知/后续账户读取 | 原session取消、卸载、late回执及slot-floor集合通过；新真实回执刷新floor=479198497，已保护 |
+| release组合与现场验收分开 | 新head对最新release | 合入与真实页面交易验收 | PR仍CONFLICTING；Pages新head构建中，未做新版本签名/广播或browser验收，未闭合 |
+
+结论：本修复delta可供人工review；完整PR仍需release冲突解决及组合复验，不能称发布/QA验收完成。原固定预览`f3a16343`不会随push更新；新部署成功及Rainer复测待确认。问题2/6不在本轮范围。
+
 ## #3337 问题1：实际页面订单追踪诊断（2026-12-09）
 
 角色：只读浏览器与链上回执诊断。用户指定已打开的 Kenny Chrome 页面 [f3a16343/trade](https://f3a16343.gmx-interface.pages.dev/trade)。原生窗口标题确认 kenny，未新开浏览器、刷新页面、签名或广播；仅切换列表、读取 DevTools、执行只读 fetch。页面观察时无通知、无开放持仓/订单，交易历史为空，`gmsol-pending-submissions` 为 `{}`；这些事实不能证明历史 QA 那笔交易的状态。
