@@ -1,5 +1,11 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3337 QA 收尾状态（2026-12-10）
+
+核对 [PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 的评论与最新 head `f88c6a776c`。[固定版预览](https://fe156e53.gmx-interface.pages.dev/trade)已部署。问题 1、2、6、7、8 的代码修复均在该 head。问题 1 有 Kenny 手测确认单笔通知能进入成交终态，原 QA 场景和自动消失仍待确认。问题 2 的[批量签名修复](https://github.com/gmx-io/gmx-interface/commit/de516f1e92)及问题 6 的[过期结束修复](https://github.com/gmx-io/gmx-interface/commit/b18513b97b)需用真实钱包分别复测。问题 7 待复测 WBTC-USDC 平仓分币选项，问题 8 待复测真实市价成交的通知样式。PR 评论中尚无 Rainer 对新版的复测结论，GitHub 显示与 release 冲突。
+
+问题 3 的 `Market` 是[共用订单标签](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7521489867)。问题 4 的[换池选择不同保证金币种](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7553794249)与固定 WBTC 保证金后用 SOL 或 USDC 支付是两个场景，后者仍需交易流程接入 Solana Swap，PR 评论中有[后续跟进建议](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7521395236)。问题 5 的短录屏显示关闭 TP/SL 表单后回到订单列表，沿用[共用弹窗交互](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7521179305)。这些说明已回复在 PR，未看到 QA 明确确认关闭。
+
 ## QA 问题 7 的平仓分开收款开关（2026-12-10）
 
 [QA 截图](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7553841178)是 Solana WBTC-USDC 池、USDC 保证金的 BTC 多仓全平，指向 `Receive WBTC and USDC separately`。共用平仓在 [FEDEV-3460](https://github.com/gmx-io/gmx-interface/commit/f0c22e7e8f) 引入该开关，随后按 [NoSwap 报价能否给出两个非零币种](https://github.com/gmx-io/gmx-interface/commit/4d8158282c)决定显示。Solana 接入共用平仓后沿用该判断，并经 [共享发送器](https://github.com/gmx-io/gmx-interface/commit/58669046a4) 传递真实的减仓换币类型。
