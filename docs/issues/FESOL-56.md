@@ -1,5 +1,9 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3337 与 release 的 Paxos 冲突方案（2026-12-10）
+
+用 #3337 `f88c6a776c` 与远端 release `aec4960c1d` 模拟合并。`useTradeboxPaxosRoute.tsx` 只有 `useTransitApprovalProposal` 的 `isEnabled` 一处冲突。方案为 `enabled && isSmartWallet && step === "idle" && activePaxosRoute !== undefined`，同时保留 [#3337 的网络能力开关](https://github.com/gmx-io/gmx-interface/commit/58669046a4)和 [LP-59 的路由条件](https://github.com/gmx-io/gmx-interface/commit/f6eae97894)。真实调用方使用 `networkFeatures.swap`，Solana 为 `false`，EVM 为 `true`。合并结果保留 [#3426](https://github.com/gmx-io/gmx-interface/pull/3426) 的 price 轮询、提交时请求 quote、`stationAddress` 与提案键一致、以及 token 数据重载时保留路线。已在内存中应用拟议表达式并对比 release 的完整 hook，剩余差异均为网络隔离；检查 16 种条件组合。具备实施条件。业务分支尚未合并，待实际合并结果验证 TradeBox 类型及 Solana、EVM Instant、Paxos 智能钱包待审批与路线恢复。
+
 ## #3337 QA 收尾状态（2026-12-10）
 
 核对 [PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 的评论与最新 head `f88c6a776c`。[固定版预览](https://fe156e53.gmx-interface.pages.dev/trade)已部署。问题 1、2、6、7、8 的代码修复均在该 head。问题 1 有 Kenny 手测确认单笔通知能进入成交终态，原 QA 场景和自动消失仍待确认。问题 2 的[批量签名修复](https://github.com/gmx-io/gmx-interface/commit/de516f1e92)及问题 6 的[过期结束修复](https://github.com/gmx-io/gmx-interface/commit/b18513b97b)需用真实钱包分别复测。问题 7 待复测 WBTC-USDC 平仓分币选项，问题 8 待复测真实市价成交的通知样式。PR 评论中尚无 Rainer 对新版的复测结论，GitHub 显示与 release 冲突。
