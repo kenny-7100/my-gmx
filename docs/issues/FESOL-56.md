@@ -2,6 +2,8 @@
 
 ## #3337 与 release 的 Paxos 冲突方案（2026-12-10）
 
+已在 #3337 交付分支合入 release `aec4960c1d`，按下述方案解决冲突并推送 GPG 签名提交 [`e57b1eded4`](https://github.com/gmx-io/gmx-interface/commit/e57b1eded4)。GitHub 确认 `MERGEABLE`。合并后的定向测试共 14 文件 189 项通过，包含 Paxos、TradeBox 和图表市场筛选。App 和 Landing 类型、SDK 构建、10 套语言目录编译及冲突文件 ESLint、Prettier 通过。CI 已触发，浏览器与真实钱包复测仍待完成。
+
 用 #3337 `f88c6a776c` 与远端 release `aec4960c1d` 模拟合并。`useTradeboxPaxosRoute.tsx` 只有 `useTransitApprovalProposal` 的 `isEnabled` 一处冲突。方案为 `enabled && isSmartWallet && step === "idle" && activePaxosRoute !== undefined`，同时保留 [#3337 的网络能力开关](https://github.com/gmx-io/gmx-interface/commit/58669046a4)和 [LP-59 的路由条件](https://github.com/gmx-io/gmx-interface/commit/f6eae97894)。真实调用方使用 `networkFeatures.swap`，Solana 为 `false`，EVM 为 `true`。合并结果保留 [#3426](https://github.com/gmx-io/gmx-interface/pull/3426) 的 price 轮询、提交时请求 quote、`stationAddress` 与提案键一致、以及 token 数据重载时保留路线。已在内存中应用拟议表达式并对比 release 的完整 hook，剩余差异均为网络隔离；检查 16 种条件组合。具备实施条件。业务分支尚未合并，待实际合并结果验证 TradeBox 类型及 Solana、EVM Instant、Paxos 智能钱包待审批与路线恢复。
 
 ## #3337 QA 收尾状态（2026-12-10）
