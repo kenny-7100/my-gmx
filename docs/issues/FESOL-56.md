@@ -14,6 +14,8 @@
 
 ## QA 问题 7 的平仓分开收款开关（2026-12-10）
 
+Kenny 的实际页面截图已覆盖市价全平的两条 UI 验收路径。亏损时（PnL -$0.03）仅预览 9.95 USDC，开关隐藏。浮盈时同一笔 19.98 USD BTC 多仓的开关可见，关闭预览 10.08 USDC，打开预览 0.000001700 WBTC 与 9.98 USDC。两张浮盈截图的 PnL 分别为 +$0.13 和 +$0.08，市场报价期间有变化，证据用于核对收款币种和开关交互。验收范围为弹窗报价。
+
 [QA 截图](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7553841178)是 Solana WBTC-USDC 池、USDC 保证金的 BTC 多仓全平，指向 `Receive WBTC and USDC separately`。共用平仓在 [FEDEV-3460](https://github.com/gmx-io/gmx-interface/commit/f0c22e7e8f) 引入该开关，随后按 [NoSwap 报价能否给出两个非零币种](https://github.com/gmx-io/gmx-interface/commit/4d8158282c)决定显示。Solana 接入共用平仓后沿用该判断，并经 [共享发送器](https://github.com/gmx-io/gmx-interface/commit/58669046a4) 传递真实的减仓换币类型。
 
 当前 #3337 的 `PositionSeller` 只检查开启 `NoSwap` 的报价能否分币，关闭时不比较默认报价是否同样分币，且 `Receive` 关闭态按选定单币渲染。默认 USDC 对应 `PnlTokenToCollateralToken`，开启对应 `NoSwap`，均进入指令的 `decrease_position_swap_type`。若内部收益换币失败，协议可保留原收益币并继续结算，共用报价也按分币输出。临时 SDK 定向检查覆盖 BTC 多仓全平、BTC 池余额超过上限的样例，两个模式的类型不同、两个非零输出逐项相同。已定位 UI 将两种报价等价时也展示开关的问题。原 QA 只有关闭态截图，P&L 小于一美分，无交易签名或当时池快照，具体触发原因仍待原单回放。业务代码维持本次只读调查现场。
