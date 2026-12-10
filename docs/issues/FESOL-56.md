@@ -14,6 +14,8 @@
 
 ## QA 问题 7 的平仓分开收款开关（2026-12-10）
 
+EVM parity 复核：release `aec4960c1d` 沿用 [FEDEV-3460 / #2500](https://github.com/gmx-io/gmx-interface/pull/2500) 的开关规则，仅要求分开收款预览有两种非零币种。EVM SDK 市价全平定向用例验证，BTC 盈利币池超过上限时，默认换币回退与明确 NoSwap 的两种币及各自数量完全一致，原开关显示条件仍为 true。原 PR 记录支持选择 NoSwap，未找到明确要求在两种报价相同时继续显示开关的设计说明。第 7 条可按 EVM 既有行为解释；Solana 专属报价比较属于 UI 改进。严格迁移对齐目标下优先沿用 EVM 规则；若决定隐藏，适合作为跨链共用的产品决策。原 QA 单的具体当时报价原因仍未知。定向用例已移除，业务提交未改。
+
 Kenny 的实际页面截图已覆盖市价全平的两条 UI 验收路径。亏损时（PnL -$0.03）仅预览 9.95 USDC，开关隐藏。浮盈时同一笔 19.98 USD BTC 多仓的开关可见，关闭预览 10.08 USDC，打开预览 0.000001700 WBTC 与 9.98 USDC。两张浮盈截图的 PnL 分别为 +$0.13 和 +$0.08，市场报价期间有变化，证据用于核对收款币种和开关交互。验收范围为弹窗报价。
 
 [QA 截图](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7553841178)是 Solana WBTC-USDC 池、USDC 保证金的 BTC 多仓全平，指向 `Receive WBTC and USDC separately`。共用平仓在 [FEDEV-3460](https://github.com/gmx-io/gmx-interface/commit/f0c22e7e8f) 引入该开关，随后按 [NoSwap 报价能否给出两个非零币种](https://github.com/gmx-io/gmx-interface/commit/4d8158282c)决定显示。Solana 接入共用平仓后沿用该判断，并经 [共享发送器](https://github.com/gmx-io/gmx-interface/commit/58669046a4) 传递真实的减仓换币类型。
