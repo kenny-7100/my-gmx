@@ -1,5 +1,7 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+2026-12-10 以 Divhead 的 `5ef58eead9` 为基线对 #3337 的 `711ee29b3e` 完成[维护性增量审查](../pr-3337-maintainability-review.md)，记录了组合 CI、批量签名与错误归因、Max 和通知接口精简的证据及次序。
+
 ## #3337 与 release 的 Paxos 冲突方案（2026-12-10）
 
 已在 #3337 交付分支合入 release `aec4960c1d`，按下述方案解决冲突并推送 GPG 签名提交 [`e57b1eded4`](https://github.com/gmx-io/gmx-interface/commit/e57b1eded4)。GitHub 确认 `MERGEABLE`。合并后的定向测试共 14 文件 189 项通过，包含 Paxos、TradeBox 和图表市场筛选。App 和 Landing 类型、SDK 构建、10 套语言目录编译及冲突文件 ESLint、Prettier 通过。CI 已触发，浏览器与真实钱包复测仍待完成。
