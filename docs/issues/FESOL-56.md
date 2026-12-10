@@ -6,6 +6,8 @@
 
 对照 [release 的 EVM 通知入口](https://github.com/gmx-io/gmx-interface/blob/6366795e1fbef18edaab80beb0d91bdf803dd2f0/src/context/SyntheticsEvents/SyntheticsEventsProvider.tsx#L1030-L1041)和 [#3337 的 Solana 通知入口](https://github.com/gmx-io/gmx-interface/blob/de516f1e92d47423a1e42f0c2d950227702c4708/src/domain/gmsol/orderTracking/GmsolOrderNotificationStore.tsx#L153-L159)，EVM 以 `helperToast.success` 创建卡片，Solana 以 `helperToast.info` 创建默认卡片。[Solana 通知组件](https://github.com/gmx-io/gmx-interface/blob/de516f1e92d47423a1e42f0c2d950227702c4708/src/components/StatusNotification/SolanaOrderStatusNotification.tsx#L61-L78)在成交后将成交行设为 `success`，整张卡片只在错误时切换类型。单笔市价单的两行状态文案、绿勾和链接形式一致。差异已定位到卡片的背景、标题、关闭图标和底边配色，待处理。当前结论基于截图与源码，原评论只附 EVM 图，Solana 同场景待并排复测。
 
+Kenny 随后提供 Solana BTC 市价减仓截图，确认两行均已显示绿勾及 `View`，外层仍是默认深蓝色。拟在 `SolanaOrderStatusNotification` 的现有 toast 类型更新逻辑里，为单笔市价单确认成交后以同一个 `toastId` 切换到 `success`，复用[共用成功卡片样式](https://github.com/gmx-io/gmx-interface/blob/de516f1e92d47423a1e42f0c2d950227702c4708/src/styles/_toasts.scss#L79-L91)。失败优先使用现有错误类型，等待执行、未知、主动取消和批量部分成功沿用当前反馈。验收覆盖市价开仓及减仓的等待到成交、失败及用户关闭后迟到的回执。此轮为方案核对，待实施与复测。
+
 ## QA问题6：延迟确认后的二次签名现象与结论（2026-12-09）
 
 状态：**用户已复现，修复已实施，待真实钱包复测。** 已通过业务分支签名提交 [b18513b97b](https://github.com/gmx-io/gmx-interface/commit/b18513b97bd9fbc98839640fd0b646e5424e6a95) 更新 #3337。
