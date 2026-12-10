@@ -33,6 +33,8 @@
 
 ## 局部精简机会
 
+2026-12-10 已在统一交易本地分支实施下列前两项。GPG 签名提交为 `a31d9df38c` 和 `e73f01aa79`。主应用与 Landing 类型检查、改动文件 ESLint 和 Prettier 通过。7 个定向文件中 241 项通过，历史恢复矩阵第 2、8 行仍因期待单签名而失败，和审查基线一致。业务提交保存在本地。
+
 ### P3 · Max 的准备成本应接收「是否需要 user rent」
 
 `58c4357c` 引入 `needsUserAccountLookup` 和 `hasUser`，调用方先判断 lookup 是否影响预算，再把 `undefined` 规约成 `false` 传给 `getGmsolIncreaseSolCosts`。单一消费者内，预算函数最后再用 `hasPosition` 忽略它。现在运行正确，但需要同时读两处才能确认已有仓位无需 user rent。把输入改为明确的 `userAccountRentNeeded`，provider 负责决定已知、未知和错误，费用函数只消费预算事实。保留 new position 的 lookup 门槛、已有仓位时 Max 可用、余额和 rent 错误仍阻断。隔离候选与 sender/cost/provider 的定向验证合计 167 项通过，其中包含上一条的批签顺序探针。[Max 预算入口](https://github.com/gmx-io/gmx-interface/blob/711ee29b3e/src/domain/gmsol/orderActions/GmsolOrderTxnSenderProvider.tsx#L545-L570) · [成本函数](https://github.com/gmx-io/gmx-interface/blob/711ee29b3e/src/domain/gmsol/transactions/solReserve.ts#L68-L105) · [Divhead 原意见](https://github.com/gmx-io/gmx-interface/pull/3424#discussion_r4825094542)
