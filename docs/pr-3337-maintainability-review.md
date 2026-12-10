@@ -13,6 +13,8 @@
 
 ## 需要修改
 
+2026-12-10 已在统一交易本地分支更新两处测试，恢复签名断言提交为 `a4e232c78d`，退出价夹具提交为 `d818986aca`。签名消息的单次编码优化提交为 `323bb8c621`。合计 8 个定向文件、244 项全部通过，App 和 Landing 类型检查及改动文件 ESLint 通过。生产文件只有两处既有批签格式差异，本次改动符合格式化结果。业务提交保存在本地。
+
 ### P2 · 两处旧测试仍持有已经变更的契约
 
 **恢复签名。** `f2c54f3ddc` 按 Divhead 意见保留已确认准备签名和失败订单签名。真正的恢复入口已返回两条签名，但 `useGmsolOrderTransactions.spec.tsx` 的旧记录矩阵第 2、8 行仍只期待失败签名。早先 `9515816dec` 更新的是另一个断言。只把这两行改为 `[setup, orders]`，保留准备金额和未知状态预期。[旧矩阵](https://github.com/gmx-io/gmx-interface/blob/711ee29b3e/src/domain/gmsol/transactions/__tests__/useGmsolOrderTransactions.spec.tsx#L334-L354) · [Divhead 原意见](https://github.com/gmx-io/gmx-interface/pull/3424#discussion_r4825094526)
