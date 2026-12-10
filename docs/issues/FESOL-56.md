@@ -26,6 +26,8 @@
 
 ## QA 问题 8 的成功通知样式差异（2026-12-10）
 
+Kenny 后续截图补齐发送中和已发送等待 keeper 的状态。基于 #3337 `e57b1eded4` 对照源码，EVM 在 `setPendingOrder` 调用 `helperToast.success` 创建绿色外层，订单发送和执行行独立显示真实状态。Solana 的 `begin` 调用 `helperToast.info` 创建默认外层，`confirm/settle` 仅更新状态行。前轮修复将外层切换限制在单笔已成交，遗漏了发送中及待执行。两边市价单第二行的显示时机也不同，EVM 在有订单数据时即可显示 muted 的等待行，Solana 在 submission 为 submitted 后才渲染。后续按同阶段核对外层与行布局，保留错误态、真实回执语义和会话/关闭行为。本轮仅完成根因核查。
+
 [Rainer 的截图](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7554909129)展示 Arbitrum 上的 BTC 市价减仓成功通知，标题、关闭图标和底边为绿色，卡片为深绿色，`Order request sent` 和 `Order filled` 各有一个绿勾及 `View` 链接。
 
 对照 [release 的 EVM 通知入口](https://github.com/gmx-io/gmx-interface/blob/6366795e1fbef18edaab80beb0d91bdf803dd2f0/src/context/SyntheticsEvents/SyntheticsEventsProvider.tsx#L1030-L1041)和 [#3337 的 Solana 通知入口](https://github.com/gmx-io/gmx-interface/blob/de516f1e92d47423a1e42f0c2d950227702c4708/src/domain/gmsol/orderTracking/GmsolOrderNotificationStore.tsx#L153-L159)，EVM 以 `helperToast.success` 创建卡片，Solana 以 `helperToast.info` 创建默认卡片。[Solana 通知组件](https://github.com/gmx-io/gmx-interface/blob/de516f1e92d47423a1e42f0c2d950227702c4708/src/components/StatusNotification/SolanaOrderStatusNotification.tsx#L61-L78)在成交后将成交行设为 `success`，整张卡片只在错误时切换类型。单笔市价单的两行状态文案、绿勾和链接形式一致。差异已定位到卡片的背景、标题、关闭图标和底边配色，待处理。当前结论基于截图与源码，原评论只附 EVM 图，Solana 同场景待并排复测。
