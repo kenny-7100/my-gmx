@@ -10,6 +10,8 @@
 
 用户打开的预览 HTML 启动版本为 `de516f1e92`。在 Kenny Chrome 浏览器上打开了现有 $5.99 BTC 多仓的全平弹窗，页面当前市场为 USDC-USDC，预览约 3.15 USDC，未出现拆分开关，无法用现有仓位对照 QA 的 WBTC-USDC。现场回到仓位页，未提交交易。
 
+问题 7 修复提交 [f88c6a776c](https://github.com/gmx-io/gmx-interface/commit/f88c6a776c) 已推送 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337)。Solana 市价平仓复用现有报价入口计算默认与分币两种模式，按币种及最小单位金额比较到账，等价时隐藏开关。默认报价含所选币种以外的输出时，`Receive` 显示逐币种明细和原有选币入口。池上限回退与成功换币的两态报价检查、平仓和订单编辑相关用例共 71 项通过，App 与 Landing 类型检查及改动文件 ESLint、Prettier 通过。浏览器内 WBTC-USDC 场景待复测。
+
 ## QA 问题 8 的成功通知样式差异（2026-12-10）
 
 [Rainer 的截图](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7554909129)展示 Arbitrum 上的 BTC 市价减仓成功通知，标题、关闭图标和底边为绿色，卡片为深绿色，`Order request sent` 和 `Order filled` 各有一个绿勾及 `View` 链接。
