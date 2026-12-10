@@ -14,6 +14,8 @@
 
 ## QA 问题 7 的平仓分开收款开关（2026-12-10）
 
+按 Kenny 决定，已在 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 用签名提交 [`711ee29b3e`](https://github.com/gmx-io/gmx-interface/commit/711ee29b3ecf0a912e5d6fdac37d46e9483318aa) 完整撤回 `f88c6a776c`。已核对两个文件与该提交前的版本逐字一致。前端 88 项、SDK 23 项定向测试及 App、Landing 类型检查通过。已在 [GitHub 回复](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7589914649) 说明 EVM 既有行为和对齐原因。问题 8 的本地验收提交留在本地。
+
 EVM parity 复核：release `aec4960c1d` 沿用 [FEDEV-3460 / #2500](https://github.com/gmx-io/gmx-interface/pull/2500) 的开关规则，仅要求分开收款预览有两种非零币种。EVM SDK 市价全平定向用例验证，BTC 盈利币池超过上限时，默认换币回退与明确 NoSwap 的两种币及各自数量完全一致，原开关显示条件仍为 true。原 PR 记录支持选择 NoSwap，未找到明确要求在两种报价相同时继续显示开关的设计说明。第 7 条可按 EVM 既有行为解释；Solana 专属报价比较属于 UI 改进。严格迁移对齐目标下优先沿用 EVM 规则；若决定隐藏，适合作为跨链共用的产品决策。原 QA 单的具体当时报价原因仍未知。定向用例已移除，业务提交未改。
 
 Kenny 的实际页面截图已覆盖市价全平的两条 UI 验收路径。亏损时（PnL -$0.03）仅预览 9.95 USDC，开关隐藏。浮盈时同一笔 19.98 USD BTC 多仓的开关可见，关闭预览 10.08 USDC，打开预览 0.000001700 WBTC 与 9.98 USDC。两张浮盈截图的 PnL 分别为 +$0.13 和 +$0.08，市场报价期间有变化，证据用于核对收款币种和开关交互。验收范围为弹窗报价。
