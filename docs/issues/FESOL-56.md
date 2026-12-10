@@ -6,6 +6,10 @@
 
 当前 #3337 的 `PositionSeller` 只检查开启 `NoSwap` 的报价能否分币，关闭时不比较默认报价是否同样分币，且 `Receive` 关闭态按选定单币渲染。默认 USDC 对应 `PnlTokenToCollateralToken`，开启对应 `NoSwap`，均进入指令的 `decrease_position_swap_type`。若内部收益换币失败，协议可保留原收益币并继续结算，共用报价也按分币输出。临时 SDK 定向检查覆盖 BTC 多仓全平、BTC 池余额超过上限的样例，两个模式的类型不同、两个非零输出逐项相同。已定位 UI 将两种报价等价时也展示开关的问题。原 QA 只有关闭态截图，P&L 小于一美分，无交易签名或当时池快照，具体触发原因仍待原单回放。业务代码维持本次只读调查现场。
 
+历史回执补证。截图的钱包缩写和 WBTC-USDC 市场匹配到同一账户的两个 $5.99 多仓生命周期。[发帖前 22:06 的全平](https://solscan.io/tx/5ukb69HHV1KtDVUYSzUvWgFx1jhZoFPbEWkp1yPXmjbcCZbEHSVbnncs92x7tqUCH8jBJAuuiCJYNfoS38Mt36sy)执行时 PnL 约 -$0.00117，钱包到账 2.993126 USDC 和 0 WBTC。[发帖后 22:31 的全平](https://solscan.io/tx/2iENrgfwKUuhx241TTuLkqK1pQizEzyauxUugTCuNjHBeTgZ7SgmH8ZEp2vbmATu5jtJx5oHvfjz5guoYwA3VQap)为另一轮开平，内部换币成功，28 sats WBTC 换为 0.013899 USDC，最终到账 3.008304 USDC。两笔创建指令解码均为 `MarketDecrease` 和 `PnlTokenToCollateralToken`。这些回执没有提供开关开启的对照交易，池上限回退仅为独立复现场景。原截图报价时的略微正 PnL 与发帖前候选平仓的实际负 PnL 应分开，截图时的两态报价仍缺历史快照。
+
+用户打开的预览 HTML 启动版本为 `de516f1e92`。在 Kenny Chrome 浏览器上打开了现有 $5.99 BTC 多仓的全平弹窗，页面当前市场为 USDC-USDC，预览约 3.15 USDC，未出现拆分开关，无法用现有仓位对照 QA 的 WBTC-USDC。现场回到仓位页，未提交交易。
+
 ## QA 问题 8 的成功通知样式差异（2026-12-10）
 
 [Rainer 的截图](https://github.com/gmx-io/gmx-interface/pull/3337#issuecomment-7554909129)展示 Arbitrum 上的 BTC 市价减仓成功通知，标题、关闭图标和底边为绿色，卡片为深绿色，`Order request sent` 和 `Order filled` 各有一个绿勾及 `View` 链接。
