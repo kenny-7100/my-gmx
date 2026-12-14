@@ -1,5 +1,13 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## TRD-72 / #3337 合并安排与上线反馈（2026-12-14）
+
+[TRD-72](https://linear.app/gmx-io/issue/TRD-72/build-check-and-send-solana-order-transactions-with-the-gmsol-sdk) 为 Ready to Merge。[PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 的 head 为 `21d7e59dd6`，Divhead 已批准，7 项检查通过，GitHub 仍显示 Open / Blocked，未实际合入 release。用户提供的聊天截图中，Divhead 表示会合入这条大 PR，之后的修复另开 PR，Kenny 同意。
+
+Tano 报告 Solana 核心交易和资金操作手测通过，确认 Rainer 第 1、2、6、8 项已修复，并验证 EVM Classic、Express、One-Click 在开关两态均可用。Tano 标为上线前紧急的是 8 笔成交后 Trades 页签仍显示 “No trades yet”。当前 head 的 [交易历史 hook](https://github.com/gmx-io/gmx-interface/blob/21d7e59dd6b5f3cd65d6b8fb0708333090412965/src/domain/synthetics/tradeHistory/useTradeHistory.ts#L132-L150) 使用 Subsquid 客户端作为查询条件，[Solana 模式下客户端直接返回空](https://github.com/gmx-io/gmx-interface/blob/21d7e59dd6b5f3cd65d6b8fb0708333090412965/src/lib/indexers/clients.ts#L46-L50)，前端仍需接入数据源。[INF-155](https://linear.app/gmx-io/issue/INF-155/index-gmtrade-tradeevent-on-envio) 是 Ethan CC 负责的 Envio `TradeEvent` 索引与 GraphQL 查询工作，状态 In Review，[对应 PR](https://github.com/gmx-io/gmx-envio/pull/40) 尚未合并。最终数据源及前端跟进任务归属待确认。
+
+其他待跟进反馈是一次签名后未见发送或通知且未能复现、发送中刷新后订单已成交但仍显示 “Check transaction status”、`solana.gmxapi.io` 间歇返回 503 并短时影响交易，以及编辑订单金额和微额 funding 的显示精度差异。以上为 Tano 的测试观察。
+
 2026-12-10 以 Divhead 的 `5ef58eead9` 为基线对 #3337 的 `711ee29b3e` 完成[维护性增量审查](../pr-3337-maintainability-review.md)，记录了组合 CI、批量签名与错误归因、Max 和通知接口精简的证据及次序。
 
 ## #3337 与 release 的 Paxos 冲突方案（2026-12-10）
