@@ -1,5 +1,13 @@
 # FESOL-19 — 共享 TradeBox 的 Solana 下单入口
 
+## 支付币兑换保证金币的实施条件（2026-12-14）
+
+用户恢复评估 QA 问题 4：WBTC-WBTC 池保留 WBTC 保证金，用 SOL 或 USDC 支付开仓或加仓。最新 `origin/release` 为 `2155cc0ee81a0b14128288bd3e03ac41dd0ca8a1`，即 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 合并提交。从该版本建本地 `codex/solana-margin-payment`，签名合入 [#3377](https://github.com/gmx-io/gmx-interface/pull/3377) head `a622b1bf0bc392b17dd77aa7e65a78a3c22f3b7d`，无冲突，组合 head `43ac0737e20abaf1168bba85cd6a66c727a1ebe6`。已登记本地任务 `solana-margin-payment`。线上 [TRD-70](https://linear.app/gmx-io/issue/TRD-70) 仍保留支付币兑换验收项，未显式关联 TRD-110。
+
+具备开发条件。GMX Solana API 返回 WBTC-WBTC 仓位池、WBTC-USDC 与 WSOL-USDC 路由池均启用且为 gmsol。使用组合分支固定 WASM `e82184caacc60828f024743f88a0a92d97b9d3d55db6839e0d3fab8a9b46c840`，分别用 USDC 一跳和 SOL 两跳成功离线构造 MarketIncrease、LimitIncrease，序列化大小分别 1021/1086、1054/1119 字节。使用临时 payer、合成金额和 blockhash，仅证明无签名构造，未通过应用 validator、链上模拟或实测 keeper。
+
+TradeBox 的支付币筛选和选项恢复仍限定同币，跨币报价路径虽能通过共享参数传出，Solana step mapper 仍拒绝非空路径，builder 未向 increase SDK 传路由，validator 只允许独立 Swap 携带路径账户。实施时应复用现有路由图，保留独立仓位池，贯通输入金额、以 WBTC 计的最小到账保护、按序校验额外市场账户，并核对附带 TP/SL 的原子性、交易大小和费用租金。独立 Swap 的末跳市场等于订单市场，这一约束不适用于本场景。#3377 当前 Changes requested，最终交付需接续其修订并组合复测；本轮完成建分支与实施条件核验。
+
 ## #3337 当前状态回顾（2026-12-08）
 
 角色：只读查询。TRD-70 仍 Kenny / In Review，正文/关系及空评论已刷新。统一 #3337 `5ef58eead9`已有入口实现，但 builder 仍明确拒绝限价 increase 附 TP/SL，与需求原文范围存在待收口差异；旧 playground 成功陈述不代表当前支持。当前CI、冲突、真实验收安排及158组合边界见[统一现状](../solana-trading-dependencies.md#3337-与对应需求现状核验2026-12-08)。未实施业务或新测试。
