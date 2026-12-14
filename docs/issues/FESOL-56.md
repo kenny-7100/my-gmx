@@ -4,7 +4,7 @@
 
 Kenny 在本地 SOL/USD 多仓的全平预览确认原格式为 `2.00e-9 WSOL (< $0.01)`。在独立分支 `codex/solana-limit-order-size-display` 签名提交 `4a037759ab`，限定 Funding received 行对小于 `0.000001` 的正数代币数量显示阈值，保留原始代币金额与美元估值。现有资金费分配测试和临时组件探针共 3 项通过，覆盖 2 个 WSOL 最小单位、无报价、阈值边界、零金额和其他余额展示；App / Landing 类型检查及改动文件 ESLint、Prettier 通过。
 
-按 Kenny 要求保留仅在 [带参数的本地交易页](http://localhost:3037/trade?mockTinyFunding=1) 生效的未提交数据 mock，待页面验收。它只注入 SOL/WSOL 仓位待领取资金费，后续使用真实报价和显示链路。
+Kenny 确认平仓预览中的 `< 0.000001 WSOL (< $0.01)` 验收通过。临时数据 mock 已移除，[本地交易页](http://localhost:3037/trade) 返回 HTTP 200，Vite 提供的仓位模块已恢复读取真实仓位，独立开发分支工作区干净。
 
 ## Tano 的改单 Size 精度反馈（2026-12-14）
 
