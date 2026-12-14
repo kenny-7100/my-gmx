@@ -1,5 +1,13 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3337 合并签名阻塞（2026-12-14）
+
+[PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 当前 head 为 `21d7e59dd6`，目标为 `release`。GitHub 显示已批准、无内容冲突、已返回的 7 项检查均通过，合并仍为 BLOCKED，截图提示提交必须有已验证签名。分页读取 GitHub 提交验证结果，154 条中 151 条为 `valid`，其余三条为 `unsigned`。
+
+三条是 Divhead 为重触发 Pages 预览添加的空提交，tree 均与首条的父提交 `b8f11f9e13` 一致。依次为 [4ebaeec285](https://github.com/gmx-io/gmx-interface/commit/4ebaeec285d4995532ab3e7dbcf01c0b5248bccf)、[5bab0a9bac](https://github.com/gmx-io/gmx-interface/commit/5bab0a9baca7cf7f6b4562e4ed1c7863bff8bc94)、[8b924c795d](https://github.com/gmx-io/gmx-interface/commit/8b924c795dd78b2295b649fd40ab12079f54a285)，经 [#3424](https://github.com/gmx-io/gmx-interface/pull/3424) 的 merge commit `ad49faba4a` 进入 #3337。当前 API 访问未返回签名保护规则明细。
+
+若获授权处理，先备份旧 head，再保留提交拆分、顺序、信息及合并关系，补签并核对逐提交 tree、最终 tree 及 GitHub 验签。现有 [Draft #3463](https://github.com/gmx-io/gmx-interface/pull/3463) 以该源分支为 base，更新历史前需考虑它的祖先和 diff。此轮只核查，业务分支未改动。
+
 2026-12-14 按 Kenny 指令创建 [Draft PR #3463](https://github.com/gmx-io/gmx-interface/pull/3463)，目标为 #3337 源分支 `solana-trading-integration-trd-72`（`21d7e59dd6`）。差异仅包含 Size、微额 Funding received、刷新后交易状态自动查证三项签名修复，head 为 `b1f3931fe7`。合并前组合定向检查共 18 文件 482 项通过，App / Landing 类型及 diff 文件 lint、Prettier 通过，自动查证的真实钱包复测待确认。
 
 同日完成 [#3463 增量自检与问题表](../pr-3463-review-findings.md)。结论需修改。自动恢复会显示发送中的 toast，同一钱包会话重挂载可重复查证，缺标记的旧记录使用当前表单模式推断，确认后还会等待账户刷新。另记录两个验证缺口和一个舍入需求边界。后续复审沿用表内编号。 修订已推送到 #3463 的 `09e19ab680`，R01、R02、R03、R05 复审通过，组合定向检查 507 项通过。
