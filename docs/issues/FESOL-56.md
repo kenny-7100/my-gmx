@@ -4,7 +4,7 @@
 
 按 Kenny 确认，以 #3337 已合入后的最新 release `2155cc0ee81a0b14128288bd3e03ac41dd0ca8a1` 重建同一 Draft PR #3463。将原 5 个修复提交分别 cherry-pick 到新分支，保留提交粒度、顺序及消息，通过 `--force-with-lease` 更新远端 `codex/solana-limit-order-size-display`。新 head 为 `839bee312534e7d709f8bfe9203adb123b145239`，5 个提交均经 GitHub 验签。新旧 PR 内容 tree 完全相同，SHA `a25ddabd22ff6404ea09166cb244b197898a6fe7`。PR 仍 OPEN / DRAFT，base 为 `release`。
 
-重建分支 worktree 为 `/Users/kenny/.codex/worktrees/solana-followup-release-rebuild/gmx-interface`，当前 clean。新 head 的 GitHub Audit、回归类型与单元测试、SDK standalone build 和 Cloudflare 部署检查已通过；Lint / Type / Tests 与 Playwright Component Tests 尚在运行。本地未在重建 checkout 重跑测试，因为没有 `node_modules`。可复用相同 tree 上此前的 507 项定向测试及 App / Landing 类型、ESLint、Prettier、diff 检查通过结果。真实钱包自动恢复验收仍待复测。
+重建分支 worktree 为 `/Users/kenny/.codex/worktrees/solana-followup-release-rebuild/gmx-interface`，当前 clean。新 head 的 Audit、主测试流水线、Playwright Component Tests、SDK standalone build、回归类型与单元测试及两个 Cloudflare 部署检查均通过。本地未在重建 checkout 重跑测试，因为没有 `node_modules`。可复用相同 tree 上此前的 507 项定向测试及 App / Landing 类型、ESLint、Prettier、diff 检查通过结果。真实钱包自动恢复验收仍待复测。
 
 ## #3337 合并签名阻塞（2026-12-14）
 
