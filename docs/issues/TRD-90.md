@@ -39,3 +39,5 @@ Kenny 明确优先复用 GMX 已有 UI 和逻辑，按 GMTrade 已支持的主�
 本地验收反馈 Solana 单张 Accrued 卡片右侧出现竖线。原共享卡片按父容器的最后一个子元素隐藏右框，紧随卡片的历史表使该规则失效。将桌面竖线移到 EVM 卡片行，仅作用于并排卡片之间。已校验本地 Tailwind 生成的选择器，相关 ESLint 和 Prettier 通过，修复 `a13d84f5b3` 已推送原 Draft PR。
 
 按 Kenny 提供的 GMTrade 和 EVM 截图，Solana Claims 复用 EVM 的双卡框架，桌面左侧 Accrued、右侧 Auto Claimed，窄屏纵向排列。右侧通过现有 SQD 条件按钱包和 Store 翻页汇总全部已执行资金费，独立于历史筛选。只读生产样本返回 74 条唯一事件且汇总为正，类型、格式、lint、Lingui 与 10 个相关用例通过，浏览器目视待复验。签名提交 `33f2e22ddc` 已推送 [Draft PR #3464](https://github.com/gmx-io/gmx-interface/pull/3464)。
+
+同一钱包的 Auto Claimed 验收截图中，GMTrade 为 $0.25，GMX 为 $0.46。复核 [GMTrade 数据映射](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/hooks/statsHooks/useClaimHistoryData.ts#L74) 与[汇总](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/components/ExchangeNew/ExchangeList/ClaimHistoryList.tsx#L95)，查询虽取出 flags，映射未写入 isLong，汇总会固定取 short token 金额，并在逐笔格式化后相加。GMX 按各自执行价格汇总两笔资金费，Store 执行分别传入并转出两个金额，同 mint 市场亦可有两笔转账。截图没有地址，尚未逐笔归因 $0.21 差额。未改业务代码。
