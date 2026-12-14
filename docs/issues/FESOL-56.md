@@ -1,5 +1,11 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## Tano 的刷新后交易状态恢复反馈（2026-12-14）
+
+核对 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) head `21d7e59dd6` 和独立开发线。发送前按 owner 记录签名，原页面拿到交易确认后清除。如果刷新打断这一步，provider 挂载只读存储并显示 Check transaction status，RPC 签名查证由用户点按触发，账户轮询和 keeper 成交不会清除该记录。历史入口是 `9e396a6984` 的未知提交保护和 `0014f76d99` 的手动恢复，统一 sender 在 `58669046a4` 延续了此行为。状态按钮查的是原提交签名，成交另外由 keeper 回执跟踪。
+
+用真实 sender provider、TradeBox 按钮逻辑与本地 checkpoint 模拟页面重载，仅 mock 外部服务，将 RPC 预设为原签名已确认。挂载后零状态查询、按钮仍显示；点击后一次 RPC 查证、清除记录、按钮解除，零签名和零广播。临时探针 1 项通过后清理。当前手动恢复属于防重复提交设计，恢复后缺少自动查证属于前端体验缺口。Tano 原交易没有签名和时间顺序证据，本轮未做主网重现或业务修改。
+
 ## Tano 的微额 Funding received 显示（2026-12-14）
 
 Kenny 在本地 SOL/USD 多仓的全平预览确认原格式为 `2.00e-9 WSOL (< $0.01)`。在独立分支 `codex/solana-limit-order-size-display` 签名提交 `4a037759ab`，限定 Funding received 行对小于 `0.000001` 的正数代币数量显示阈值，保留原始代币金额与美元估值。现有资金费分配测试和临时组件探针共 3 项通过，覆盖 2 个 WSOL 最小单位、无报价、阈值边界、零金额和其他余额展示；App / Landing 类型检查及改动文件 ESLint、Prettier 通过。
