@@ -13,3 +13,11 @@
 ## 全局实施候选复核（2026-11-27）
 
 角色：只读就绪调查。仍 Refining / 未分配；正文明确keeper五天规则与实际claimable数据前置，旧SQD不用于证明GMX前置满足。 完整证据、优先顺序和验证边界见 [本轮报告](../solana-readiness-2026-11-27.md)。未开发、运行页面/交易或修改 Linear。
+
+## 首发实施条件复核（2026-12-14）
+
+角色为只读就绪核验。截图中 Divhead 提议评估首发纳入 Claims。实时 [TRD-90](https://linear.app/gmx-io/issue/TRD-90) 为 Todo，Linear 负责人 Kenny，无直接 blockedBy、评论或关联 PR。需求沿用共享 Claims，保留改仓位大小、调整保证金时自动领取正 funding。手动 Settle 和 Claim 展示同一余额并执行同一结算领取动作，状态同步且金额只计一次，历史需覆盖自动和手动结果。价格冲击返还针对减仓时超过市场上限的负价格冲击，五天规则以实际授权及可领状态为准。手动签名前须计实际费用、必要 rent 及适用 keeper fee，覆盖 SOL 不足和足额，保留 EVM 行为。
+
+- 远端 `release` 为 `2155cc0ee81a0b14128288bd3e03ac41dd0ca8a1`。[#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 已合入订单交易和 SOL 保护基础。共享 Claims 卡片及历史可复用，Solana `fundingClaims` 仍关闭，旧 Claims 交易及索引路径为 EVM。固定 WASM 声明有正 funding 待领估值，公开 SQD TradeEvent 暴露自动领取相关字段，旧站自动领取历史使用 TradeEvent。仍需核实手动 funding 的 Solana 指令或订单形式、准确金额、独立领取权限与历史标识。
+- [TRD-170](https://linear.app/gmx-io/issue/TRD-170) 已 Done，[SQD #44](https://github.com/gmsol-labs/gmtrade-sqd/pull/44) 已合入。Ethan 将端到端验证移到仍为 Todo 的 [TRD-245](https://linear.app/gmx-io/issue/TRD-245)。[TRD-347 讨论](https://linear.app/gmx-io/issue/TRD-347#comment-a13f9c61-017c-47bd-b73e-ab9dc520a5bb) 确认 SQD 已提升到生产，同时将偶发 BACKFILLING 跟进留在 TRD-245。本轮直查 GMX 配置的生产 [SQD](https://gmx-solana-sqd.squids.live/gmx-solana-base:prod/api/graphql)，其公开 schema 已有 rebateBalances、rebateClaimSources 和 rebateClaims。GMX Store 下的抽样余额和历史返回 READY 与完整空历史，尚未验到非零可领样本、领取参数或成功交易。Keeper #475 当前账号不可读取，GMX 要采用的领取构造、签名契约及 USD 估值口径仍应确认。
+- 可开始共享 UI 接入、返还余额和历史的真实读链路、自动 funding 历史的字段核对。完整首发验收仍取决于手动 funding 的交易契约和返还的真实可领、签名费用、上链及成功刷新证据。没有运行钱包交易或修改业务和 Linear。
