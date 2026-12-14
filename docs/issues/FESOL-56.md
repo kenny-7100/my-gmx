@@ -6,6 +6,8 @@
 
 用真实 sender provider、TradeBox 按钮逻辑与本地 checkpoint 模拟页面重载，仅 mock 外部服务，将 RPC 预设为原签名已确认。挂载后零状态查询、按钮仍显示；点击后一次 RPC 查证、清除记录、按钮解除，零签名和零广播。临时探针 1 项通过后清理。当前手动恢复属于防重复提交设计，恢复后缺少自动查证属于前端体验缺口。Tano 原交易没有签名和时间顺序证据，本轮未做主网重现或业务修改。
 
+在独立分支 `codex/solana-limit-order-size-display` 签名提交 `b1f3931fe7`。Solana 交易页对恢复连接的钱包自动执行一次现有只读交易查证，已确认时清除原记录并沿用账户刷新与成交跟踪，RPC 失败或仅有 processed 时留给手动查证。原有提交或状态查证正在进行时由该操作收尾，钱包切换维持原会话保护。15 个相关文件 454 项通过，覆盖自动恢复、无终态、RPC 失败、换钱包和零签名/广播。App / Landing 类型检查及改动文件 ESLint、Prettier 通过，[本地交易页](http://localhost:3037/trade) 已加载改动，待真单手工复测。
+
 ## Tano 的微额 Funding received 显示（2026-12-14）
 
 Kenny 在本地 SOL/USD 多仓的全平预览确认原格式为 `2.00e-9 WSOL (< $0.01)`。在独立分支 `codex/solana-limit-order-size-display` 签名提交 `4a037759ab`，限定 Funding received 行对小于 `0.000001` 的正数代币数量显示阈值，保留原始代币金额与美元估值。现有资金费分配测试和临时组件探针共 3 项通过，覆盖 2 个 WSOL 最小单位、无报价、阈值边界、零金额和其他余额展示；App / Landing 类型检查及改动文件 ESLint、Prettier 通过。
