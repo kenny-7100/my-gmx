@@ -41,3 +41,5 @@ Kenny 明确优先复用 GMX 已有 UI 和逻辑，按 GMTrade 已支持的主�
 按 Kenny 提供的 GMTrade 和 EVM 截图，Solana Claims 复用 EVM 的双卡框架，桌面左侧 Accrued、右侧 Auto Claimed，窄屏纵向排列。右侧通过现有 SQD 条件按钱包和 Store 翻页汇总全部已执行资金费，独立于历史筛选。只读生产样本返回 74 条唯一事件且汇总为正，类型、格式、lint、Lingui 与 10 个相关用例通过，浏览器目视待复验。签名提交 `33f2e22ddc` 已推送 [Draft PR #3464](https://github.com/gmx-io/gmx-interface/pull/3464)。
 
 同一钱包的 Auto Claimed 验收截图中，GMTrade 为 $0.25，GMX 为 $0.46。复核 [GMTrade 数据映射](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/hooks/statsHooks/useClaimHistoryData.ts#L74) 与[汇总](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/components/ExchangeNew/ExchangeList/ClaimHistoryList.tsx#L95)，查询虽取出 flags，映射未写入 isLong，汇总会固定取 short token 金额，并在逐笔格式化后相加。GMX 按各自执行价格汇总两笔资金费，Store 执行分别传入并转出两个金额，同 mint 市场亦可有两笔转账。截图没有地址，尚未逐笔归因 $0.21 差额。未改业务代码。
+
+Kenny 要求顶部 Auto Claimed 与 GMTrade 一致，签名提交 `ae59e6566e` 已推送原 Draft PR。顶部只汇总 short token，逐笔按 GMTrade 方式保留两位小数再累加，金额用普通美元格式。历史明细保留两笔真实资金费。对同一生产查询的 74 条样本按两种实现复算均为 $0.01，类型、lint、本地化与 10 条相关测试通过。截图对应钱包的 $0.25 仍待刷新复验。
