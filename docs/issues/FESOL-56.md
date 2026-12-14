@@ -1,5 +1,11 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## Tano 的改单 Size 精度反馈（2026-12-14）
+
+Kenny 在 #3337 `21d7e59dd6` 本地交易页复现。BTC Long 限价开仓单在订单列表显示 `+$9.99`，编辑弹窗刚打开时显示 `9.99199525710186596 USD`。对照 [release 的 EVM 编辑器](https://github.com/gmx-io/gmx-interface/blob/a17fe0ec8fe9956e1bb46832d7fe99c63ceab0c4/src/components/OrderEditor/OrderEditor.tsx#L931) 和 [#3337 的编辑器](https://github.com/gmx-io/gmx-interface/blob/21d7e59dd6b5f3cd65d6b8fb0708333090412965/src/components/OrderEditor/OrderEditor.tsx#L889)，两边都调用未指定展示位数的 `formatAmountFree` 回填金额，列表通过 `UsdValue` 默认按两位小数展示。EVM 实单页面未复测。
+
+已具备前端修复条件。可对 Solana 限价开仓单的初始展示复用列表的美元精度规则，用户编辑 Size 后再解析输入。当前 selector 直接解析输入并将结果传入改单批次，仅格式化输入会让只改限价也改动 Size。已有 Solana [触发价输入](https://github.com/gmx-io/gmx-interface/blob/21d7e59dd6b5f3cd65d6b8fb0708333090412965/src/domain/synthetics/orders/triggerPriceInput.ts#L25) 提供保留未编辑精确值的参考。验收需覆盖初始显示与列表一致、未编辑不产生改 Size、主动编辑按输入更新。此轮为可实施性核验。
+
 ## TRD-72 / #3337 合并安排与上线反馈（2026-12-14）
 
 [TRD-72](https://linear.app/gmx-io/issue/TRD-72/build-check-and-send-solana-order-transactions-with-the-gmsol-sdk) 为 Ready to Merge。[PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 的 head 为 `21d7e59dd6`，Divhead 已批准，7 项检查通过，GitHub 仍显示 Open / Blocked，未实际合入 release。用户提供的聊天截图中，Divhead 表示会合入这条大 PR，之后的修复另开 PR，Kenny 同意。
