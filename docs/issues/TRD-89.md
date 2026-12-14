@@ -8,6 +8,8 @@ Tano 在 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 手测报告
 
 公开 Solana SQD 小样本在本次返回 `tradeEvents`、`orderUpdateds`、`orderRemoveds`，最近成交样本时间 `2026-12-14T03:32:52Z`。未按 Tano 的钱包核对 8 笔原单，未验全量覆盖。公开 Solana API 上 SDK 所用的 `GET /v1/trades?limit=1` 返回 404。[INF-155](https://linear.app/gmx-io/issue/INF-155) 提供候选 TradeEvent 数据源，范围和验收证据见 [INF-155 记录](INF-155.md)。最终数据源、事件与字段适配及发布安排仍待确认。本轮无业务改动。
 
+2026-12-14，后端 Ethan CC 告知 Kenny，INF-155 是 SQD 到 Envio 迁移的第一阶段，完整迁移需要时间，期间继续使用所需的 SQD 数据。前端接入不应等待 Envio 全量迁移，也不能仅凭 #40 本地回填对账推定 Envio 生产端点已可用。完整证据见 [INF-155 记录](INF-155.md)。
+
 ## Cycle 3 候选复核（2026-12-08 17时）
 
 角色：只读推荐调查。仍Refining/未分配/无cycle，未识别专属业务PR。最新release `d5a00deb048a319d2da2d095fda351dcbf14bb86` 的共享history仍由getSubsquidGraphClient查询tradeActions，而client在Solana选中时返回null；前端适配属于本单工作。公开SQD再次读到2条tradeEvents、1条orderRemoveds和1条orderUpdateds，无GraphQL errors，最新tradeEvent时间12月8日08:57:31Z；未验证完整覆盖或生命周期/费用语义。推荐Cycle 3高价值候选，先确认事件矩阵和历史Price/RPNL/fee/impact/VIP样本、跨来源稳定分页与独立position lifecycle，再承接共享UI。与方案更明确的114相比保留前置调查，不默认要求新增API。版本/比较/限制见[Cycle 3报告](../solana-cycle-3-candidates-2026-12-08.md)；未改Linear或业务。
