@@ -35,3 +35,5 @@ Kenny 明确优先复用 GMX 已有 UI 和逻辑，按 GMTrade 已支持的主�
 从远端 release `2155cc0ee8` 建立独立分支 `codex/trd-90-solana-claims`，提交 `3554c53bfd` 已签名，[Draft PR #3464](https://github.com/gmx-io/gmx-interface/pull/3464) 目标为 release。复用 GMX Claims 卡片、表格、筛选和分页，展示持仓已累计的正 funding 和自动领取事件。localhost `http://127.0.0.1:3032/trade` 已启动，待 Kenny 在 Solana 钱包下手工验收。类型、相关 ESLint、Prettier、Lingui 及 10 条 Claims 历史和导出用例通过。手动资金费、返还余额与领取、历史总计及 Solana CSV 待后续。
 
 生产 SQD 中金额条件的 OR 与钱包、Store、游标平铺时，游标实际未生效并重复返回第一页。最终查询用显式 AND 包住共同过滤条件和金额 OR。真实钱包只读复核两页各五条，钱包和 Store 均匹配，两页无重叠，首批五条均匹配执行签名。展示使用协议事件的最小单位金额和执行价格，分别保留 long、short 两笔协议转账，含同 mint 市场。
+
+本地验收反馈 Solana 单张 Accrued 卡片右侧出现竖线。原共享卡片按父容器的最后一个子元素隐藏右框，紧随卡片的历史表使该规则失效。将桌面竖线移到 EVM 卡片行，仅作用于并排卡片之间。已校验本地 Tailwind 生成的选择器，相关 ESLint 和 Prettier 通过，修复 `a13d84f5b3` 已推送原 Draft PR。
