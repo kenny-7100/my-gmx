@@ -21,6 +21,24 @@
 | R11 | P3 · 新增，经局部差分验证的删减 | Solana 适配器同时构造 amounts/tokenPrices 平行数组和已经计算好的 claimItems USD。行总额又乘一遍，tooltip 则使用后者。Solana 的两份金额从同一批腿生成，现有行可用相同精确 breakdown 表达。原 EVM 未执行 settlement 可能有金额输入而没有 breakdown。 [Solana 映射](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/domain/synthetics/claimHistory/useGmsolFundingHistory.ts#L68) · [行总额](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/components/Claims/ClaimHistoryRow/getFormattedTotalClaimAction.tsx#L4) | 让 Solana 已执行历史行总额和明细共用一份规范化数据，或在现有转换处一次生成明确 totalUsd。保留 EVM pending/cancelled 的已有来源，别全局按 claimItems 计算，别套用 GMTrade 顶部 short 腿舍入。两项临时真实 formatter 差分分别证实可删减边界与 EVM 反例。 |
 | R12 | P3 · 新增，行数据语义 | Solana 适配器输出普通 ClaimFunding，跨三层透传 isSolana 后才补回 Auto Claimed 语义并指定 Solscan。未知签名写成空字符串。调用方遗漏布尔值时类型允许，行就会显示 EVM 的动作及浏览器链接。当前 Trade 调用路径正确。 [适配](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/domain/synthetics/claimHistory/useGmsolFundingHistory.ts#L78) · [最后消费者](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/components/Claims/ClaimHistoryRow/ClaimCollateralHistoryRow.tsx#L39) | 在 R10 网络接线或 R11 适配器确定行的动作和链接来源，让共享行消费明确的动作和可选链接。根据实现选一个表示即可，保留 EVM 原文案和 chain override，保留 R05 缺签名语义。勿将 Solana 新动作塞进 EVM 索引器过滤枚举。 |
 | R13 | P3 · 新增，卡片 props | ClaimableCardUI 的 buttonText / onButtonClick 独立可选，允许出现无标签的可点击按钮。showUsdWithoutSign 同时控制格式和正值颜色。实际三处调用目前均成对传入，Solana 两张只读卡也符合验收。 [卡片类型与展示](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/components/Claims/ClaimableCardUI.tsx#L10) | 保留双卡与共享 Section，把两个按钮字段收成一个可选 action，金额表现用明确的现有展示组件或本地模式。继续覆盖 EVM 已知金额的按钮禁用、Solana 只读卡的中性金额，以及窄屏排列。无需扩展全局 NumericValue。 |
+| R16 | P3 · 继承的耦合，可选收敛 | EVM Trade 的卡片额外挂载一次无筛选 `useClaimCollateralHistory`，只消费 `isLoading`。余额来自 position 和 claimable selectors。冷缓存下历史索引慢会把已有数据的金额卡片和按钮一起藏起来。表格另有历史 Hook，初始无筛选时可共享缓存，筛选后两个 key 不同。 [卡片](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/components/Claims/Claims.tsx#L102) · [表格](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/components/Claims/ClaimsHistory.tsx#L53) · [release 基线](https://github.com/gmx-io/gmx-interface/blob/2155cc0ee8/src/components/Claims/Claims.tsx#L40) | R10 收敛时保留现有 EVM 行为。若后续解除耦合，先验证现有 selector 的余额就绪条件，卡片和动作资格跟随余额数据，表格独立处理历史加载。对照余额已就绪而历史慢或失败，以及余额本身未就绪。 |
+
+## 维护性专项复审（2026-12-15）
+
+复核对象为 head `ae59e6566e`、release `2155cc0ee8`，GitHub 合并树和本地业务树均为 `a48e6560a3`。沿用 TRD-90 已确认的首批范围，展示 Accrued、Auto Claimed 和自动领取历史。手动资金费、返还及相关 SOL 费用保护继续按原验收项追踪。审查结论仍为需修改，阻塞来自原有 P2。此轮补充 R06、R10、R13 的删减路径，仅新增继承问题 R16。
+
+1. **在现有网络入口选择历史数据源（R02、R03、R06、R10）。** 让网络接线选择一个读取 Hook，EVM 的 CSV 状态随控件挂载。Account Dashboard 保留直接调用 EVM 历史入口。共享日期、筛选、分页、表格和 skeleton。复用 TradeHistory 按查询身份重置 `usePagination` 的做法，继续保留同账号同网络跨筛选的 skeleton 几何。把 `setSize` 收进读取 Hook，移除两个结果中无人读取的 `pageIndex`。在此结构下可删 EVM Hook 唯一由 Solana 传入的 `disabled`。现行 EVM Hook 读取 SWR `error` 却未返回，现有共享错误提示实际只收到 Solana 的错误。EVM 独立错误状态需在原入口另行验收。
+2. **规范化一次行金额、动作和链接（R05、R11、R12）。** 由 Solana adapter 表达已执行的 Auto Claimed 和可选链接，共享行使用同一份精确两腿明细计算金额及 tooltip。缺签名时保留事件和金额。EVM pending/cancelled 仍需原金额来源，已有差分探针验证空 breakdown 会改变 EVM 结果。顶部继续按已确认的旧站短币腿逐笔舍入口径。现有 EVM mapper 按 mint 判腿，Solana 同 mint 市场需要保留两条实际转账。
+3. **缩小卡片输入（R13）。** 新增的两组单 section 数组只供普通 `ClaimableCardUI` 就地解构，可以直接构造。四处 `ClaimableCardUI` 调用的所有 section 均提供 tooltip，使用 `StandardTooltip` 已有的 `content`，可省去仅转发 ReactNode 的 callback 和空 tooltip 分支。按钮文案和 handler 收敛为一个可选 action。沿用 `DeltaUsdValue` 与 `UsdValue` 的现有展示方式。
+
+| 历史经验或规范 | 当前触发路径 | 最终消费者 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-01、#3193，沿真实消费者减掉重复流程 | ClaimsHistory 同时挂两个历史 Hook 和 EVM 导出 Hook | Solana Trade、EVM Trade 和 EVM Account Dashboard | 源码追满三个入口。`getSubsquidGraphClient` 已对 Solana 返回 null。R10 可减少额外订阅和分支，保留现有 SWR 和 lazy fetcher。本轮未测量网络流量。 |
+| RL-02、#3424，输入可用性由实际消费者决定 | EVM 历史 gate、Solana 签名补全与成交后 slot floor | 卡片金额、领取行与浏览器链接 | R16 的 gate 来自 release。R05 和 R14 已有同 head 的反例，分别由链接补全和仓位同步边界修复。 |
+| RL-04、RL-06，保留身份与精度 | 钱包与筛选变化、同 mint 两腿、旧站顶部舍入 | 分页、skeleton、行金额与顶部 | R06 有 TradeHistory 的现成分页方式。R11 有 formatter 差分及 EVM 反例。SQD 保留显式 AND 的钱包、Store 和游标条件。独立的无筛选汇总仍供顶部消费。 |
+| RL-05、RL-07，核对真实入口与最终树 | Claims 历史和导出、GitHub 合并树 | 历史布局、导出及交付状态 | 本轮重跑 8 条历史及 2 条导出用例，全部通过。GitHub 7 项检查和 4 个签名通过，diff 检查通过。Solana 长期回归继续见 R08。 |
+
+新增判断来自源码和消费者追踪。R02–R05、R11、R14 沿用同一 head 的临时探针及生产对账。本轮未运行候选实现、再次验收钱包或运行全量测试。参考 [#3193 的复用和请求意见](https://github.com/gmx-io/gmx-interface/pull/3193#pullrequestreview-5789044554)、[#3424 的实际输入意见](https://github.com/gmx-io/gmx-interface/pull/3424#discussion_r4825094542)、[#3337 维护性复盘](pr-3337-maintainability-review.md) 和 [review 经验](review-lessons.md)。
 
 ## 维护性专项复查（2026-12-14）
 
