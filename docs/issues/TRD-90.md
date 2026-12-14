@@ -45,3 +45,5 @@ Kenny 明确优先复用 GMX 已有 UI 和逻辑，按 GMTrade 已支持的主�
 Kenny 要求顶部 Auto Claimed 与 GMTrade 一致，签名提交 `ae59e6566e` 已推送原 Draft PR。顶部只汇总 short token，逐笔按 GMTrade 方式保留两位小数再累加，金额用普通美元格式。历史明细保留两笔真实资金费。对同一生产查询的 74 条样本按两种实现复算均为 $0.01，类型、lint、本地化与 10 条相关测试通过。截图对应钱包的 $0.25 仍待刷新复验。
 
 Kenny Chrome 两个已打开页面使用同一钱包，Claims 顶部均显示 $0.25。GMTrade 三页 75 行，排除 NATGAS/USD、WTI/USD、USD/CHF 共 20 行后剩 55 个显示行。按市场和显示时间对齐，同组 Long/Short 展开行合并并保留同一分钟的重复领取后有 37 笔，与 localhost 两页逐组一致。此为页面层验收，GMTrade 表格无签名可供逐笔比对。
+
+Kenny 确认本次实际界面验收看起来无问题，范围为 Draft PR #3464 的 Solana 自动 funding 展示和历史。对照当前验收项，手动 funding Settle/Claim、价格冲击返还余额与详情/历史/手动领取，以及两类手动交易的 SOL 费用保护仍待实现。Solana CSV 导出未接入，当前历史表不单列领取 token。Linear 仍为 Todo，#3464 仍为 Draft。
