@@ -24,6 +24,28 @@
 
 ## 维护性专项复查（2026-12-14）
 
+### 同一 head 补充复核（2026-12-14）
+
+新增 R14，其他 R01–R13 沿用上文编号与结论。本轮沿 confirmed transaction 的 requireSlot → positions snapshot → shared SyntheticsState → Claims card 追踪数据新鲜度，并检查新增 Lingui catalog 的实际译文。
+
+| 编号 | 级别与状态 | 触发、影响及证据 | 最小修正与关闭条件 |
+| --- | --- | --- | --- |
+| R14 | P2 · 已确认，成交后同步状态 | refreshGmsolAccountDataAfterTransaction 在成交终态将 slot floor 传给 positions tracker。GmsolSyntheticsStateProvider 在旧位置快照低于 floor 时保留该 accepted snapshot，同时通过 positionsInfo.isSyncing 暴露追赶状态。Claims 卡片只读取 isLoading 和 positionsError，selector 从所有仓位直接累加 pendingClaimableFundingFeesUsd。仓位调整已自动领取正 funding 后，旧快照仍可能显示成交前 accrued 金额，直至索引追到确认 slot。独立的 SQD Auto Claimed 汇总不是同一快照，两个卡片可在这段时间同时显示旧 accrued 与尚未索引的旧总额。依据 [Claims 消费](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/components/Claims/Claims.tsx#L43)、[Synthetics selector](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/context/SyntheticsStateContext/selectors/claimsSelectors.ts#L13)、[Solana snapshot 的 syncing 状态](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/domain/gmsol/GmsolSyntheticsStateProvider.tsx#L219) 和 [slot tracker](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/domain/gmsol/api/GmsolAccountSlotTracker.ts#L82)。这是基于生产状态 owner 和消费者的源码追踪，本轮未签名或广播交易实测。 | 在实际接线处把 isSyncing 纳入 Accrued 金额的可用条件，保持最后已接受金额在其他适用状态的既有行为。使用 accepted snapshot 高于/低于 required slot 的 provider fixture，断言同步中不把旧 accrued 当当前值、追上后显示新值，并核对 EVM 的既有行为。 |
+| R15 | P3 · 已确认，本地化目录未翻译 | PR 新增 Auto Claimed、Auto claimed funding fees、Unable to load claims history、两个 tooltip。对应新增 PO entry 在 de、es、fr、ja、ko、pseudo、ru、zh-tw、zh 的 msgstr 均为空。执行 Lingui extract/compile 可通过，但现有语言用户会看到英文原文。依据本地化规范和 [中文目录改动](https://github.com/gmx-io/gmx-interface/blob/ae59e6566e/src/locales/zh/messages.po#L6124)。 | 为当前支持的语言提供等义译文并按现有 Lingui 流程编译；逐语种核对上述新字符串均有译文。 |
+
+### 需求与历史经验账本补充
+
+| 经验或规范 | 当前触发路径 | 最终消费者 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-02 / RL-04 成交后 freshness 与状态生命周期 | 成交确认提高 positions slot floor → tracker 保留旧 accepted data 并报告 syncing → shared selector 计算 accrued → Solana Claims 显示 | Accrued 与 Auto Claimed 两张卡 | Provider 和 tracker 明确产出 isSyncing，Claims 没有读取它。R14 是源码路径确认，尚无真实成交跟踪时的浏览器探针。 |
+| 用户可见字符串遵循项目 Lingui 本地化规范 | PR 新增标题、action、tooltip 和失败文案 → 各 locale PO → 对应 Claims 页面 | 所有新增文字 | R15 确认 en 外九份 PO 的新 msgstr 为空，英文原文会成为其他语言的显示文案。 |
+
+### 验证记录补充
+
+- 同一 head 额外运行 Claims 页面中旧 accrued 值在 positionsInfo.isSyncing 状态仍被消费的定向探针，以及 loading/error 空金额状态探针，2 项均通过。同步状态结果确认 R14 的可达性，不是仅凭代码相邻推测。
+- 初次跨域的 SQD hook scratch 测试因项目旧 testing-library 版本没有 renderHook、cross-fetch stub 位置不符而未通过；该临时探针已删除。不得把 scratch failure 当生产代码缺陷或验证通过。上文所述 R02–R05 的实际临时测试和原有 26 项定向测试分别按其记录计。
+- 临时文件已清理，业务 worktree 保持干净。本轮没有修改 PR、Linear、业务代码、预览或钱包状态。
+
 复核 head 同为 ae59e6566e，release 2155cc0ee8，TRD-90 验收正文无变化。结合 RL-01、RL-02、RL-06、#3337 和 #3424 复盘，先检查哪个实际消费者拥有状态、哪些字段可以删除、切掉依赖后能否保留 EVM 语义。PR #3193 的人工 review 还实测过 Solana 无 EVM RPC、multicall 或 subsquid 请求。R02 沿这一检查追到市场筛选的 EVM 池读路径，现网请求数量未重新测量。R02/R06/R07 在原行补充实现路径。本轮新增 R10–R13。 [#3193 review](https://github.com/gmx-io/gmx-interface/pull/3193#pullrequestreview-5789044554) · [#3424 检查实际必要输入的 review](https://github.com/gmx-io/gmx-interface/pull/3424#discussion_r4825094542)
 
 建议一轮收口 R02/R03/R06/R10，范围是网络接线、查询身份、共享筛选与表格。R05 先明确签名补全的失败语义，再结合 R11/R12 减少共享行需要知道的协议细节。R13 属于局部类型清理，独立价值较低。
