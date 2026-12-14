@@ -29,3 +29,9 @@ Kenny 明确优先复用 GMX 已有 UI 和逻辑，按 GMTrade 已支持的主�
 判断：按 GMTrade 已有能力，funding 主流程具备开工条件。复用 GMX Claims 卡片、持仓 funding 计算、历史表格与分页，在数据层适配 Solana 持仓和 SQD 自动领取事件。使用钱包、Store 及网络范围，保留明确的加载、空和失败状态，历史行按实际 token 数量和价格计算并正确标记 Auto Claim。沿用订单现有自动结算，不新增交易。生产 schema 已核对字段，追加的近期非零 TradeEvent 样本查询超时，尚待使用真实钱包事件验证金额、网络切换和 EVM 回归。
 
 手动 funding Settle/Claim 保留为原 AC 待办。Rebate 余额与历史可用生产 SQD 独立推进，待同一钱包的非零样本核对后再开放对应展示，并以实际可领余额为准。Rebate 手动交易仍待确认构造签名路径以及 TRD-245 的真实领取和刷新证据。如首发验收仍要求完整 TRD-90，需保留这两项交易 AC，不能把首批范围视为整单 Done。
+
+### 自动 Funding 交付（2026-12-14）
+
+从远端 release `2155cc0ee8` 建立独立分支 `codex/trd-90-solana-claims`，提交 `3554c53bfd` 已签名，[Draft PR #3464](https://github.com/gmx-io/gmx-interface/pull/3464) 目标为 release。复用 GMX Claims 卡片、表格、筛选和分页，展示持仓已累计的正 funding 和自动领取事件。localhost `http://127.0.0.1:3032/trade` 已启动，待 Kenny 在 Solana 钱包下手工验收。类型、相关 ESLint、Prettier、Lingui 及 10 条 Claims 历史和导出用例通过。手动资金费、返还余额与领取、历史总计及 Solana CSV 待后续。
+
+生产 SQD 中金额条件的 OR 与钱包、Store、游标平铺时，游标实际未生效并重复返回第一页。最终查询用显式 AND 包住共同过滤条件和金额 OR。真实钱包只读复核两页各五条，钱包和 Store 均匹配，两页无重叠，首批五条均匹配执行签名。展示使用协议事件的最小单位金额和执行价格，分别保留 long、short 两笔协议转账，含同 mint 市场。
