@@ -6,7 +6,7 @@
 
 首阶段将 SQD `TradeEvent.flags` 解为方向、抵押侧和增减仓；关联 `OrderRemoved.kind` 得到真实的 market/limit/stop-loss/liquidation 类型，并由 `InstructionRelation.txHash` 补区块浏览器签名。USD、执行价、市场历史价、PnL、订单费、借贷费、资金费和清算费按 GMSOL/GMX 单位转换为共享 `TradeAction`。缺少订单 kind 时返回可见查询错误，缺少签名仍保留成交行但不显示区块浏览器入口。
 
-本轮记录的行为取舍：GMTrade Trades 历史把 `pnlPnl` 和 `priceImpactValue` 相加显示为 RPNL，Solana 行沿用该显示口径并将 price impact 合入 `basePnlUsd`，避免共用 GMX 费用明细再次重复计入。其他费用字段沿共享 `TradeAction`/GMX 行组件计算与展示。GMTrade 历史列表不单列 VIP 折扣，SQD `TradeEvent` 也没有逐笔折扣金额，本轮不从当前 VIP 等级推算历史金额。用户可见的简短 RPNL/费用提示按网络说明上述口径差异。
+本轮记录的行为取舍：GMTrade Trades 历史把 `pnlPnl` 和 `priceImpactValue` 相加显示为 RPNL，Solana 行沿用该显示口径并将 price impact 合入 `basePnlUsd`，避免共用 GMX 费用明细再次重复计入。其他费用字段沿共享 `TradeAction`/GMX 行组件计算与展示。GMTrade 历史按价格区间中点折算费用；共享 GMX 历史费用使用 `TradeAction` 中的 collateral min price。本首阶段选择复用 GMX min-price 费用口径，避免另建行组件或平行费用计算。GMTrade 历史列表不单列 VIP 折扣，SQD `TradeEvent` 也没有逐笔折扣金额，本轮不从当前 VIP 等级推算历史金额。用户可见的简短 RPNL/费用提示按网络说明上述口径差异。
 
 首阶段不包含 swap 成交、仅调整保证金而仓位 Size 不变的活动、Auto Deleveraging、订单创建/改单/取消历史、逐仓生命周期筛选与导出。SQD IDL 明确旧版 `create_order` / `update_order` 不保证写入 `OrderUpdated`，完整订单创建/修改历史有索引覆盖缺口；不将缺失事件当作“没有活动”。市场 swap 与 ADL 没有映射到 GMX 现有共享订单语义，本轮也不冒充普通仓位成交。Tano 报告的 8 笔交易尚未逐笔拿到 owner/signature 并对账。该实现是可供人工验证的首阶段，不代表 TRD-89 完整 AC 通过。
 
