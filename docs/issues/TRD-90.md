@@ -47,3 +47,5 @@ Kenny 要求顶部 Auto Claimed 与 GMTrade 一致，签名提交 `ae59e6566e` �
 Kenny Chrome 两个已打开页面使用同一钱包，Claims 顶部均显示 $0.25。GMTrade 三页 75 行，排除 NATGAS/USD、WTI/USD、USD/CHF 共 20 行后剩 55 个显示行。按市场和显示时间对齐，同组 Long/Short 展开行合并并保留同一分钟的重复领取后有 37 笔，与 localhost 两页逐组一致。此为页面层验收，GMTrade 表格无签名可供逐笔比对。
 
 Kenny 确认本次实际界面验收看起来无问题，范围为 Draft PR #3464 的 Solana 自动 funding 展示和历史。对照当前验收项，手动 funding Settle/Claim、价格冲击返还余额与详情/历史/手动领取，以及两类手动交易的 SOL 费用保护仍待实现。Solana CSV 导出未接入，当前历史表不单列领取 token。Linear 仍为 Todo，#3464 仍为 Draft。
+
+复核 GMTrade 现网 Solana Claims，当前界面仅展示 Positive Funding Fees 的 Accrued、Auto Claimed 及历史。GMTrade main 的 [ClaimOther](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/components/ExchangeNew/ExchangeList/components/ClaimOther/ClaimOther.tsx#L40) 将价格冲击返还的展示代码注释掉，未发现现网手动领取入口。旧前端需求 TRD-61 仍为 Backlog，后端端到端验证 TRD-245 为 Todo，生产 SQD 的读接口可用性沿用前述核验。
