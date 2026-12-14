@@ -37,3 +37,5 @@ Kenny 明确优先复用 GMX 已有 UI 和逻辑，按 GMTrade 已支持的主�
 生产 SQD 中金额条件的 OR 与钱包、Store、游标平铺时，游标实际未生效并重复返回第一页。最终查询用显式 AND 包住共同过滤条件和金额 OR。真实钱包只读复核两页各五条，钱包和 Store 均匹配，两页无重叠，首批五条均匹配执行签名。展示使用协议事件的最小单位金额和执行价格，分别保留 long、short 两笔协议转账，含同 mint 市场。
 
 本地验收反馈 Solana 单张 Accrued 卡片右侧出现竖线。原共享卡片按父容器的最后一个子元素隐藏右框，紧随卡片的历史表使该规则失效。将桌面竖线移到 EVM 卡片行，仅作用于并排卡片之间。已校验本地 Tailwind 生成的选择器，相关 ESLint 和 Prettier 通过，修复 `a13d84f5b3` 已推送原 Draft PR。
+
+按 Kenny 提供的 GMTrade 和 EVM 截图，Solana Claims 复用 EVM 的双卡框架，桌面左侧 Accrued、右侧 Auto Claimed，窄屏纵向排列。右侧通过现有 SQD 条件按钱包和 Store 翻页汇总全部已执行资金费，独立于历史筛选。只读生产样本返回 74 条唯一事件且汇总为正，类型、格式、lint、Lingui 与 10 个相关用例通过，浏览器目视待复验。签名提交 `33f2e22ddc` 已推送 [Draft PR #3464](https://github.com/gmx-io/gmx-interface/pull/3464)。
