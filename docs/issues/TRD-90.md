@@ -49,3 +49,7 @@ Kenny Chrome 两个已打开页面使用同一钱包，Claims 顶部均显示 $0
 Kenny 确认本次实际界面验收看起来无问题，范围为 Draft PR #3464 的 Solana 自动 funding 展示和历史。对照当前验收项，手动 funding Settle/Claim、价格冲击返还余额与详情/历史/手动领取，以及两类手动交易的 SOL 费用保护仍待实现。Solana CSV 导出未接入，当前历史表不单列领取 token。Linear 仍为 Todo，#3464 仍为 Draft。
 
 复核 GMTrade 现网 Solana Claims，当前界面仅展示 Positive Funding Fees 的 Accrued、Auto Claimed 及历史。GMTrade main 的 [ClaimOther](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/components/ExchangeNew/ExchangeList/components/ClaimOther/ClaimOther.tsx#L40) 将价格冲击返还的展示代码注释掉，未发现现网手动领取入口。旧前端需求 TRD-61 仍为 Backlog，后端端到端验证 TRD-245 为 Todo，生产 SQD 的读接口可用性沿用前述核验。
+
+## PR #3464 深度自检（2026-12-14）
+
+对 head `ae59e6566e`、release `2155cc0ee8` 完成目标审查，结论为需修改。[问题记录表](../trd-90-review-findings.md#问题记录表) 记录 R01–R09 和历史经验、消费者验证。验收钱包按 GMTrade 算法的 $0.25 中，$0.15 来自历史未展示的市场。另发现 Solana 市场筛选接 EVM 池数据、零结果失去清除入口，以及已支持市场临时缺少 metadata 或签名补全失败时的列表退化。手动 Claims 与返还仍沿用已确认后续范围。
