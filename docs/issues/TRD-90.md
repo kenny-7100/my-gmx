@@ -43,3 +43,5 @@ Kenny 明确优先复用 GMX 已有 UI 和逻辑，按 GMTrade 已支持的主�
 同一钱包的 Auto Claimed 验收截图中，GMTrade 为 $0.25，GMX 为 $0.46。复核 [GMTrade 数据映射](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/hooks/statsHooks/useClaimHistoryData.ts#L74) 与[汇总](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/components/ExchangeNew/ExchangeList/ClaimHistoryList.tsx#L95)，查询虽取出 flags，映射未写入 isLong，汇总会固定取 short token 金额，并在逐笔格式化后相加。GMX 按各自执行价格汇总两笔资金费，Store 执行分别传入并转出两个金额，同 mint 市场亦可有两笔转账。截图没有地址，尚未逐笔归因 $0.21 差额。未改业务代码。
 
 Kenny 要求顶部 Auto Claimed 与 GMTrade 一致，签名提交 `ae59e6566e` 已推送原 Draft PR。顶部只汇总 short token，逐笔按 GMTrade 方式保留两位小数再累加，金额用普通美元格式。历史明细保留两笔真实资金费。对同一生产查询的 74 条样本按两种实现复算均为 $0.01，类型、lint、本地化与 10 条相关测试通过。截图对应钱包的 $0.25 仍待刷新复验。
+
+Kenny Chrome 两个已打开页面使用同一钱包，Claims 顶部均显示 $0.25。GMTrade 三页 75 行，排除 NATGAS/USD、WTI/USD、USD/CHF 共 20 行后剩 55 个显示行。按市场和显示时间对齐，同组 Long/Short 展开行合并并保留同一分钟的重复领取后有 37 笔，与 localhost 两页逐组一致。此为页面层验收，GMTrade 表格无签名可供逐笔比对。
