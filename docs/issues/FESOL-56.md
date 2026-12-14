@@ -6,6 +6,8 @@ Kenny 在 #3337 `21d7e59dd6` 本地交易页复现。BTC Long 限价开仓单在
 
 已具备前端修复条件。可对 Solana 限价开仓单的初始展示复用列表的美元精度规则，用户编辑 Size 后再解析输入。当前 selector 直接解析输入并将结果传入改单批次，仅格式化输入会让只改限价也改动 Size。已有 Solana [触发价输入](https://github.com/gmx-io/gmx-interface/blob/21d7e59dd6b5f3cd65d6b8fb0708333090412965/src/domain/synthetics/orders/triggerPriceInput.ts#L25) 提供保留未编辑精确值的参考。验收需覆盖初始显示与列表一致、未编辑不产生改 Size、主动编辑按输入更新。此轮为可实施性核验。
 
+随后在独立开发分支 `codex/solana-limit-order-size-display` 本地实现并签名提交 `0ee042e1a9`，以 #3337 当前 head 为依赖。Solana 限价开仓的 Size 回填使用两位美元小数，原始金额保存在订单编辑会话内供计算与提交，用户输入金额时清除保存值。两个定向测试文件 27 项通过，覆盖只改限价时更新指令省略 Size、主动改金额、重开清理旧草稿及 EVM 限价换币回归。SDK 重建后 App 和 Landing 类型检查通过，改动文件 ESLint、Prettier 与 diff 检查通过。Vite 仍运行在 [本地交易页](http://localhost:3037/trade)，原订单弹窗可供手工复测。
+
 ## TRD-72 / #3337 合并安排与上线反馈（2026-12-14）
 
 [TRD-72](https://linear.app/gmx-io/issue/TRD-72/build-check-and-send-solana-order-transactions-with-the-gmsol-sdk) 为 Ready to Merge。[PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 的 head 为 `21d7e59dd6`，Divhead 已批准，7 项检查通过，GitHub 仍显示 Open / Blocked，未实际合入 release。用户提供的聊天截图中，Divhead 表示会合入这条大 PR，之后的修复另开 PR，Kenny 同意。
