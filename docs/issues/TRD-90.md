@@ -21,3 +21,11 @@
 - 远端 `release` 为 `2155cc0ee81a0b14128288bd3e03ac41dd0ca8a1`。[#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 已合入订单交易和 SOL 保护基础。共享 Claims 卡片及历史可复用，Solana `fundingClaims` 仍关闭，旧 Claims 交易及索引路径为 EVM。固定 WASM 声明有正 funding 待领估值，公开 SQD TradeEvent 暴露自动领取相关字段，旧站自动领取历史使用 TradeEvent。仍需核实手动 funding 的 Solana 指令或订单形式、准确金额、独立领取权限与历史标识。
 - [TRD-170](https://linear.app/gmx-io/issue/TRD-170) 已 Done，[SQD #44](https://github.com/gmsol-labs/gmtrade-sqd/pull/44) 已合入。Ethan 将端到端验证移到仍为 Todo 的 [TRD-245](https://linear.app/gmx-io/issue/TRD-245)。[TRD-347 讨论](https://linear.app/gmx-io/issue/TRD-347#comment-a13f9c61-017c-47bd-b73e-ab9dc520a5bb) 确认 SQD 已提升到生产，同时将偶发 BACKFILLING 跟进留在 TRD-245。本轮直查 GMX 配置的生产 [SQD](https://gmx-solana-sqd.squids.live/gmx-solana-base:prod/api/graphql)，其公开 schema 已有 rebateBalances、rebateClaimSources 和 rebateClaims。GMX Store 下的抽样余额和历史返回 READY 与完整空历史，尚未验到非零可领样本、领取参数或成功交易。Keeper #475 当前账号不可读取，GMX 要采用的领取构造、签名契约及 USD 估值口径仍应确认。
 - 可开始共享 UI 接入、返还余额和历史的真实读链路、自动 funding 历史的字段核对。完整首发验收仍取决于手动 funding 的交易契约和返还的真实可领、签名费用、上链及成功刷新证据。没有运行钱包交易或修改业务和 Linear。
+
+### 按 GMTrade 已有能力划定首批范围（2026-12-14）
+
+Kenny 明确优先复用 GMX 已有 UI 和逻辑，按 GMTrade 已支持的主流程开工，暂搁确认阻塞或尚无支持的非核心功能。固定 GMTrade main `1fa49d5bc4c5defc5f17ffc163e1beeee8407df7` 的 Claims 页面展示待领取正 funding、已自动领取金额和自动领取历史，历史使用 SQD TradeEvent。[GMTrade #463](https://github.com/gmsol-labs/gmx-solana-interface/pull/463) 明确改仓位大小或保证金时自动领取，页面无手动 funding 领取。旧页面也展示 rebate 信息，但所查最新实现没有手动 rebate 交易入口，旧文案不得继承到 TRD-90。
+
+判断：按 GMTrade 已有能力，funding 主流程具备开工条件。复用 GMX Claims 卡片、持仓 funding 计算、历史表格与分页，在数据层适配 Solana 持仓和 SQD 自动领取事件。使用钱包、Store 及网络范围，保留明确的加载、空和失败状态，历史行按实际 token 数量和价格计算并正确标记 Auto Claim。沿用订单现有自动结算，不新增交易。生产 schema 已核对字段，追加的近期非零 TradeEvent 样本查询超时，尚待使用真实钱包事件验证金额、网络切换和 EVM 回归。
+
+手动 funding Settle/Claim 保留为原 AC 待办。Rebate 余额与历史可用生产 SQD 独立推进，待同一钱包的非零样本核对后再开放对应展示，并以实际可领余额为准。Rebate 手动交易仍待确认构造签名路径以及 TRD-245 的真实领取和刷新证据。如首发验收仍要求完整 TRD-90，需保留这两项交易 AC，不能把首批范围视为整单 Done。
