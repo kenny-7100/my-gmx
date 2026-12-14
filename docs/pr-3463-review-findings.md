@@ -1,6 +1,6 @@
 # Draft PR #3463 增量自检与问题记录
 
-2026-12-14（北京时间）。初审结论为 **需修改**。复审已确认 R01、R02、R03、R05 修复，PR 保持 Draft。审查对象为 [PR #3463](https://github.com/gmx-io/gmx-interface/pull/3463)，base `21d7e59dd6`，head `b1f3931fe7`，共三个提交、九个文件。GitHub 的合并测试树 `879b3b7f27eb832ba15a7868defa6fc6df2fc0e6` 与本地合并树及 head 一致，三个提交 GitHub 均验证签名。#3337 只作为行为基线和依赖。Tano 第 1、2、4 条及基线既有独立缺陷未进入本表。当前 PR 无人工 review、行内讨论或普通评论。
+2026-12-14（北京时间）。当前结论为 **需修改**。审查对象为 [PR #3463](https://github.com/gmx-io/gmx-interface/pull/3463)，base `21d7e59dd6b5f3cd65d6b8fb0708333090412965`，head `09e19ab68084c3879635cd82085428d5c5ec3c0e`，五个提交、12 个文件。PR 以 #3337 分支为 base。审查只计算 #3463 相对 #3337 的增量，#3337 自身问题不记入本表。已复核当前 head 的完整增量、需求正文、PR 所有人工评论与 review、代码调用方和相关测试。现有 R 编号持续沿用，防止同一根因被重复报告。R01、R02、R03、R05 已修复。R04 仍是可复现的等待耦合，R06 是当前交付验证缺口，R07 是已按现行显示规则处理的需求边界。当前 GitHub 没有人工 review 或行内讨论，普通评论只有 Cloudflare 部署信息。
 
 ## 问题记录表
 
@@ -37,3 +37,22 @@
 ## 修复复审（2026-12-14）
 
 [PR #3463](https://github.com/gmx-io/gmx-interface/pull/3463) head 为 `09e19ab680`，base 仍为 `21d7e59dd6`，五个签名提交均获 GitHub 验证。恢复修订为 `58b1754299`，编辑器回归为 `09e19ab680`。20 个相关测试文件 507 项、App / Landing 类型、ESLint、Prettier 和 diff 检查通过。按 Kenny 指令本轮仅实施 R01、R02、R03、R05。真实钱包自动恢复复测仍待确认。
+
+## 当前 head 的深度复核（2026-12-14）
+
+用户要求按 `gmx-pr-self-review` 对 #3463 做目标深度 review，并排除归属 #3337 的部分。当前 PR head 与前次修复复审的 `09e19ab680` 相同，故不重复执行已绑定此 SHA 的 507 项测试、类型检查、lint、format 和 diff 检查。重新核对 GitHub PR 元数据、全部 inline review threads、reviews 和普通评论，当前无人工 review；Cloudflare 两个预览部署成功，但不是常规测试 CI。远端目标分支与 PR head 的三项业务范围及五个提交均重新核实。
+
+需求对照使用实时 TRD-72 与 Tano 相关反馈记录。#3463 增量只包含限价增仓 Size 显示精度、微额正 Funding received 显示阈值和钱包会话恢复后查证待处理签名。TRD-72 的交易构建、指令校验、真实主网四钱包验收等基础 AC 属于 #3337 整体基线，不据此重复报告为 #3463 缺陷。此增量也没有改变签名、广播、builder、Solana/RPC 配置或 EVM 交易路径。
+
+当前 head 的增量审查结论如下。
+
+- **R01、R02、R03、R05 复审保持已修复。** 自动查证在查询结果前不再创建“正在发送”toast；钱包 session/signature 维度抑制同会话路由重挂载重复 RPC；自动恢复只使用持久化 `trackExecution`，缺失时不猜测 keeper 类型；限价增仓 UI 测试从真实编辑器打开订单并断言两位小数及价格改单时未签名更新不携带 Size。对应固定 head 的 provider、sender 与 UI integration tests 已审阅。
+- **R04 仍需收口。** 自动查证 RPC 已返回确认后，`checkPending` 仍同步等待账户刷新回调，刷新完成或超时后才返回并清除 pending checkpoint。因而按钮的 checking 状态仍可能覆盖账户 API 最长约 30 秒等待。它不造成重复签名或广播，但会延迟“查证已完成”反馈。若保持等待，应让刷新进度可辨认并验证失败/慢刷新后的资格和快照；若确认后释放查证状态，应保留 slot floor 及账户 freshness 门控。不要仅提前清 checkpoint。
+- **R06 仍是目标验证缺口。** 工作流 `pull_request.branches` 只列 `master`、`release`、`release-*`，当前 PR base 是 #3337 的集成分支。GitHub 当前只展示两个 Pages 预览成功，不能据此称目标组合 CI 通过。已有固定 head 的 507 项定向检查可复用，但真实钱包自动恢复仍未验证。#3337 合入后应针对合并后的最终 head 收集标准检查并复测真实钱包恢复。
+- **R07 不升级为缺陷。** Tano 原始示例提及 5.99 截断，但用户明确希望与现有 EVM 列表规则一致；当前格式化沿用该规则的两位小数舍入。无需重复提出截断偏好。亚分美元订单在编辑器输入上的可达性不属于已证实问题。
+
+交易恢复账本沿“已保存签名 → 钱包 session → 自动查证 lease → RPC 查询 → 通知与 checkpoint → 最终按钮/keeper watcher”逐段复核。固定 head 测试覆盖钱包恢复等待、同 session 重挂载、不同钱包不误查、显式 true/false 与旧记录缺省标记。代码推理确认重复自动查询在 session/signature 范围内被抑制，手动入口仍能重试。未验证项是 RPC 查询失败后同一钱包会话不会自动再试，需用户手动触发；这符合“每 session/signature 自动查一次”的当前契约，且没有证据表明需求要求自动退避重试，因此不单列缺陷。没有进行真实钱包签名、广播或线上状态注入。
+
+数值与消费者账本沿“限价原单精确 Size → 输入框两位展示 → selector 保留原始 bigint → 仅改价格的 update builder 省略 Size”复核。实际编辑器集成测试证明所示 100.00 USD 对应的原值在 price-only update 中被保留且不发送 size 字段，用户手动改 Size 后才输出新值。Funding 只对 `getFundingPayoutOutputs` 产生的正数输出做微额阈值格式化，USD 值和计算仍基于原始 bigint；共享 `AmountWithUsdBalance` 的可选标签默认不改变其他调用方。未发现对 EVM/TP-SL/Max 输入或共享余额显示的回归。
+
+自审仍不等同需求全量验收。PR 保持 Draft，没有发布 GitHub review/comment、请求 reviewer、改 PR 状态、修改 Linear、签名、广播或部署。新增发现与待处理事项已合并进上方 R04、R06 原行，没有重复编号或新重复问题。
