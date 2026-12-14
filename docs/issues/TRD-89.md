@@ -10,6 +10,20 @@ Tano 在 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 手测报告
 
 2026-12-14，后端 Ethan CC 告知 Kenny，INF-155 是 SQD 到 Envio 迁移的第一阶段，完整迁移需要时间，期间继续使用所需的 SQD 数据。前端接入不应等待 Envio 全量迁移，也不能仅凭 #40 本地回填对账推定 Envio 生产端点已可用。完整证据见 [INF-155 记录](INF-155.md)。
 
+## 实施条件复核（2026-12-14）
+
+**可以开始实现 SQD 到共享 Trades history 的适配，但尚不能把全 AC 视为已具备验收证据。** 依据后端反馈，过渡期使用现有 SQD。主项目已配置公开 GraphQL 地址，并由 GMSOL chart trade fetcher 直接查询；本轮只读请求在 2026-12-14 04:42 UTC 返回近期 Solana `tradeEvents`，证明该入口当前可达，不代表历史完整性或每个钱包的数据均已对账。此前用户已允许新 GMX 前端按需求直接使用 GMTrade SQD，沿用该授权范围。
+
+TRD-89 的范围高于单一成交事件。GMX 共用 `TradeHistory` 目前要求 Subsquid `TradeAction`，并由它承接账户/市场/方向/动作/日期/生命周期筛选、排序分页、CSV 导出及行内 PnL/费用展示。本地 `createGmsolChartTradesFetcher` 仅为图表消费部分 TradeEvent 字段，不能直接代替该 adapter。当前 SQD schema 有 `TradeEvent` 的 before/after 仓位、执行价、价格影响、PnL、费用及输出字段，也有 `OrderUpdated`、`OrderRemoved` 和 `Liquidate` 等实体/指令数据，可作为实现来源。字段单位、GMX 行项目口径、跨实体稳定合并分页、订单创建/修改/取消映射及同一 position account 多 lifecycle 分组仍需实现和独立核对。
+
+具体未闭合条件：
+
+- 当前 `TradeEvent` schema 包含费用分项，但没有显式 VIP discount 字段。schema 另有带时间戳的 `UserGtInfo.vip`，尚无证据证明它足以恢复每笔成交时适用的折扣及 GMX fee breakdown。实现前需确认协议公式及历史等级时间边界，或明确告知 Chloe 哪些行无法准确提供。
+- 当前只重查到近期全局事件样本，尚未取得 Tano 8 笔交易对应的 owner/signatures 并完成逐笔对账；没有证明从初始化历史到持续跟头的覆盖、异常/缺字段状态与重复分页行为。
+- 实时 TRD-89 为 Todo / Chloe，updatedAt `2026-12-08T09:23:10.304Z`；未见与 INF-155 的正式 Linear 关系。INF-155 为 In Review / Ethan CC。gmx-envio #40 当前仍 OPEN、非 Draft、四项所见 CI 成功，但它是迁移第一阶段，不能作为当前前端的部署依赖。
+
+因此可先按已批准的 SQD 过渡来源实施数据读取、事件归一化、共享 UI 接线与确定性测试；全量验收前需完成历史金额字段与 VIP 折扣契约核对、真实用户事件对账、筛选/分页/CSV/position-lifecycle 组合验证，并对数据不可用/缺失显示明确状态。此判断不是要求等待 Envio 全量迁移，也不授权修改后端或 Linear。
+
 ## Cycle 3 候选复核（2026-12-08 17时）
 
 角色：只读推荐调查。仍Refining/未分配/无cycle，未识别专属业务PR。最新release `d5a00deb048a319d2da2d095fda351dcbf14bb86` 的共享history仍由getSubsquidGraphClient查询tradeActions，而client在Solana选中时返回null；前端适配属于本单工作。公开SQD再次读到2条tradeEvents、1条orderRemoveds和1条orderUpdateds，无GraphQL errors，最新tradeEvent时间12月8日08:57:31Z；未验证完整覆盖或生命周期/费用语义。推荐Cycle 3高价值候选，先确认事件矩阵和历史Price/RPNL/fee/impact/VIP样本、跨来源稳定分页与独立position lifecycle，再承接共享UI。与方案更明确的114相比保留前置调查，不默认要求新增API。版本/比较/限制见[Cycle 3报告](../solana-cycle-3-candidates-2026-12-08.md)；未改Linear或业务。
