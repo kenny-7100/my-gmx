@@ -8,6 +8,10 @@
 
 若获授权处理，先备份旧 head，再保留提交拆分、顺序、信息及合并关系，补签并核对逐提交 tree、最终 tree 及 GitHub 验签。现有 [Draft #3463](https://github.com/gmx-io/gmx-interface/pull/3463) 以该源分支为 base，更新历史前需考虑它的祖先和 diff。此轮只核查，业务分支未改动。
 
+同日 Kenny 授权只更新 #3337。保留原 head `21d7e59dd6` 的本地备份，从历史移除三条空提交，用新父提交重建并签名，核对每条 tree、作者、提交信息与合并关系。以旧 head 为 lease 强推到 `bac6cb8af5`。新旧最终 tree 均为 `46c726701c0369c71f4885aeaf278116b8ab6032`。GitHub 回读 151 个提交全部 Verified，合并从 BLOCKED 变为 UNSTABLE，仍为 APPROVED，CI 重新运行。
+
+#3463 的远端 head 仍为 `09e19ab680`。GitHub 已切换到新 base，显示 149 个变更文件，原增量为 12 个。已在本地准备 `508d558834`，其最终 tree 和相对新 #3337 的增量均与原版一致，更新该远端分支仍待授权。
+
 2026-12-14 按 Kenny 指令创建 [Draft PR #3463](https://github.com/gmx-io/gmx-interface/pull/3463)，目标为 #3337 源分支 `solana-trading-integration-trd-72`（`21d7e59dd6`）。差异仅包含 Size、微额 Funding received、刷新后交易状态自动查证三项签名修复，head 为 `b1f3931fe7`。合并前组合定向检查共 18 文件 482 项通过，App / Landing 类型及 diff 文件 lint、Prettier 通过，自动查证的真实钱包复测待确认。
 
 同日完成 [#3463 增量自检与问题表](../pr-3463-review-findings.md)。结论需修改。自动恢复会显示发送中的 toast，同一钱包会话重挂载可重复查证，缺标记的旧记录使用当前表单模式推断，确认后还会等待账户刷新。另记录两个验证缺口和一个舍入需求边界。后续复审沿用表内编号。 修订已推送到 #3463 的 `09e19ab680`，R01、R02、R03、R05 复审通过，组合定向检查 507 项通过。
