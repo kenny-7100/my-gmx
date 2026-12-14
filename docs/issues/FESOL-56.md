@@ -1,5 +1,7 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+2026-12-14 按 Kenny 指令创建 [Draft PR #3463](https://github.com/gmx-io/gmx-interface/pull/3463)，目标为 #3337 源分支 `solana-trading-integration-trd-72`（`21d7e59dd6`）。差异仅包含 Size、微额 Funding received、刷新后交易状态自动查证三项签名修复，head 为 `b1f3931fe7`。合并前组合定向检查共 18 文件 482 项通过，App / Landing 类型及 diff 文件 lint、Prettier 通过，自动查证的真实钱包复测待确认。
+
 2026-12-14 后续调查确认 Tano 的第 1 条个人 Trades 历史反馈已有对应需求 [TRD-89](TRD-89.md)，该记录补齐前端关闭查询的原因、现有 SQD 证据与 INF-155 边界。
 
 ## Tano 的签名后无交易反馈调查（2026-12-14）
