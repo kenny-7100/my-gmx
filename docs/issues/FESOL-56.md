@@ -1,5 +1,11 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## Draft PR #3463 基于 release 重建（2026-12-14）
+
+按 Kenny 确认，以 #3337 已合入后的最新 release `2155cc0ee81a0b14128288bd3e03ac41dd0ca8a1` 重建同一 Draft PR #3463。将原 5 个修复提交分别 cherry-pick 到新分支，保留提交粒度、顺序及消息，通过 `--force-with-lease` 更新远端 `codex/solana-limit-order-size-display`。新 head 为 `839bee312534e7d709f8bfe9203adb123b145239`，5 个提交均经 GitHub 验签。新旧 PR 内容 tree 完全相同，SHA `a25ddabd22ff6404ea09166cb244b197898a6fe7`。PR 仍 OPEN / DRAFT，base 为 `release`。
+
+重建分支 worktree 为 `/Users/kenny/.codex/worktrees/solana-followup-release-rebuild/gmx-interface`，当前 clean。新 head 的 GitHub Audit、回归类型与单元测试、SDK standalone build 和 Cloudflare 部署检查已通过；Lint / Type / Tests 与 Playwright Component Tests 尚在运行。本地未在重建 checkout 重跑测试，因为没有 `node_modules`。可复用相同 tree 上此前的 507 项定向测试及 App / Landing 类型、ESLint、Prettier、diff 检查通过结果。真实钱包自动恢复验收仍待复测。
+
 ## #3337 合并签名阻塞（2026-12-14）
 
 [PR #3337](https://github.com/gmx-io/gmx-interface/pull/3337) 当前 head 为 `21d7e59dd6`，目标为 `release`。GitHub 显示已批准、无内容冲突、已返回的 7 项检查均通过，合并仍为 BLOCKED，截图提示提交必须有已验证签名。分页读取 GitHub 提交验证结果，154 条中 151 条为 `valid`，其余三条为 `unsigned`。
