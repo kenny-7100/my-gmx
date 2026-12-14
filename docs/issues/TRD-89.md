@@ -1,5 +1,17 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## 首阶段实施：SQD 已执行仓位成交（2026-12-14）
+
+在已有开发分支 `codex/trd-89-trades-history` 继续实施，保留原本地改动及 FESOL-56 文档现场。使用 Divhead 已确认的 GMTrade SQD，不等待 Envio。将协议查询与字段适配放在 `src/domain/gmsol/tradeHistory/`；共享 `useTradeHistory` 根据实际 networkId 动态加载该适配器，EVM 仍使用原 Subsquid 查询和原 chainId cache key。Trades 页面沿用 GMX 组件、日期/市场/方向筛选和分页；Solana 隐藏 GMTrade Trades 不提供的 action filter、CSV、PnL 分析和 position-lifecycle 入口，并显示当前历史仅覆盖已执行仓位成交的提示。
+
+首阶段将 SQD `TradeEvent.flags` 解为方向、抵押侧和增减仓；关联 `OrderRemoved.kind` 得到真实的 market/limit/stop-loss/liquidation 类型，并由 `InstructionRelation.txHash` 补区块浏览器签名。USD、执行价、市场历史价、PnL、订单费、借贷费、资金费和清算费按 GMSOL/GMX 单位转换为共享 `TradeAction`。缺少订单 kind 时返回可见查询错误，缺少签名仍保留成交行但不显示区块浏览器入口。
+
+本轮记录的行为取舍：GMTrade Trades 历史把 `pnlPnl` 和 `priceImpactValue` 相加显示为 RPNL，Solana 行沿用该显示口径并将 price impact 合入 `basePnlUsd`，避免共用 GMX 费用明细再次重复计入。其他费用字段沿共享 `TradeAction`/GMX 行组件计算与展示。GMTrade 历史列表不单列 VIP 折扣，SQD `TradeEvent` 也没有逐笔折扣金额，本轮不从当前 VIP 等级推算历史金额。用户可见的简短 RPNL/费用提示按网络说明上述口径差异。
+
+首阶段不包含 swap 成交、仅调整保证金而仓位 Size 不变的活动、Auto Deleveraging、订单创建/改单/取消历史、逐仓生命周期筛选与导出。SQD IDL 明确旧版 `create_order` / `update_order` 不保证写入 `OrderUpdated`，完整订单创建/修改历史有索引覆盖缺口；不将缺失事件当作“没有活动”。市场 swap 与 ADL 没有映射到 GMX 现有共享订单语义，本轮也不冒充普通仓位成交。Tano 报告的 8 笔交易尚未逐笔拿到 owner/signature 并对账。该实现是可供人工验证的首阶段，不代表 TRD-89 完整 AC 通过。
+
+本地验收服务从该开发 checkout 在 `http://localhost:3029/trade` 运行，服务健康及 Trade 路由 HTTP 200，Vite 成功转换动态适配模块和 Trade 页。定向适配及相邻 hook 测试为 34 项通过，修改文件 ESLint、Prettier、差异检查通过；未进行真实钱包逐笔对账或完整 Trades 交互浏览器验收。
+
 ## Tano 的上线反馈与前端根因（2026-12-14）
 
 Tano 在 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 手测报告 8 笔成交后个人 Trades 仍显示 “No trades yet”，列为上线前紧急项。[TRD-89](https://linear.app/gmx-io/issue/TRD-89) 已覆盖个人交易及订单历史、筛选/分页/导出和仓位生命周期，当前 Todo、未指派、无评论，未找到专属实现 PR。[TRD-101](https://linear.app/gmx-io/issue/TRD-101) 将其列入 Trading Cycle 3，同时要求保留个人历史访问。Tano 的优先级与现有计划的发布口径待团队对齐。
