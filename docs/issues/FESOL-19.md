@@ -2,6 +2,8 @@
 
 ## 支付币兑换保证金币的实施条件（2026-12-14）
 
+用户确认按 GMTrade 实际交易入口覆盖该能力。核对 GMTrade 官方 main `1fa49d5bc4c5defc5f17ffc163e1beeee8407df7`：Exchange 挂载 TradeBoxNew，市价及限价 Increase 均把支付币和兑换路径交给提交构造；实际持仓行挂载 EditCollateral，其模拟及提交都使用仓位保证金币，适用 SOL/WSOL 转换。仓库内另有 PositionEditor 兑换代码，未发现 Exchange 或持仓行挂载它。以已核实的可达入口界定跨币支付范围：市价及限价开仓、加仓，有效路由及现有支持的附带 TP/SL；编辑保证金沿用现有币种规则。源码对照未做浏览器或链上验收。[Exchange](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/routes/Exchange.tsx#L305) · [EditCollateral](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/components/ExchangeNew/ExchangeList/PositionList/components/EditCollateral/index.tsx#L750)
+
 用户恢复评估 QA 问题 4：WBTC-WBTC 池保留 WBTC 保证金，用 SOL 或 USDC 支付开仓或加仓。最新 `origin/release` 为 `2155cc0ee81a0b14128288bd3e03ac41dd0ca8a1`，即 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 合并提交。从该版本建本地 `codex/solana-margin-payment`，签名合入 [#3377](https://github.com/gmx-io/gmx-interface/pull/3377) head `a622b1bf0bc392b17dd77aa7e65a78a3c22f3b7d`，无冲突，组合 head `43ac0737e20abaf1168bba85cd6a66c727a1ebe6`。已登记本地任务 `solana-margin-payment`。线上 [TRD-70](https://linear.app/gmx-io/issue/TRD-70) 仍保留支付币兑换验收项，未显式关联 TRD-110。
 
 具备开发条件。GMX Solana API 返回 WBTC-WBTC 仓位池、WBTC-USDC 与 WSOL-USDC 路由池均启用且为 gmsol。使用组合分支固定 WASM `e82184caacc60828f024743f88a0a92d97b9d3d55db6839e0d3fab8a9b46c840`，分别用 USDC 一跳和 SOL 两跳成功离线构造 MarketIncrease、LimitIncrease，序列化大小分别 1021/1086、1054/1119 字节。使用临时 payer、合成金额和 blockhash，仅证明无签名构造，未通过应用 validator、链上模拟或实测 keeper。
