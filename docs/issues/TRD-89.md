@@ -75,3 +75,7 @@ Solana Trades 已接入 SQD 的已成交独立 Swap。先按当前账户和 Stor
 ## 全局实施候选复核（2026-11-27）
 
 角色：只读就绪调查。仍 Refining / 未分配；核对正式API与release历史调用路径，未证明有Solana完整历史接口，快照不替代事件索引。 完整证据、优先顺序和验证边界见 [本轮报告](../solana-readiness-2026-11-27.md)。未开发、运行页面/交易或修改 Linear。
+
+## PR #3468 深度自检（2026-12-15）
+
+Draft [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 当前自检为需修改。固定 head 的验收对照、去重问题 R01–R17、真实 SQD 样本及状态反例见[问题记录表](../pr-3468-review-findings.md)。Linear 为 In Review，assignee Kenny。Chloe 的验收正文仍排除 Mint GT、要求 GMX 的 RPNL 定义，DES-65 决议针对公共市场面板。已对账的独立 Swap 保留为阶段性正向样本。先定位费用符号和历史静默缺行，后续复审沿用同一编号。
