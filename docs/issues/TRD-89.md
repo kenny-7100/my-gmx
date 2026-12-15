@@ -1,5 +1,9 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## Trades 和 Claims 标签语言切换（2026-12-15）
+
+Rainer 的 QA 截图显示，切到英文后 Positions / Orders 已更新，Trades / Claims 仍显示中文。共享交易页在不依赖语言的 memo 中缓存了这两个已翻译的字符串，其中 Claims 只在没有数量徽标时受影响。按 Kenny 决定，在 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 `778dfdfead` 将两处改用随语言更新的 `<Trans>`，沿用现有译文，并同步到 [#3469](https://github.com/gmx-io/gmx-interface/pull/3469) 的 `20b29497ec`。两个目标的定向 lint、格式与 diff 检查通过。[QA 反馈](https://github.com/gmx-io/gmx-interface/pull/3464#issuecomment-7725833326)
+
 ## 首阶段实施：SQD 已执行仓位成交（2026-12-14）
 
 在已有开发分支 `codex/trd-89-trades-history` 继续实施，保留原本地改动及 FESOL-56 文档现场。使用 Divhead 已确认的 GMTrade SQD，不等待 Envio。将协议查询与字段适配放在 `src/domain/gmsol/tradeHistory/`；共享 `useTradeHistory` 根据实际 networkId 动态加载该适配器，EVM 仍使用原 Subsquid 查询和原 chainId cache key。Trades 页面沿用 GMX 组件、日期/市场/方向筛选和分页；Solana 隐藏 GMTrade Trades 不提供的 action filter、CSV、PnL 分析和 position-lifecycle 入口，并显示当前历史仅覆盖已执行仓位成交的提示。
