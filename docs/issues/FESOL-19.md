@@ -1,5 +1,9 @@
 # FESOL-19 — 共享 TradeBox 的 Solana 下单入口
 
+## 跨币支付灰按钮修复（2026-12-15）
+
+Kenny 在 BTC/USD 的 USDC-USDC 池选择 USDC 保证金和 0.1 SOL 市价支付，报价和仓位预览正常，按钮显示 “Pay with the selected collateral token”。根因是 `selectTradeboxDraftError` 沿用直接支付时期的限制，拒绝所有 internalSwap。修复允许有路径且输出大于零的内部路由进入 TradeBox 批次，仍拒绝空路径、零输出和外部报价。两个相关套件共 63 项通过，涵盖 UI 使用的批次入口、市价/限价以及截图同一仓位池的固定 WASM 无签名构造和交易校验。修复提交 `ba56166e42` 已更新 [Draft PR #3466](https://github.com/gmx-io/gmx-interface/pull/3466)。本地服务已返回新模块，链上执行待验。
+
 ## 支付币兑换保证金币的实施条件（2026-12-14）
 
 用户确认按 GMTrade 实际交易入口覆盖该能力。核对 GMTrade 官方 main `1fa49d5bc4c5defc5f17ffc163e1beeee8407df7`：Exchange 挂载 TradeBoxNew，市价及限价 Increase 均把支付币和兑换路径交给提交构造；实际持仓行挂载 EditCollateral，其模拟及提交都使用仓位保证金币，适用 SOL/WSOL 转换。仓库内另有 PositionEditor 兑换代码，未发现 Exchange 或持仓行挂载它。以已核实的可达入口界定跨币支付范围：市价及限价开仓、加仓，有效路由及现有支持的附带 TP/SL；编辑保证金沿用现有币种规则。源码对照未做浏览器或链上验收。[Exchange](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/routes/Exchange.tsx#L305) · [EditCollateral](https://github.com/gmsol-labs/gmx-solana-interface/blob/1fa49d5bc4c5defc5f17ffc163e1beeee8407df7/app/src/components/ExchangeNew/ExchangeList/PositionList/components/EditCollateral/index.tsx#L750)
