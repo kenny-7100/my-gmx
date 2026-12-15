@@ -36,6 +36,28 @@ TRD-89 的范围高于单一成交事件。GMX 共用 `TradeHistory` 目前要�
 
 因此可先按已批准的 SQD 过渡来源实施数据读取、事件归一化、共享 UI 接线与确定性测试；全量验收前需完成历史金额字段与 VIP 折扣契约核对、真实用户事件对账、筛选/分页/CSV/position-lifecycle 组合验证，并对数据不可用/缺失显示明确状态。此判断不是要求等待 Envio 全量迁移，也不授权修改后端或 Linear。
 
+## 本地空列表运行时根因（2026-12-14）
+
+用户截图中的 Solana owner `3AJ51G2X6ah3mkxt7PcEfqXduJjCcBut2TjxJCEEpSjd` 在生产 SQD 以 `user` 和 GMSOL store 精确过滤，返回至少 100 条 TradeEvent；样本对应 `MarketIncrease` / `MarketDecrease`，并能分别关联 `OrderRemoved.kind` 和 `InstructionRelation.txHash`。因此空列表不是该 owner 没有索引成交。
+
+发现 `SyntheticsPage` 将 wagmi `useWallet().account` 传入共享 `TradeHistory`，Solana owner 则保存在 `useSolanaWalletSession()`。TradeHistory 原先直接用传入账户生成 history 查询；它没有使用当前连接的 Solana session owner，Solana 查询可能使用 EVM/null 账户，导致空结果或根本不发请求。已修改 TradeHistory 在 Solana 网络选中时以 Solana session 地址作为 history account，并同步用于分页缓存键；EVM 仍使用原传入账户。类型检查、适配器定向测试、目标文件 ESLint/Prettier 与 diff 检查通过。当前本地服务返回 HTTP 200；需要刷新页面确认钱包 session 下的实际行渲染。此处验证仅覆盖该账户近期事件，不代表完整历史已对账。
+
+## Mint GT 列与本地验收（2026-12-15）
+
+参考 GMTrade 前端最新 `origin/stable`，核对版本为 `87af28e06e3f2850315dc293c86b47de5cd68b94`。该实现按 Trades 当前页查询 owner 的 `GtUpdated(kind: Mint)`，将 TradeEvent 与 GtUpdated 的 `InstructionRelation` 按 `txHash + parentId` 配对；多个 TradeEvent 共用同一执行时无法唯一归属的 Mint 不分摊给单行。
+
+已在共享 Solana TradeHistory 实现同一数据关联，并新增 MINT GT 列。生产 SQD 查询验证 owner `3AJ51G2X6ah3mkxt7PcEfqXduJjCcBut2TjxJCEEpSjd` 的 TradeEvent `000481419368-GeQKt-000242-000005-000006` 与 Mint 更新 `000481419368-GeQKt-000242-000005-000002` 具有相同的 `parentId` 和 `txHash`，GT `receiverDelta` 为 `14997`。GMTrade stable 当前会读取 Store 的 GT decimals；本项目采用已部署 SQD 明确配置的 7 位精度（`gmtrade-sqd/squids/core/src/utils/gt/gt-units.ts`），避免这列额外读取 Solana RPC。少于 0.01 GT 显示 `< 0.01`；没有关联或执行关系无法唯一匹配时显示 `—`；确认有对应执行但无 Mint 更新时显示 `0.00`。
+
+复用现有 Trades 表格骨架屏，并仅补齐 Solana Mint GT 单元格的简易 skeleton。通过本地 Kenny Chrome 的 `localhost:3029/trade` 实际页面核对，列已显示在 FEES 之后，当前页成交行显示 GT 数值。SQD helper 定向测试与 TradeHistory adapter 测试共 16 项通过，`tscheck:ci`、目标文件 ESLint、Prettier 和 `git diff --check` 通过。完整历史覆盖、订单活动类型、CSV、VIP 折扣及不同生产部署 GT decimals 仍未由此功能验证。
+
+## 独立 Swap 成交历史（2026-12-15）
+
+Solana Trades 已接入 SQD 的已成交独立 Swap。先按当前账户和 Store 查询已完成的 MarketSwap/LimitSwap，再用对应执行指令和事件关联核实换入换出金额。仓位操作附带的换币不会作为独立 Swap 行。Swap 和仓位成交共用历史游标和 GMX Trades 表格，独立 Swap 的 Mint GT 暂显示为不可用。
+
+本地用原钱包仅选择 Swaps，页面显示 3 笔 Market Swap。其中一笔为 2026-12-07 17:23（北京时间）的 2 USDC 换 0.031737975 WSOL，交易签名与 SQD 一致。[链上样本](https://solscan.io/tx/2ovHYVK2M1BSq74odWbr9evoLYNreAw9LWJDwvBR5socaBbpyamk88WzyKcYJhnftjXJG4dGVdmN8a2HQUYJeC9x)
+
+页面验收覆盖已成交的单跳 Market Swap。已成交 LimitSwap、多跳成交、跨交易关闭订单和无法还原完整路线的历史数据仍待生产样本核对。当前只显示同一交易内能关联独立已完成订单且输入到输出连续的路线。
+
 ## Cycle 3 候选复核（2026-12-08 17时）
 
 角色：只读推荐调查。仍Refining/未分配/无cycle，未识别专属业务PR。最新release `d5a00deb048a319d2da2d095fda351dcbf14bb86` 的共享history仍由getSubsquidGraphClient查询tradeActions，而client在Solana选中时返回null；前端适配属于本单工作。公开SQD再次读到2条tradeEvents、1条orderRemoveds和1条orderUpdateds，无GraphQL errors，最新tradeEvent时间12月8日08:57:31Z；未验证完整覆盖或生命周期/费用语义。推荐Cycle 3高价值候选，先确认事件矩阵和历史Price/RPNL/fee/impact/VIP样本、跨来源稳定分页与独立position lifecycle，再承接共享UI。与方案更明确的114相比保留前置调查，不默认要求新增API。版本/比较/限制见[Cycle 3报告](../solana-cycle-3-candidates-2026-12-08.md)；未改Linear或业务。
