@@ -1,5 +1,9 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3463 实现品味与回归覆盖复核（2026-12-15）
+
+按 Kenny 要求审查 `839bee3125` 相对 #3337 合入点的三项后续改动。结论需修改。自动恢复优先收敛到真实签名读取与既有 lease，表单归属参数留在手动入口，通知复用既有终态分类与 watcher。Size 精确值沿用打开快照。问题表沿用 R02、R10、R12、R15，新增 R16。移除钱包就绪依赖的反证令同挂载探针失败，原重挂载用例仍通过，未发现当前代码在受控转换上失败。见[问题记录表与验证](../pr-3463-review-findings.md#实现品味与回归可辨识性复核2026-12-15)。
+
 ## Draft PR #3463 基于 release 重建（2026-12-14）
 
 按 Kenny 确认，以 #3337 已合入后的最新 release `2155cc0ee81a0b14128288bd3e03ac41dd0ca8a1` 重建同一 Draft PR #3463。将原 5 个修复提交分别 cherry-pick 到新分支，保留提交粒度、顺序及消息，通过 `--force-with-lease` 更新远端 `codex/solana-limit-order-size-display`。新 head 为 `839bee312534e7d709f8bfe9203adb123b145239`，5 个提交均经 GitHub 验签。新旧 PR 内容 tree 完全相同，SHA `a25ddabd22ff6404ea09166cb244b197898a6fe7`。PR 仍 OPEN / DRAFT，base 为 `release`。
