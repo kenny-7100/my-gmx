@@ -89,3 +89,7 @@ Draft [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 当前自检为
 ### Solana Trades 表头本地化（2026-12-15）
 
 PR 初始 Pages 预览 `59a95323` 的中文 Trades 表头显示 `PWR0TM`。这是 `ACTION` 未收录在生产消息目录时暴露的 Lingui 短 ID `pwr0tm`。Solana 表头改为复用 EVM Action Filter 已有的 `Action` 消息，英文大写交由样式处理。生产编译目录验证英文为 `Action`，简体及繁体中文均为「操作」。原需求分支签名提交 `eecce19eee`，交付提交 `77b2478b95`。行内 Market Increase / Market Decrease 在 release 基线的中文目录已使用英文，属于共享订单文案。
+
+### Solana Trades 分页状态收敛（2026-12-15）
+
+按 Kenny 的验收意见移除成交表与页码之间的部分可用提示、重试和继续加载按钮。保留已加载的成交，使用现有下一页箭头继续读取 SQD 游标或重试失败的后续批次。稀疏筛选首次返回空批且有游标时保留箭头。已显示成交时的部分缺失提示撤回，历史覆盖问题继续按 R05/R06/R09 追踪。交付提交为 `e71dbb97c1` 和 `61627e1992`。
