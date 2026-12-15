@@ -85,3 +85,7 @@ Draft [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 当前自检为
 同一 head 的第四轮维护性专项只新增 R24。使用相同 SQD 事件对照 Chart 和 Trades 的 flags 及执行价，8 种合法 flags 对齐，非法负价格处理有差异。R07/R18 补充共享 Row 的判别字段与重复资格判断，R01、R16、R19–R21 沿用原编号。5 个定向测试文件共 75 项通过，业务树无差异。见[第四轮维护性专项](../pr-3468-review-findings.md#第四轮维护性专项自检)。
 
 2026-12-15 逐项实施 R01–R24 的取舍见[同一问题表](../pr-3468-review-findings.md#r01r24-逐项实施判断)。原需求分支 `ffb9581728` 的改动进入 #3468 release 交付提交 `e983b3759b`。金额、保证金、部分结果、分页恢复及共享实现均已按表修正。Mint GT 与 Linear 的差异，以及旧市场完整覆盖、跨交易 Swap、独立仓位历史、订单事件、CSV、VIP 和清算金额仍按原编号跟踪。
+
+### Solana Trades 表头本地化（2026-12-15）
+
+PR 初始 Pages 预览 `59a95323` 的中文 Trades 表头显示 `PWR0TM`。这是 `ACTION` 未收录在生产消息目录时暴露的 Lingui 短 ID `pwr0tm`。Solana 表头改为复用 EVM Action Filter 已有的 `Action` 消息，英文大写交由样式处理。生产编译目录验证英文为 `Action`，简体及繁体中文均为「操作」。原需求分支签名提交 `eecce19eee`，交付提交 `77b2478b95`。行内 Market Increase / Market Decrease 在 release 基线的中文目录已使用英文，属于共享订单文案。
