@@ -1,8 +1,6 @@
 # Draft PR #3463 增量自检与问题记录
 
-2026-12-14（北京时间）。当前结论为 **需修改**。审查对象为 [PR #3463](https://github.com/gmx-io/gmx-interface/pull/3463)，base `21d7e59dd6b5f3cd65d6b8fb0708333090412965`，head `09e19ab68084c3879635cd82085428d5c5ec3c0e`，五个提交、12 个文件。PR 以 #3337 分支为 base。审查只计算 #3463 相对 #3337 的增量，#3337 自身问题不记入本表。已复核当前 head 的完整增量、需求正文、PR 所有人工评论与 review、代码调用方和相关测试。现有 R 编号持续沿用，防止同一根因被重复报告。R01、R02、R03、R05 已修复。R04 仍是可复现的等待耦合，R06 是当前交付验证缺口，R07 是已按现行显示规则处理的需求边界。当前 GitHub 没有人工 review 或行内讨论，普通评论只有 Cloudflare 部署信息。
-
-**2026-12-15 当前结论为需修改。** 本轮使用 release Draft 的 `839bee3125`。三项反馈范围沿用，旧堆叠 CI 缺口 R06 已关闭，R04 仍开放。新增 R08（自动恢复改动当前 Pay）和 R09（已确认准备交易缺同步），证据边界见下文。
+**2026-12-15 当前结论为需修改。** 审查对象是 [Draft PR #3463](https://github.com/gmx-io/gmx-interface/pull/3463)，head `839bee312534e7d709f8bfe9203adb123b145239`，GitHub base `2155cc0ee81a0b14128288bd3e03ac41dd0ca8a1`。按 TRD-72 的 QA 后续范围核对五个签名提交、12 个文件及三项反馈。R02 的跨标签签名替换边界、R04、R08 和新证实的 R13 优先处理。R14、R15 是自动恢复暴露的通知问题。R06 的 CI 缺口已关闭，真实钱包恢复仍待验收。原编号及历史复审保留。
 
 ## 问题记录表
 
@@ -22,6 +20,9 @@
 | R10 | P3 · 已证实的状态重复，有局部精简原型 | 同一订单打开时，`OrderEditorDraft.initial.sizeDeltaUsd` 已冻结原始 Size。PR 又从显示组件读取 live order，在 `sizeInput.storedSizeUsd` 留第二份 bigint。builder 用第一份判断外部变更，费用、杠杆和出站金额经 selector 用第二份。维护者需要同步两份初始化与清理合同。 | 复用当前订单与 session 已绑定的打开快照，Size state 只存输入字符串。用 undefined 表示未编辑，显式清空仍为短路的空字符串。只在 Solana 限价增仓用快照初值，EVM 和 TP/SL 继续用原输入路径。临时原型验证 36 项，包括真实弹窗、只改价不改 Size、手输、清空和重开。生产代码体量基本持平，收益是单一金额来源。 [草稿快照](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/synthetics/orders/useOrderEditorState.ts#L125) · [第二份状态](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/synthetics/orders/useOrderEditorState.ts#L50) · [外部改单守卫](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/gmsol/orderActions/buildGmsolOrderSteps.ts#L225) |
 | R11 | P3 · 已证实的测试重复，有定向原型 | 限价增仓 UI 用例与共享 fixture 分别包装同一 `gmsolOrderSubmitter.acquire`。外层注入拒绝，内层保存出站参数，清理再分别恢复。测试依赖模块级包装顺序，后续 fixture 生命周期改动会影响这条断言。 | 让 fixture 在同一个观察点完成收集与离线终止，现有组件测试 story 默认继续委托。原型测试净减 13 行，仍经过真实弹窗、lease 和生产构建，断言出站 update 无 Size、钱包提示为零。R05 保留真实消费者回归覆盖的原结论。 [fixture 包装](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/gmsol/orderActions/__tests__/GmsolOrderEditorFixture.tsx#L99-L130) · [用例包装](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/components/OrderEditor/__tests__/OrderEditorLimitIncrease.spec.tsx#L23-L45) |
 | R12 | P3 · 已证实的自动恢复接口负担，有局部精简原型 | 自动恢复在 Provider 读取 pending，并用原 origin/target 组装只为手动关闭弹窗服务的参数，还要读取当前 TradeBox legacy 模式。随后底层重新选择实际记录，通知 ctx 使用实际记录的 origin，自动调用方也不消费 modal ownership 结果。这样只读恢复会携带无消费者的当前表单参数。 | 给已有 check 入口的自动模式只传 lease 与通知依赖，手动入口保留 origin/target 和旧模式兼容。原型生产净减 5 行，81 项定向通过。保留 R02 的真实签名去重，R08 的表单副作用仍须明确禁用。两项根因分别在原编号，接口清理可随 R08 一起落地。 [Provider 组装](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/gmsol/orderActions/GmsolOrderTxnSenderProvider.tsx#L387-L433) · [查证结果归属](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/gmsol/transactions/sendGmsolOrderTxn.ts#L183-L218) |
+| R13 | P2 · 已复现，自动查证漏用确认结果 | 第一次签名查询返回 null，finalized block height 超过记录的 last valid height，过期复查对同一签名已经返回 confirmed。过期函数只返回 false，reconciliation 继续读第一次的空结果。最终通知为 unknown，checkpoint 保留，按钮仍要求点 Check transaction status。探针观察两次 RPC 后就呈现 unknown，手动第三次查询才清记录，零签名与广播。该缺口来自原状态分类，#3463 的每会话只自动查一次让它直接阻断刷新自动恢复的目标。 | 在状态查询边界保留并消费后一次响应的 status 和 context。确认、已确认链上失败、仍未确认、已过期分别处理。仅在 finalized 条件成立且足够新的查询仍为空时判过期。保持手动重试和 R02 同一实际签名去重。 [两次读取间的过期复查](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/lib/solana/transactionExpiry.ts#L22-L38) · [实际消费](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/gmsol/transactions/pendingSubmission.ts#L98-L115) |
+| R14 | P3 · 已复现，过期通知丢失原签名 | finalized 高度已过、足够新的二次读取仍为空，自动恢复清 checkpoint 并发出 expired。错误携带原签名，通知分类没有消费 expiredSignature，最终通知 store 的 signatures 为空，用户失去这次恢复对象的浏览器链接。既有分类测试显式锁定空列表。这个手动恢复已有的追溯缺口被扩大到页面自动清理。 | 保留 expired 终态与原签名。与已确认的准备签名并列保留，按签名去重。避免把过期签名放入 pending 或 confirmed 导致状态误判，保留准备和失败双链接。 [过期并清记录](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/gmsol/transactions/GmsolOrderSubmitter.ts#L277-L286) · [分类](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/gmsol/orderTracking/classifyOrderFailure.ts#L19-L32) · [链接消费](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/components/StatusNotification/SolanaOrderStatusNotification.tsx#L89-L112) |
+| R15 | P3 · 已复现，后台结果主动关闭其他通知 | 延迟自动查证 RPC，在等待中显示一条独立通知，再返回旧签名 confirmed。真实回调、通知 store 和 helper 在创建恢复结果前调用一次无参数 toast.dismiss()，因此会关闭当前其他通知。探针捕获 React Toastify 的调用边界，未在真实浏览器观察动画。手动提交流程的全局替换规则被后台结果触发。 | 自动恢复沿用现有终态和 keeper 逻辑，通知展示只操作自身标识，并明确单通知容器里的排队或替换行为。保留显式下单通知的既有体验。 [后台结果创建通知](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/gmsol/transactions/sendGmsolOrderTxn.ts#L161-L176) · [共用 store](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/domain/gmsol/orderTracking/GmsolOrderNotificationStore.tsx#L151-L158) · [全局清理](https://github.com/gmx-io/gmx-interface/blob/839bee3125/src/lib/helperToast.tsx#L57-L60) |
 
 ## 历史经验与本次反证
 
@@ -96,3 +97,17 @@ GitHub 当前 Draft，head `839bee312534e7d709f8bfe9203adb123b145239`，服务�
 `checkRecord` 的人工状态按钮、提交入口回退、批次内复查与自动恢复继续共用 reconciliation 和 lease。自动等待期间无 Sending toast，终态仍复用通知 store。避免为了消除一个布尔参数抽出平行 sender、扩大状态机或删掉手动兼容。R04/R09 收口时复用已存在的账户 slot 拦截机制，分别证明确认事实、账户同步和下一次操作资格。参考 [#3193 Divhead 总评](https://github.com/gmx-io/gmx-interface/pull/3193#pullrequestreview-5789044554) · [#3201 共享状态反例](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4519631690) · [#3424 部分成功签名](https://github.com/gmx-io/gmx-interface/pull/3424#discussion_r4825094526)。
 
 用固定 head 的临时源码副本和现有工作区依赖做了两个原型。R10+R11 为 3 文件 36 项，R12 为 3 文件 81 项，均通过。另在原 PR 的恢复代码上跑了 R02 单条反例，观察到 B 被读两次，其他 53 项按选择过滤。前次头部同版本 242 项证据继续适用。当前未提交原型，未运行浏览器、真实钱包或针对新代码的生产部署验证。已复核审查期间 PR head 和 Draft 状态保持一致。
+
+## 最终消费者补审（2026-12-15）
+
+本轮按 T2 审查共享数值和状态变更，对只读交易恢复按交易链路逐段检查。以当前 Linear TRD-72、Kenny 与 Tano 的三项原始反馈和 #3337 已合入源码为准。交易构建、签名和四钱包主网 AC 已归 #3337，待处理签名恢复、限价增仓初值和微额正 Funding 是 #3463 的新增审查范围。TRD-72 本次读取无评论。GitHub #3463 无人工 review 或行内意见。#3440、#3442 仍开放，当前组合未包含二者。 [TRD-72](https://linear.app/gmx-io/issue/TRD-72) · [反馈记录](issues/FESOL-56.md#tano-的刷新后交易状态恢复反馈2026-12-14) · [#3337](https://github.com/gmx-io/gmx-interface/pull/3337)
+
+| 经验或规范 | 当前触发路径 | 最终消费者或外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-02、RL-05 用最新的可验证事实结算 | 首读缺失，finalized 后复查同签名得到确认 | pending 按钮、原签名 toast、账户刷新及后续 keeper 跟踪入口 | 已证伪，R13。现有保护会保留 checkpoint，且不会再次签名或发送。RPC 已知确认后仍要求人工查证。 |
+| RL-04、Divhead #3424 的原签名追溯 | 初查与 finalized 复查均为空，证明过期并清 checkpoint | 已过期结果及浏览器链接 | 已证伪，R14。普通过期没有链接，已有的准备与链上失败双签名覆盖仍成立。 |
+| RL-04、#3201 的当前交互状态 | 自动恢复晚到，当前已有独立通知或新草稿 | 全局 toast、TradeBox Pay | R15 证实调用全局 dismiss，R08 的 SOL→WSOL 副作用沿用原证据。恢复失败和成功均需保持交互归属。 |
+| RL-02、#3193 的最终组合与账户事实 | 已确认后账户刷新挂起、已确认 prepare 提前返回、钱包切换 | slot floor、账户可用性、checking 按钮、签名与广播边界 | R04、R09 沿用原反例。旧钱包迟到保护与 manual retry 通过相关定向测试。真实余额或订单快照、账号切换及实机恢复未闭合。 |
+| RL-01、RL-05 精确值与显示分离 | 限价增仓真实打开后改价、Funding 有价与无价、EVM 对照 | OrderEditor 出站 update、费率预览及共享余额 | Size 回归继续通过。Funding 的阈值和 USD 精确金额沿用同树 DOM 证据。新增源码核对表明 TradeBox 和 PositionSeller 的 SDK payout 与 PositionEditor 的直接 payout 均以 GMSOL 为条件，EVM 不进入阈值显示。 |
+
+三个临时反例和原有编辑器及 sender 用例共四个文件 81 项在固定 head 通过。反例通过表示复现现象。使用有相同 yarn.lock 的现有依赖，Vitest 临时允许解析该路径，探针和临时配置已清理。并行核对了 GitHub 预演树 `a25ddabd22ff6404ea09166cb244b197898a6fe7`、五个提交有效 GPG 签名及通过的标准 CI。最新 release tip `513030bf3b12a4227ba8afc00752283d9fda7323` 的本地合并树为 `6cc2035cc8833c02a8ea758f5bed00f5eec8da6d`，无冲突，较 GitHub 预演只带入 #3370 的五个显示文件。在合并树的隔离副本重跑相同四个文件，81 项全部通过，三个新发现均在合并树复现。隔离副本已清理。没有启动全量测试、真实钱包或发送交易。 [CI 与预览](https://github.com/gmx-io/gmx-interface/pull/3463/checks)

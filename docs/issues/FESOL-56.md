@@ -704,3 +704,5 @@ GitHub CI 本轮读取：Audit、SDK standalone build SUCCESS；Linting/Type Che
 2026-12-15 对 release Draft [#3463](https://github.com/gmx-io/gmx-interface/pull/3463) 固定 head `839bee3125` 深度复审，结论需修改。R04 已确认签名仍等待账户刷新，R08 证实自动恢复旧包 SOL 准备可把当前 TradeBox Pay 切为 WSOL，R09 证实该准备分支清原记录时未触发账户同步。原堆叠 CI 缺口 R06 已关闭。9 个定向文件 242 项通过，真实钱包仍待验收。见[更新后的问题表](../pr-3463-review-findings.md#release-交付分支深度复审2026-12-15)。
 
 2026-12-15 继续复核 #3463 的维护性。R10 统一 Size 的冻结初值，R11 合并 UI 测试的两次 lease 包装，R12 减少自动查证对手动提交参数的依赖。R02 补证 acquire 与 RPC 之间签名替换后，同会话会重复读取新签名。临时原型分别通过 36 项和 81 项，业务分支无修改。见[维护性专项](../pr-3463-review-findings.md#维护性与精简复审2026-12-15)。
+
+2026-12-15 补审 release Draft #3463 的最终消费者。同一 head `839bee3125` 新证实 R13（过期复查已观察到 confirmed，自动恢复仍留 pending）、R14（自动清过期记录后通知无原签名链接）、R15（旧签名后台结果主动关闭其他 toast）。既有 R02、R04、R08–R12 各用原编号。固定 head 的四个定向文件 81 项通过，包括三个刻意复现问题的临时探针。保留真实钱包恢复验收缺口。见[问题记录表与补审证据](../pr-3463-review-findings.md#最终消费者补审2026-12-15)。
