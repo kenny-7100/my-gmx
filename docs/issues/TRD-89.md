@@ -1,5 +1,13 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## Solana Trades 游标翻页（2026-12-16）
+
+目标记录在 TRD-89 的本地工作流。按照 Kenny 的决定，Solana Trades 去掉首尾页按钮，保留上一页、已加载页码，以及下一页或继续加载。已加载的页面直接切换。边界请求保持原有的 SQD 扫描预算，有真实下一页才自动前进。空批次或只补齐当前页时留在当前页并保留游标入口。失败保留已加载行并提供重试。请求期间手动翻页、换账户或改变筛选会取消自动前进意图。索引耗尽后停用后续分页。
+
+旧预览 `778dfdfead` 在 QA 地址 `4zXZfPMdQULZ5YNkLqEGV1F2b82uUYfJ6T4gi9YXZsGa` 上复现：第 4 页点击继续加载后已有后续页，但仍选中第 4 页。继续读取后在第 8 页定位到 2025-09-03 成交，与 [Solscan](https://solscan.io/tx/2Tzp5pewtB4o26Mby7GMd8Qstu9qZ1UNaLQJGn6452Pcu8vUKhKFMaNbeg46pF7X7bth1M6NZKrSw91mHQm16PXS) 一致。取样证明该地址可读到旧记录。覆盖边界仍以各地址的 SQD 索引结果为准。
+
+原需求线签名提交 `1e23fe6dcb`，同一补丁进入 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 `626de938bd` 和 [#3469](https://github.com/gmx-io/gmx-interface/pull/3469) 的 `f9822b43ac`。开发目录通过 TypeScript、定向 ESLint、Prettier 及 36 项定向测试，两交付目录分别通过 18 项定向测试。回归组合覆盖空批次、稀疏过滤、重复点击、末批、首次与后续失败重试，以及账号或页码切换后的迟到响应。
+
 ## Trades 和 Claims 标签语言切换（2026-12-15）
 
 Rainer 的 QA 截图显示，切到英文后 Positions / Orders 已更新，Trades / Claims 仍显示中文。共享交易页在不依赖语言的 memo 中缓存了这两个已翻译的字符串，其中 Claims 只在没有数量徽标时受影响。按 Kenny 决定，在 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 `778dfdfead` 将两处改用随语言更新的 `<Trans>`，沿用现有译文，并同步到 [#3469](https://github.com/gmx-io/gmx-interface/pull/3469) 的 `20b29497ec`。两个目标的定向 lint、格式与 diff 检查通过。[QA 反馈](https://github.com/gmx-io/gmx-interface/pull/3464#issuecomment-7725833326)
