@@ -54,4 +54,4 @@
 
 - 此 head 已有 39 项定向检查、App/Landing 类型、变更文件 ESLint、Prettier 和 GPG 的交付证据。浏览器验证 Solana Trades 与三笔单跳 Market Swap；Mint GT 表头可见。此轮重跑 5 个文件 72 项，含 4 个刻意重现问题的适配器探针。探针通过表示观察到了当前缺陷。通过 4 个 React/SWR 探针，覆盖上一钱包迟到、后页失败、市场缺失与覆盖恢复。第一次覆盖恢复探针使用模拟 focus，测试环境未触发重拉。改用现有 SWR 分页入口重拉后，确认第一页重新取数、第二页仍保留旧映射。
 - 生产只做只读样本查询。前 100 条为同一现有钱包的小样本。空值、慢响应、失败状态均在本机测试。没有进行签名、广播、线上注入及全量主动复跑。
-- CI 和浏览器有不同证据边界。GitHub Audit、SDK standalone build、回归单元/类型与 Playwright Component Tests 已观察通过，末次核对时独立的 Linting/Type Checking/Tests job 仍在运行，另一工作流中的同名 job 跳过。样本验证不能外推到完整历史回填、真实 Limit Swap、多跳、全部链切换、移动或清算。
+- CI 和浏览器有不同证据边界。GitHub Audit、SDK standalone build、回归单元/类型与 Playwright Component Tests 已观察通过，末次核对时标准 Linting/Type Checking/Tests job 已通过，另一工作流中的同名 job 跳过。两个 Pages 预览成功。样本验证不能外推到完整历史回填、真实 Limit Swap、多跳、全部链切换、移动或清算。
