@@ -1,5 +1,9 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3463 DOGE/USD 真实钱包刷新复测（2026-12-15）
+
+Kenny 在 [#3469 的固定 QA 预览 `20b2949`](https://5d26ae2e.gmx-interface.pages.dev/trade) 用真实 Solana 钱包复测 DOGE/USD。刷新后截图显示 `Previous order request`，`Order request sent` 和 `Order filled` 均为绿勾。Kenny 核对后确认提示链接对应同一笔提交。这确认了刷新后找回原交易并显示成交。刷新前是否仍在等待结果、刷新后是否再次出现钱包签名请求，两项未单独确认。对应 [Divhead 的复测反馈](https://github.com/gmx-io/gmx-interface/pull/3463#pullrequestreview-6347676934)。
+
 ## #3463 订单编辑器测试去重（2026-12-15）
 
 按 [Divhead 的非阻塞反馈](https://github.com/gmx-io/gmx-interface/pull/3463#pullrequestreview-6347890248) 精简 hook 测试。界面回归覆盖精确数量的舍入显示及仅改价时省略数量更新。Hook 保留清空输入、关闭重开恢复原始精确数量、显式改为 99.50 并仅提交数量变更。Hook 单独运行时显式填入与订单相同的触发价，模拟表单初始化。原开发分支提交 `2c3c8c8078` 的两个定向文件共 25 项通过，签名交付提交为 `29956d03db`。组合构建上的真实钱包恢复属于独立验收。
