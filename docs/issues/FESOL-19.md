@@ -1,5 +1,9 @@
 # FESOL-19 — 共享 TradeBox 的 Solana 下单入口
 
+## PR #3466 支付币兑换保证金币深度自检（2026-12-15）
+
+以 `dc322697` 的 TRD-70 自有三个提交为范围，应用 gmx-pr-self-review，结论需修改且最终交付组合待验。确认限价提交时锁定最低抵押币到账的行为与 GMTrade 不同、TradeBox 两份路由职责、不可达按路由编辑保证金等。针对当前 head 定向 11 文件 342 项通过，另用固定 WASM 验证原生 SOL 两跳市价 Long/Short 附 TP/SL 无签名构造通过。已有真实市价成交、限价挂单和同币支付通过，TP/SL 足额实测与组合恢复待补。最新 #3377 head 和 release 的组合可以干净应用自有补丁，尚未构建或验收。版本、去重问题表、原评论和审查证据见 [PR #3466 审查记录](../pr-3466-review-findings.md)。
+
 ## 跨币支付灰按钮修复（2026-12-15）
 
 Kenny 在 BTC/USD 的 USDC-USDC 池选择 USDC 保证金和 0.1 SOL 市价支付，报价和仓位预览正常，按钮显示 “Pay with the selected collateral token”。根因是 `selectTradeboxDraftError` 沿用直接支付时期的限制，拒绝所有 internalSwap。修复允许有路径且输出大于零的内部路由进入 TradeBox 批次，仍拒绝空路径、零输出和外部报价。两个相关套件共 63 项通过，涵盖 UI 使用的批次入口、市价/限价以及截图同一仓位池的固定 WASM 无签名构造和交易校验。修复提交 `ba56166e42` 已更新 [Draft PR #3466](https://github.com/gmx-io/gmx-interface/pull/3466)。本地服务已返回新模块，链上执行待验。
