@@ -2,11 +2,11 @@
 
 ## 当前接续点（2026-12-15）
 
-Kenny 确认自动 Funding 切片可以视为阶段性完成。[PR #3464](https://github.com/gmx-io/gmx-interface/pull/3464) 的 head 为 `08b1f62f4f`，目标为 `release`，当前 Open、已转为可审查、仍需 review。适用的 GitHub 检查已完成并通过，另有两个重复检查条目跳过。[Linear TRD-90](https://linear.app/gmx-io/issue/TRD-90) 的线上状态仍为 Todo。
+Kenny 确认自动 Funding 切片可以视为阶段性完成。[PR #3464](https://github.com/gmx-io/gmx-interface/pull/3464) 的 head 为 `08b1f62f4f`，目标为 `release`，当前 Open、已转为可审查、仍需 review。适用的 GitHub 检查已完成并通过，另有两个重复检查条目跳过。[Linear TRD-90](https://linear.app/gmx-io/issue/TRD-90) 在拆分后的线上状态为 In Review。
 
 - **已交付**：GMX 共享 Claims 界面上的 Solana Accrued、Auto Claimed 和自动领取历史，沿用现有交易自动结算。已修复 Solana 市场筛选、零结果清除入口、分页重置、历史数据局部缺失和签名查询降级。Accrued 在持仓快照追赶期间显示未知。
 - **验收证据**：Kenny 已在此前版本完成自动 Funding 界面验收。与 GMTrade 使用同一钱包，顶部均为 $0.25，排除 TradFi 后按市场、页面显示时间及笔数比对均为 37 笔。修复提交复查生产索引仍为 48 笔全 Store、37 笔 GMX 支持市场，汇总仍为 $0.25。该提交通过 12 项定向测试、类型检查、改动文件 ESLint 和 Lingui 编译。新提交的浏览器交互和真实成交后的同步未重新验收。
-- **接续范围**：手动 Funding Settle/Claim、价格冲击返还的余额、详情、历史和手动领取，以及两类手动动作的 SOL 费用保护仍在完整需求内。CSV 导出和单列领取代币是已知界面差异。维护取舍沿用[实施决定表](../trd-90-review-findings.md#实施目标与逐项决定2026-12-15)，恢复时按原编号接续。
+- **接续范围**：手动 Funding Settle/Claim、价格冲击返还的余额、详情、历史和手动领取，以及两类手动动作的 SOL 费用保护已迁至 [TRD-381](TRD-381.md)（Cycle 3），本期验收聚焦自动 Funding。CSV 导出和单列领取代币是已知界面差异。维护取舍沿用[实施决定表](../trd-90-review-findings.md#实施目标与逐项决定2026-12-15)，恢复时按原编号接续。
 - **团队同步**：实施取舍、验收证据和后续范围已发布到 [TRD-90 评论](https://linear.app/gmx-io/issue/TRD-90/support-solana-claims-in-gmx#comment-388c4d8b-0ef5-4196-ba11-3e57050678b2)。
 
 ## 团队后续 refining 全局复核（2026-12-01）
