@@ -22,6 +22,11 @@
 | R007 | 测试质量 · 低 | 自有差异约新增 259 行测试、234 行生产 TS。新增 `getSwapPayTokens` 用例把 `hasSwapPath` mock 为真，只证明直付与被 mock 为有路径的两项穿过滤器，不会暴露共享 selector 或异步 fallback 选错。路由和 sender 资金路径的测试有独立价值。 [现有筛选测试](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/context/SyntheticsStateContext/selectors/tradeboxSelectors/index.spec.ts#L27) | 与 R003 同一修复时，把低风险 helper 测试替换成实际 selector 或 hook 的有效反例，保留数量、编码、恢复等高风险证据。 | 已确认低判别力，依附 R003 实施 |
 | R008 | PR 证据及关键设计输入 · 中 | PR 正文仍说所有真实签名、广播和 keeper 执行待验，与用户截图中的 routed Short Market 成交、routed Limit Long 创建、直接 USDC 支付成功不一致。也未记录有资金影响的限价 swap 最低到账选择、最新上游范围及 TP/SL 的余额阻断。当前 GitHub 无正式 review 记录，无法从现有记录确认此决策已由技术负责人审阅。 [PR 正文与讨论](https://github.com/gmx-io/gmx-interface/pull/3466) | 在后续有授权的 PR 更新中写入手测边界及已确认决策，引用问题表与新组合 CI。Divhead 熟悉 gmsol 交易链路，qwinndev 与 timgmxio 熟悉共享 TradeBox 和 SDK。产品约定由任务负责人确认。 | 交付记录待更新 |
 
+| R009 | 已复现缺陷 · 中 | Max 把支付币加入钱包 ATA 涉及的 mint 集合后，用该集合的大小推断池是否为单币池。BTC/USD USDC-USDC 用 SOL 支付时，WSOL 使池被误作双币池计费。已准备钱包账户的受控 provider fixture 中，预留增量应为一个支付 escrow 的 2,039,280 lamports，实测已有仓位为 4,078,560，新仓位为 6,117,840。影响 Max 展示和可填金额。 [Max 计算](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/domain/gmsol/orderActions/GmsolOrderTxnSenderProvider.tsx#L641) · [成本消费者](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/domain/gmsol/transactions/solReserve.ts#L92) | 用已有 `marketMints` 判池类型，合并后的钱包 mint 集合仅统计缺失 ATA，额外支付 escrow 仍单独计一次。临时副本只改池类型的取值，两组反例通过。补验有 TP/SL 的订单数变化和缺失钱包 ATA。 | 已复现并验证最小候选，待修 |
+| R010 | 协议规则重复 · 中 | `buildGmsolIncreaseOrder` 自行遍历路由，和 `assertGmsolTokenSwapPath` 重复判断连通性及终点，但前者缺少后者的跳数、重复市场、单币池和 token program 限制。交易 builder 调用严格检查后还重新查找已验证的市场组装 WASM hints。换校验规则时容易只改一层，导致预览放行后才拒绝构造。 [TradeBox 路径遍历](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/domain/gmsol/tradebox/buildTradeboxOrderAction.ts#L80) · [协议路径检查](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/domain/gmsol/transactions/orderInputs.ts#L87) · [WASM hints](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/domain/gmsol/transactions/buildOrderTransactions.ts#L259) | 在现有协议纯函数内一次解析并返回有序市场，预览适配映射到原 `swapPath` 错误，builder 消费验证结果生成 hints。保留以实时市场判断启用状态、签前独立核对交易账户的两层职责。使用有效一跳/两跳及失效路径核对拒绝时机和 WASM payload。 | 已核实重叠与规则差异，候选为源码设计 |
+| R011 | 共享类型语义 · 中 | `IncreasePositionOrderParams.minOutputAmount` 实际保存滑点前的预期抵押币数量，Solana TradeBox 再应用滑点。字段名及注释却声明为最低到账，容易让调用者重复应用滑点。EVM encoder 明确传 0，无法履行这个新增共享字段描述的语义。删掉 R004 的不可达参数后，剩下的生产消费点只有 Solana TradeBox create step。 [SDK 类型与 EVM encoder](https://github.com/gmx-io/gmx-interface/blob/dc322697/sdk/src/utils/orderTransactions/utils.ts#L200) · [订单草稿映射](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/domain/synthetics/orders/tradeboxOrderBatch.ts#L22) · [Solana 滑点](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/domain/gmsol/tradebox/buildTradeboxOrderAction.ts#L115) | 在现有 app order batch 边界表达 `expectedCollateralAmount` 或一次计算的最终下限，挑选一处明确负责滑点，保留共享 batch 与 sender 流程。按最终 R001 决定及 R005 展示消费选择字段语义，断言 EVM payload 与原结果一致。 | 已核实字段契约，待修改 |
+| R012 | 交易校验一致性 · 低 | routed increase 在同一个 validator 内复制 standalone swap 已有的尾随市场账户检查，包括长度、顺序、PDA 及非签名权限。两个分支承载同一 ABI 规则。另有多个调用点各自传 `allowExtraAccounts`，上一轮签后修复已证明漏接一个调用点会报错。 [两个校验分支](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/domain/gmsol/transactions/validateTransaction.ts#L604) · [decoder](https://github.com/gmx-io/gmx-interface/blob/dc322697/src/domain/gmsol/transactions/decodeInstruction.ts#L95) | 先收敛 validator 内同形的账户检查，两个分支继续独立构建期望账户与校验业务字段。解析选项是否改为由指令类型表达须单独核对所有调用点及严格默认行为，保留独立签前校验与广播前订单记录。 | 已确认重复 ABI 检查，局部优化 |
+
 ## 历史经验与不变量
 
 | 经验或规范 | 当前触发路径 | 最终消费者或外部效果 | 证据与结论 |
@@ -52,3 +57,18 @@
 - 在 `dc322697` 用 8 GiB Node 运行 11 个定向 Vitest 文件，342 项通过。覆盖 TradeBox batch/状态/筛选、SDK 金额消费者、订单 intent/provider、交易 builder/转换/sender 和准备成本。GitHub 7 项检查均通过，含类型、Lint、组件、regression、SDK 与两项 Pages。
 - 临时反例复用 `orderFixtures` 和 pinned WASM，BTC WBTC-WBTC、原生 SOL 经 WSOL-USDC 和 WBTC-USDC 两跳、Long/Short、主单加 TP 和 SL、`wrappedSolBalance: 0n`，断言三订单地址且每笔不超过 1232 bytes，两用例通过。初版误走固定 `wrappedSolBalance: undefined` 的 fixture，得到 Invalid wrapped SOL snapshot，改用生产 builder 显式快照后通过。使用合成 frozen-table 布局，证据限于无签名构造与应用 validator。临时用例已清理。
 - 最新 #3377 依赖组合通过隔离 Git index 重放检查。该树未启动应用或运行 CI。当前工作区的本地验收服务未被替换。本轮未操作钱包、签名、广播或部署。业务 PR 无代码和状态变化。
+
+## 维护性与架构复审（2026-12-15）
+
+目标为在 `dc322697` 上复用既有 TradeBox、订单批次、sender 与签名前校验，寻找能缩短实现并保留现有行为的改动。重新确认 release `513030bf`、Draft head 及空人工评论，自有范围仍为 `43ac0737..fd13af18`。Codex 目标面板的创建入口仍不可用，沿用本记录作为本轮目标和完成证据。
+
+本轮新增 R009–R012。R003 的最小落点是 Solana provider 已计算的路由，通过 `useTradeboxState` 的既有输入传入，候选与 fallback 复用同一资格判断。需要确认标准路由 selector 参数及加载/恢复语义一致。可去掉动态加载、取消标志与重新建图的整段流程，候选未改到业务分支。R004 直接删掉不可达的 routed deposit 透传。R007 用真实消费者的可失效样本替换浅层 helper 测试。这三项沿用原编号，R001/R005 的产品与展示口径仍开放。
+
+| 经验 | 本轮实际检查 | 消费者与结论 |
+| --- | --- | --- |
+| RL-01、TRD-116 R048，派生事实复用原 owner | Provider、TradeBox hook 和候选 selector 各自读取的 markets/routing；逐项核对初始化和恢复职责 | R003 保留，优先移除第二份建图。独立保留下拉选择和表单重置各自的 UI 职责。 |
+| RL-01、TRD-158 R005/R012/R013 与 #3377 费用 review，避免混用不同成本事实 | 比较钱包缺失 ATA、仓位池抵押 mint 集合、订单 escrow 及 position-cut escrow；使用真实 provider 做差分 | R009 的原实现两例失败，候选两例通过。Max 保持保守估算，签前实际模拟保持发送依据。 |
+| RL-03/RL-06、#3337 复盘，保留资格和协议校验的独立职责 | 逐层比较市场可用性、路径结构、WASM hints、尾随账户与广播记录 | R010/R012。复用纯校验规则与解析结果，保留实时市场门、签前按字节核验、签后持久化。 |
+| RL-01/RL-05、TRD-158 精简复盘，字段对应实际消费者并用反例取证 | 从 TradeBox selector 追到共享参数、EVM encoder、Solana step，核对滑点前后单位 | R011。移除死的保证金编辑消费后，实际消费者仍需明确字段语义。保留原始批次与 EVM 编码链。 |
+
+在当前 head 重跑 11 个定向文件，343 项通过，包含 TradeBox batch、状态、费用 provider、路由输入、WASM builder、订单步骤、准备费用及 sender。临时费用探针使用初始化的 USDC/WSOL 钱包 ATA，以单币池配置对照已有/新仓位。当前代码两项失败，临时副本仅把 `isPureMarket` 改取 `marketMints` 后两项通过，临时文件已清理。其他减法为源码验证的方案，尚未做修改后回归或运行态测量。产品分支仍是干净的 `dc322697`，已有就绪结论继续为需修改。无新增真实钱包或 keeper 验收。
