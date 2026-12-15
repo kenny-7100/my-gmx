@@ -33,7 +33,6 @@
 | R21 | 低 · 已证实的重复实现，仓位订单类型 | 历史 adapter 复制了已有 `GMSOL_ORDER_TYPES` 的五种普通仓位订单映射。现有订单状态标题已消费原映射。协议或 UI 增加一种类型后，订单状态和个人历史需要独立同步。 | 直接复用已有五项映射，历史索引独有的 liquidation 在历史边界单列，ADL 可用性继续归 R12，Swap kind 继续在已执行 Swap adapter 验证。移除五条重复映射，可用已有类型表达仓位 kind。保留对 indexer 未知值的运行时分支，也保留 UI OrderType 与 Borsh ordinal 的区分。 [重复表](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L72) · [现有常量](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/domain/gmsol/transactions/orderKinds.ts#L5) · [现有消费者](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/domain/gmsol/orderTracking/orderStatusTitles.ts#L19) |
 | R22 | 中 · 已证实，普通增减仓的保证金变化口径 | 将仓位 state 的 before/after 差额写进 `initialCollateralDeltaAmount`。GMSOL 增仓先从实际入金扣掉费用，再把净额计入仓位余额。用户零入金加仓且扣 2 USDC 时，当前 Size tooltip 报 `Margin delta -2 USDC`，同笔 Fees 另列 2 USDC。用户实际入金与净状态变化在 UI 中混用。平仓的整个旧余额同样不能代表本次主动提取额。 | 固定协议源和当前 mapper 到共享 formatter 已追通。用零入金、旧抵押 10 USDC、扣费 2 USDC 后变为 8 USDC 的受控反例串接生产 mapper 与共享 formatter，实际输出 `Margin delta -2.00 USDC`。核对执行时的实际抵押增减金额。可独立得到净变化时，明确使用其含义。校验零入金加仓、实际补保证金、无提取部分减仓、追加提取、全平。R04 跟踪等 size 的整行丢失，R15 跟踪清算结算。 [协议费用扣减](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/crates/model/src/action/increase_position.rs#L364-L385) · [映射](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L141-L160) · [共享 Size tooltip](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistoryRow/utils/position.ts#L1108-L1147) |
 | R23 | 低 · 已证实，同表 Fees 表头与 Swap 单元格定义不一致 | Solana 表头只描述操作费，独立 Swap 的 Fees 金额与明细仍包含 `Swap price impact`。例如 $0.10 fee 和 -$0.90 impact 时，Fees 显示 -$1.00，而表头只描述 fee。 | 让表头跟随最终确定的 GMX 费用口径，检查同一页的仓位与 Swap 两种明细及非零正负 impact。R02 单独跟踪仓位金额字段。 [表头](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistory.tsx#L363-L372) · [Swap 费用汇总](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistoryRow/utils/swap.ts#L354-L369) |
-
 | R24 | 低 · 已证实的重复解码，有定向差分 | Chart 标记和个人 Trades 都读 SQD `TradeEvent`，分别解码方向与增减仓。Chart 还手写执行价缩放，Trades 已使用 SDK 的 `gmsolUnitPriceToAppTokenPrice`。合法值目前一致，输入不符合 u128 时处理已分叉。 | 在 GMSOL 索引边界共用一个纯 flags 解码函数，直接复用 SDK 的价格单位转换。决定 Chart 如何处理非法价格后再接入校验，保持 Chart 的可见区间、仓位生命周期和刷新缓存，以及 Trades 的保证金活动范围。无需引入共享查询编排。 [协议 TradeFlag](https://github.com/gmsol-labs/gmx-solana/blob/15bedeb8/crates/utils/src/order.rs#L191-L205) · [Chart 解码](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/domain/gmsol/tradingview/createGmsolChartTradesFetcher.ts#L170-L199) · [Trades 解码](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L103-L124) · [SDK 转换](https://github.com/gmx-io/gmx-interface/blob/bd17867861/sdk/src/utils/gmsol/units.ts#L132-L144) |
 
 ## 验收对照
@@ -126,3 +125,36 @@
 | RL-04 / RL-07 · #3201 的 Arbitrum 回归，#3193 的旧市场可见性讨论 | 共享 Row 的数据类型、功能资格及 EVM lifecycle 入口 | EVM Fees、行内分享、位置历史及 Solana Trades | 源码确认两条 formatter 的输入都有稳定判别字段，Solana 不会发 EVM settlement 请求。R07/R18 的删减候选可以减少重复资格判断，真实 tooltip 和 share 交互的组合证据待实施后取得。R05 的历史市场覆盖判断继续沿用。 |
 
 本轮在交付 checkout 上跑了 4 个现有测试文件和 1 个临时差分文件，共 75 项通过，含 9 项差分。临时文件已清理，业务树无差异。未重跑浏览器、全量套件或生产钱包验证。复审依据见 [Divhead #3193 总评](https://github.com/gmx-io/gmx-interface/pull/3193#pullrequestreview-5789044554)、[Sulliven 的旧市场讨论](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4490450787)、[Divhead #3201 的 Arbitrum 反例](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4519631690) 和 [#3337 维护性复盘](pr-3337-maintainability-review.md)。
+
+## R01–R24 逐项实施判断
+
+2026-12-15。以 PR 初始 head `bd17867861` 和最新核实的 TRD-89 验收为起点。成本是实施与对应测试的量级，按共享改动的单项范围估算。评估中「局部」意为只完成列出的保护或修正。业务验收差异仍按原编号追踪。
+
+| ID | 真实性与用户影响 | 取舍与最简方案 | 成本、风险收益与搁置代价 |
+| --- | --- | --- | --- |
+| R01 | Linear 明确排除 Mint GT，会话明确要求保留。另有 0.009 四舍五入及缺关联误判零的反例。 | 保留列和共享骨架。用原子量判断阈值，关联缺失时保留未知。保留正式验收对齐项。固定版本执行指令最多发出一个关联 TradeEvent，本轮无需为页面归属增加全量查询。 | 约 5–10 行加定向测试。提示精度修正收益高、回归面小。继续并行保留两份验收口径会让 review 反复，需产品确认。 |
+| R02 | 真。基础 PnL 随 impact 改变，Fees 缺 impact。 | 实施。RPNL 用 `pnlPnl`，Fees 采用有符号的已应用 impact，扣除协议记录的差额。复用 GMX 表头和行。 | 约 10–20 行。低结构风险，直接解决财务含义错误。延后会继续显示错误 RPNL。 |
+| R03 | 真，资金费支付可显示为收入，并损失跨币种精度。 | 实施。按历史价格转换为 USD 后直接传净资金费，由共享费用行按支付契约取负；EVM 仍读原币金额。 | 约 15–25 行且替换现有换算。低风险、高收益。延后会继续反转支付/收入方向。 |
+| R04 | 真，有真实已完成的同 size 减保证金样本。 | 实施。仅允许余额按正确方向变化的 MarketIncrease/MarketDecrease 等 size 事件进入既有保证金展示。 | 约 10–15 行加两方向反例。低风险；延后会漏主流程记录。 |
+| R05 | 真。有 XAU 等不在当前历史映射覆盖内的成交，恢复后后页可停在旧映射。 | 局部实施。消费市场来源错误，缺映射明确显示历史部分可用。市场地址覆盖变化时隔离缓存键。完整旧市场身份和代币元数据需历史来源。 | 约 12–25 行。恢复/错误反馈收益高。补全部旧市场需额外身份契约及至少两处组合测试，临时用交易名单扩表会混淆交易资格。延期仍可能缺旧市场行。 |
+| R06 | 真，合法 nullable 输入和缺 order 关联可拖垮整批。 | 实施。两种 enrich 独立等待，保留健康行和 partial 状态。无可显示结果且整个 enrich 请求失败时重试原页。 | 约 35–55 行，保持 cursor 进度和健康行。部分状态真实可见，延后时一个坏事件可遮掉整页。 |
+| R07 | 真，单仓入口会显示账户全量。 | 局部实施。暂时收起桌面和移动的 Solana 单仓入口。完整接入要用真实 opening/closing 边界校验历史。 | 紧急保护约 5 行。完整实现预计 60–120 行并要验证平仓后重开。延期代价是暂时只能查账户历史，已消除误导入口。 |
+| R08 | 真，SWR 后页失败仍给旧行，原 UI 隐藏错误。 | 实施。Solana 保留旧行并提供分页区的失败和重试反馈；市场数据未就绪时由其原数据源恢复。 | 约 20–30 行，和 R10 共用控制区。低风险，高收益；延后会让用户误以为已到末尾。 |
+| R09 | 同交易假设已证实，三笔真实 Limit 多跳满足当前关联。跨交易和旧版本线上覆盖待验证。 | 暂缓协议查询重写。尝试按 order 和 parent id 读生产索引时两次超时，仓库迁移也未见对应索引。延用 R06 的 partial 提示。 | 预计 35–60 行及实际索引查询/多跳对账。缺少延迟证据时可能让主流 Swap 慢或超时。延期仍可能缺跨交易/旧版本 Swap。 |
+| R10 | 真，空筛选可能扫完整账户，单 HTTP 超时无法控制总量。 | 实施。每次扫描与请求页尺寸对应的固定批次，空批次保留明确 Load more；EVM 保持原预取。 | 约 10 行 adapter 加 R08 共用 UI。中低风险，稀疏筛选需额外点击。延期是长加载、请求放大。单批中的请求取消留给传输层改造。 |
+| R11 | 真，恢复中 owner 暂无，桌面/移动可落入假空。 | 实施。使用 session 已有 `isRestoring` 保持加载。 | 约 5 行，风险低。延后会在恢复网络较慢时误报无记录。 |
+| R12 | 真，初次 PR 只覆盖执行事件。 | 暂缓。OrderUpdated/Removed 可见，但需一并验证创建/修改/取消/冻结/ADL、去重和动作筛选。 | 约 100–200 行及多类真实事件。分支在主路径修复后独立交付；延期用户暂时只查已执行记录。 |
+| R13 | 真，Solana 没有可用 CSV。 | 暂缓。现有导出入口依赖 EVM 原始页与不同查询语义。需校验完整区间、日期、筛选及格式。 | 约 60–120 行及导出对账。盲接会生成不完整财务记录；延期需使用独立历史来源导出。 |
+| R14 | 缺少 VIP 项为真，逐笔折扣来源未证实。 | 暂缓。需逐笔历史等级/折扣或权威折扣字段，沿用实际结算费用。 | 未知数据合同决定成本；即使 UI 只改几行，也不能用当前等级历史回算。延期用户无法拆出折扣，实际 Fees 保留。 |
+| R15 | 目前缺清算返还详情；旧 EVM 推导已被 Row 遮蔽。 | 局部实施。Solana 执行格式化直接绕开 EVM 返还推导；保留 action 状态、执行价及可核验影响。实际返还待对账。 | 约 5–10 行，与 R18 同路径。低风险；延期逐笔详情仍不可见，但不会以估算冒充。 |
+| R16 | 真，Trades、Mint、Chart 对 envelope 各自有一份校验。 | 实施。复用一个采用现有 `postJson` 的边界，各用途持有自己的实体字段和缓存。 | 小模块 13 行，替代约 20 余行。低风险，减少错误策略漂移；延后主要是维护成本。 |
+| R17 | 真，先前测试未覆盖本轮修复的边界。 | 实施本轮鉴别性用例。保留普通映射、关联、金额的测试，并覆盖空批次/终页/下页重试。真实清算、全量旧市场、Limit 跨交易及完整移动端继续跟踪。 | 约 100 行测试同步覆盖多项，不重复生产逻辑。延期会使修复无法抵御回归。 |
+| R18 | 真，订单阈值占位后从 Row 抹去两条 formatter 输出。 | 局部实施。由共享 formatter 显式选成交价或委托价显示，移除 Row 后处理。适配器保留共享类型目前需要的占位；实际阈值字段获取归订单历史。 | 几十行局部替换。低于放宽整个 SDK union 的风险，收益为共享 Row 简化和可显示已证实影响。延期会继续把同一规则维护在两处。 |
+| R19 | 真，分页从位置下标和闭包混读，来源由可省略字段判定。 | 实施。具名请求键 + 明确来源页类型，保留 EVM offset 和 Solana cursor。 | 主要替换同一 hook 内约 60 行，净减为目标。需验缓存隔离、分页语义；延期每次新增参数有键和请求漂移风险。 |
+| R20 | 真，查询身份归属分散。路由已反证当前 EVM Dashboard 被写成 Solana owner。 | 实施。Trade 页面从已存在的 account selector 提供历史 owner，表格消费明确账户。EVM share 仍用原入口。 | 约 15 行局部替换。低风险；延期需要长期维护页面与表格的隐含账户规则。 |
+| R21 | 在交付 base 真，普通五项已有共用表；原开发分支缺该模块。 | 暂缓跨分支复用。保留 guard 并由历史本地表派生类型。待开发基础吸收现有 owner 后才能用一次小改动复用。 | 复用约 8 行；现在要为几条映射移植上游订单模块或增加两处差异，收益低。延期保留小型重复。 |
+| R22 | 真，有零入金、2 USDC 扣费的共享 formatter 反例。 | 局部实施。普通增减仓显示有符号的 Net margin change。实际用户入金/提取的历史字段需独立验证。 | 约 15 行。低风险地澄清经济语义；延期会继续把净余额变化误读成入金或提取。 |
+| R23 | 真，Swap 单元格含 impact，表头只报 fees。 | 实施，和 R02 一起复用 GMX 表头。 | 约 5 行删除，低风险。延期会继续误解非零 impact 的 Swap。 |
+| R24 | 真。合法输入等价，非法负价格处理分叉。 | 实施。共用事件 flags 解码和既有 SDK 价格单位校验，保持 Chart 的 range/cache。 | 9 行纯 helper 加既有调用点替换。合法值风险低；坏价格采用 SDK 明确错误。延期可能让同笔历史出现跨视图单位或方向漂移。 |
+
+原需求分支的签名提交为 `ffb9581728`，release 对应签名提交为 `e983b3759b`，range-diff 显示补丁等价。增量生产 TypeScript 为 +302/−266（净增 36），测试为 +208/−17，locale 为 +99/−59。开发目录 208 个用例通过（相同 104 项在两个 Vitest project 中运行），交付目录 104 项通过。现有生产浏览器验证归初始 head；新 head 完成 SDK 声明、App/Landing 类型、变更文件 ESLint/Prettier、断言和 locale 编译。业务 PR 保留 Draft。仍待正式验收对齐的条目以上表为准。

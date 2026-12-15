@@ -83,3 +83,5 @@ Draft [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 当前自检为
 同一 head 的第三轮复审补充 GMX 最终 Fees 消费端反例、Limit Swap 的生产 1/3/4 跳关联样本，并新增普通增减仓保证金语义 R22、Fees 表头与 Swap 明细 R23。此前担心 EVM 账户页被 Solana session 改写，经核对主路由已排除。继续以[同一问题表](../pr-3468-review-findings.md#第三轮深度复审与反例补证)追踪修复与验收。
 
 同一 head 的第四轮维护性专项只新增 R24。使用相同 SQD 事件对照 Chart 和 Trades 的 flags 及执行价，8 种合法 flags 对齐，非法负价格处理有差异。R07/R18 补充共享 Row 的判别字段与重复资格判断，R01、R16、R19–R21 沿用原编号。5 个定向测试文件共 75 项通过，业务树无差异。见[第四轮维护性专项](../pr-3468-review-findings.md#第四轮维护性专项自检)。
+
+2026-12-15 逐项实施 R01–R24 的取舍见[同一问题表](../pr-3468-review-findings.md#r01r24-逐项实施判断)。原需求分支 `ffb9581728` 的改动进入 #3468 release 交付提交 `e983b3759b`。金额、保证金、部分结果、分页恢复及共享实现均已按表修正。Mint GT 与 Linear 的差异，以及旧市场完整覆盖、跨交易 Swap、独立仓位历史、订单事件、CSV、VIP 和清算金额仍按原编号跟踪。
