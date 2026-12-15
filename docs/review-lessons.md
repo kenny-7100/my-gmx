@@ -212,6 +212,8 @@
 
 ## RL-04 入口与状态生命周期
 
+**自动恢复旧交易时保留当前表单意图（2026-12-15，#3463）：** 复用手动状态查询时逐个检查成功或部分成功的消费者。钱包 session 和 origin 一致只证明有资格查原签名。旧准备交易的已确认 wrap 经过通知回调，仍可能在新页面把当前 Pay 从 SOL 改成 WSOL。自动恢复应给出已有资产及签名，手动确认或和当前草稿明确绑定的操作才延续原表单切换。验证要挂起 RPC，随后观察当前表单和零签名、零广播。见 [R08 和当前复审](pr-3463-review-findings.md#release-交付分支深度复审2026-12-15)。
+
 **批次边界会改变失败证据的含义（2026-12-10，#3337）：** 单一计划里已确认签名可代表前序准备。把独立命令批量签名后，前一笔已确认也可能是已完成的撤单，不能交给单计划分类器推导为账户准备。按失败步骤保留证据和按批次保留已完成结果，分别验证通知、签名和后续未发送步骤。并行收集签名时，检查真实模拟调用时序，避免用静态校验后的 `simulated` 事件代替签前 RPC 模拟。[#3337 增量审查](pr-3337-maintainability-review.md)
 
 **未知结果的人工退出绑定真实请求，不能伪装链上失败（2026-12-07，TRD-116/Divhead）：** owner级持久pending可能永久阻断所有Pools；在原runtime提供最小unknown出口，明确explorer与重复操作风险，确认时重查session/request/signature/来源和资格。RPC失败、processed、有效lifetime及已知创建确认不当作掉单证据；expiry第二次读取观察到的确认也必须保留。仅成功删除并读回active记录后停止其poll，不自动重签／重发；普通toast关闭不清pending。其他表单旧review和解除前开始、之后才返回的prepare同样要失效，刷新期间新prepare／confirm须读共享busy；sender自有isIntentCurrent继续表示用户意图／数据资格，不能把其自身busy或新写pending混进去导致发送自我撤销。用户选择简明实现时无需额外archive／多请求框架；内存通知不是持久历史，解除不取消链上交易。真实sender旧反例、删除失败／二次确认／迟到check对照及最终controller消费者证据见[实施记录](issues/TRD-116.md#divhead-unknown-阻断修复2026-12-07当前接续入口)。 同日问题2集成补证：仅Pools caller保护legacy不够，共享boolean helper本身也须缺lifetime返回false，全部order／Pools调用统一object合同并保留abort；旧helper红例精确复现true，组合回归通过。交易开关阻止同签名重发，但不能取消原签名状态查询或丢晚确认；接入真实flag，并以广播后关停table验证，见[固定3337集成](issues/TRD-116.md#divhead-问题2已实施2026-12-07当前接续入口)。

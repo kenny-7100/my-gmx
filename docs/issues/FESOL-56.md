@@ -700,3 +700,5 @@ GitHub CI 本轮读取：Audit、SDK standalone build SUCCESS；Linting/Type Che
 原TRD-72开发线签名merge `fac83d15bd`（包含 `0891747ffc` 原生SOL/WSOL原子TP/SL修复及正式release），开发 `c92c296f59`；交付从999b安全fast-forward到现有上游fac。开发完整前端3509 passed/1 skipped、SDK与app/landing types通过；实际交付101项Solana测试、SDK和types通过。源码匹配，原Lighthouse与pending保护保留。已推送个人开发线、更新原3315正文，不改变Ready状态。
 
 余额3195最终tree与原接入版完全相同，不重复搬运；77固定WASM不变。详细共同证据与外部验收边界见[本轮依赖审计](../solana-trading-dependencies.md#前置接续与-playground-更新2026-11-22已部署)。本轮未修改他人PR/Linear，未签名广播交易；部署成功不扩大真实钱包/原子TP-SL/金融参考/负载验收。
+
+2026-12-15 对 release Draft [#3463](https://github.com/gmx-io/gmx-interface/pull/3463) 固定 head `839bee3125` 深度复审，结论需修改。R04 已确认签名仍等待账户刷新，R08 证实自动恢复旧包 SOL 准备可把当前 TradeBox Pay 切为 WSOL，R09 证实该准备分支清原记录时未触发账户同步。原堆叠 CI 缺口 R06 已关闭。9 个定向文件 242 项通过，真实钱包仍待验收。见[更新后的问题表](../pr-3463-review-findings.md#release-交付分支深度复审2026-12-15)。
