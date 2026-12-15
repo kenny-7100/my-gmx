@@ -93,6 +93,8 @@
 
 **项目倾向：** 新网络优先在既有数据流的正确边界适配。新增类、包装、状态、slot 或字段保留需要具体消费者与不能复用的理由；真实来源可用后撤去临时 fixture。删减的目标是减少维护面，不能只按行数判断，也不授权顺手全面重构。
 
+2026-12-15 在 #3468 应用：共享展示若要求 adapter 填未知的订单阈值，再由行组件隐藏计算结果，先追成交价、委托价和费用的真实消费者，把字段可用性收口到已有 formatter。分页取数从同一份具名请求读取来源与筛选，保留 EVM offset 与 Solana cursor 的独立终页条件。对共享传输复用，先对比 HTTP 200 内的 GraphQL 错误、缺失 data 和超时规则，保留各功能的实体校验与缓存 owner。见 [TRD-89 维护性自检](pr-3468-review-findings.md#第二轮维护性专项自检)。
+
 **证据与应用：** [#3193 总评](https://github.com/gmx-io/gmx-interface/pull/3193#pullrequestreview-5789044554)要求清理 fixture、无人使用的机制及复制 mapper；[Divhead 的 #3197](https://github.com/gmx-io/gmx-interface/pull/3197)把 API 客户端纳入 SDK，[直接提交 4f62a4eacf](https://github.com/gmx-io/gmx-interface/commit/4f62a4eacfc0a18381c218488049de766b93dc58)将 ctx 类改为普通对象，并在真实 EVM 操作边界验证。图标扩展沿用[既有 SVG 命名机制](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4483355252)。上述为历史 review/提交证据。
 
 **反例与边界：** “当时无人读取”不是永久禁止。显示阶段删掉的订单 metadata 或 refetch，可能被后续 update/cancel 消费者需要。抽取或删除前检索当前调用方和字段流向，验证共享消费者仍收到所需数据；历史调查对 compose 字段的观察只是待核验线索，不是新增缺陷结论。
