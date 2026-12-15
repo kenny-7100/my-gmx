@@ -1,12 +1,12 @@
 # PR #3468 深度自检与问题记录
 
-2026-12-15，北京时间。结论为 **需修改，继续保持 Draft**。风险级别 T2，改动涉及历史金额、共享表格与分页缓存。本轮只审 [PR #3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 25 个文件及其在最终树中的消费者。base 为 `513030bf3b12a4227ba8afc00752283d9fda7323`，head 为 `bd17867861c909d1f7ec052b8b5f6d8dba334972`。GitHub 的可合并树 `55ae3910b4b6f6fcebffe44fcf4e1a6264c0a0` 与受测 head 的 tree 完全一致。一个提交，GitHub GPG 验证为 valid。未发现该 head 的人工 review 或行内评论。已有 PR 正文承认的限制沿用同一个编号记录。
+2026-12-15，北京时间。结论为 **需修改，继续保持 Draft**。风险级别 T2，改动涉及历史金额、共享表格与分页缓存。本轮只审 [PR #3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 25 个文件及其在最终树中的消费者。base 为 `513030bf3b12a4227ba8afc00752283d9fda7323`，head 为 `bd17867861c909d1f7ec052b8b5f6d8dba334972`。GitHub 的可合并树 `55ae3910b4b6f6fcebffe44fcf4e4f1a6264c0a0` 与受测 head 的 tree 完全一致。一个提交，GitHub GPG 验证为 valid。未发现该 head 的人工 review 或行内评论。已有 PR 正文承认的限制沿用同一个编号记录。
 
 下列源码链接绑定此次 head。严重度按影响和可达性定级。产品决策、实现缺口及待验条件保留不同状态。
 
 ## 问题记录表
 
-截至第三轮共 23 项。沿用 R01–R21，本轮新增 R22–R23。先处理会造成财务含义错误或历史遗漏的 R02–R07、R22，并行确认 R01、R12–R14 的验收边界。
+截至第四轮共 24 项。R01–R23 沿用原编号，新增 R24。先处理会造成财务含义错误或历史遗漏的 R02–R07、R22，并行确认 R01、R12–R14 的验收边界。
 
 | ID | 严重度与状态 | 触发与用户影响 | 证据及收口条件 |
 | --- | --- | --- | --- |
@@ -34,6 +34,7 @@
 | R22 | 中 · 已证实，普通增减仓的保证金变化口径 | 将仓位 state 的 before/after 差额写进 `initialCollateralDeltaAmount`。GMSOL 增仓先从实际入金扣掉费用，再把净额计入仓位余额。用户零入金加仓且扣 2 USDC 时，当前 Size tooltip 报 `Margin delta -2 USDC`，同笔 Fees 另列 2 USDC。用户实际入金与净状态变化在 UI 中混用。平仓的整个旧余额同样不能代表本次主动提取额。 | 固定协议源和当前 mapper 到共享 formatter 已追通。用零入金、旧抵押 10 USDC、扣费 2 USDC 后变为 8 USDC 的受控反例串接生产 mapper 与共享 formatter，实际输出 `Margin delta -2.00 USDC`。核对执行时的实际抵押增减金额。可独立得到净变化时，明确使用其含义。校验零入金加仓、实际补保证金、无提取部分减仓、追加提取、全平。R04 跟踪等 size 的整行丢失，R15 跟踪清算结算。 [协议费用扣减](https://github.com/gmsol-labs/gmx-solana/blob/7fe4008292ffc09061f3a733ad9b5cd2e6235fa8/crates/model/src/action/increase_position.rs#L364-L385) · [映射](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L141-L160) · [共享 Size tooltip](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistoryRow/utils/position.ts#L1108-L1147) |
 | R23 | 低 · 已证实，同表 Fees 表头与 Swap 单元格定义不一致 | Solana 表头只描述操作费，独立 Swap 的 Fees 金额与明细仍包含 `Swap price impact`。例如 $0.10 fee 和 -$0.90 impact 时，Fees 显示 -$1.00，而表头只描述 fee。 | 让表头跟随最终确定的 GMX 费用口径，检查同一页的仓位与 Swap 两种明细及非零正负 impact。R02 单独跟踪仓位金额字段。 [表头](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistory.tsx#L363-L372) · [Swap 费用汇总](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistoryRow/utils/swap.ts#L354-L369) |
 
+| R24 | 低 · 已证实的重复解码，有定向差分 | Chart 标记和个人 Trades 都读 SQD `TradeEvent`，分别解码方向与增减仓。Chart 还手写执行价缩放，Trades 已使用 SDK 的 `gmsolUnitPriceToAppTokenPrice`。合法值目前一致，输入不符合 u128 时处理已分叉。 | 在 GMSOL 索引边界共用一个纯 flags 解码函数，直接复用 SDK 的价格单位转换。决定 Chart 如何处理非法价格后再接入校验，保持 Chart 的可见区间、仓位生命周期和刷新缓存，以及 Trades 的保证金活动范围。无需引入共享查询编排。 [协议 TradeFlag](https://github.com/gmsol-labs/gmx-solana/blob/15bedeb8/crates/utils/src/order.rs#L191-L205) · [Chart 解码](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/domain/gmsol/tradingview/createGmsolChartTradesFetcher.ts#L170-L199) · [Trades 解码](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L103-L124) · [SDK 转换](https://github.com/gmx-io/gmx-interface/blob/bd17867861/sdk/src/utils/gmsol/units.ts#L132-L144) |
 
 ## 验收对照
 
@@ -106,3 +107,22 @@
 | R20 | 反证 EVM Trader Profile 和 Actions 会被当前 Solana session 改写的初期猜测。Solana 主路由将 `/traders`、`/actions`、`/accounts` 导向 EVM-only notice，切换网络还会重挂载 SWR 边界。owner 设计债继续保留，EVM 上正常路线的运行时回归留 R17。 [Solana 路由](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/App/MainRoutes.tsx#L148-L185) · [SWR 边界](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/App/App.tsx#L48-L54) |
 
 本轮独立重跑 PR 适配、Mint GT、共享历史、行 formatter 和生命周期标题，共 5 个文件 52 项全通过。另用临时 spec 对照 7 条正确行为，其中 5 条复现既有编号的缺陷，1 条复现新增 R22，1 条观察到满最终页的额外游标探测。临时文件运行后清理。SQD schema 对照已固定 PR gitlink `554923b113f1209f4e9a9d4c2df4a96222d1b3bb` 和新读取的官方 main `360cbc893171b65c1609cbadfaaff011a2a882d6`。生产部署证据以只读返回为准。没有重新启动浏览器或全量测试。桌面/移动、flag on/off、真实清算金额、部分失败后最终渲染仍须按对应编号复验。
+
+## 第四轮维护性专项自检
+
+2026-12-15，仍为 head `bd17867861` 对 `release` 的 `513030bf3b`。结论 **需修改**。TRD-89 的验收和两条 Linear 评论未变更前轮判断。GitHub 复核仍为 Draft，合并候选 tree 与受测 tree 均为 `5954a6b95161397629da3ffbb883f7bf9f5861b0`。当前 head 的标准 Linting, Type Checking, and Tests、SDK 独立构建、回归套件、组件测试和两个 Pages 检查均有成功记录。同名替代工作流另有跳过项。R24 是唯一新增问题。
+
+| 原编号 | 本轮核实的精简方案 |
+| --- | --- |
+| R01 | 按当前 Linear 口径处理时，最直接的减量仍是整组移除 Mint GT 专用查询、聚合、列和骨架分支。若产品确认保留，沿用 R01 的精度和关联证据。前者可移除三份专用生产模块的 144 行，尚未实施。 |
+| R07 / R18 | Row 已有 `isPositionTradeAction`，SDK 同时提供 `isSwapTradeAction`。两个 adapter 都在标准化阶段写入 `type` 与 `orderType`，formatter 分派可直接用判别字段，去掉两处强转及重复的类型判定。Row 对 settlement 的资格还判断了两次，一次决定是否提供 Fees tooltip，一次在 tooltip 内决定是否查 EVM lifecycle。可从 Row 传已判定的 close candidate，tooltip 直接消费它，保留只有 EVM 可查的路径。另有 Solana 按钮被隐藏但每条仓位行仍挂载 `ShareClosedPosition` 并计算抵押价值和杠杆，可以沿已有分享能力收起该消费。当前证据支持局部删减，EVM 关闭弹窗再打开及无费用全平时的 tooltip 需要在改后复验。 [分派与强转](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistoryRow/TradeHistoryRow.tsx#L347-L374) · [tooltip 查询](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistoryRow/TradeHistoryRow.tsx#L257-L284) · [行内提交给弹窗](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistoryRow/TradeHistoryRow.tsx#L691-L698) · [弹窗计算](https://github.com/gmx-io/gmx-interface/blob/bd17867861/src/components/TradeHistory/TradeHistoryRow/ShareClosedPosition.tsx#L31-L68) |
+| R16 / R19 / R20 | 优先收口一个查询身份和一个 SQD transport。继续复用共享 Trades 表格和 pagination hook，保留客户端可见页与服务端游标各自的状态。共享 SQD transport 时只合并 envelope 和 HTTP 入口，经 Chart 和 Trades 的实际读取验证。Chart 的时间窗、对齐活仓的更新版本与缓存仍属于图表。 |
+| R21 | 复用现有纯订单类型映射的收益已确定。无需同期统一下单、索引和订单 ABI 枚举。 |
+
+| 经验或规范 | 当前触发路径 | 最终消费者 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-01 · #3193 的重复 mapper 意见，TRD-116 的同协议逐层对照 | 同一 `TradeEvent.flags` 与执行价分别进入 Chart 与 Trades | 图表买卖标记、个人历史成交价 | 已证实重复解码。8 种协议 flags 用两个真实 mapper 对照，方向、增减仓、抵押侧及 $70,000 独立预期通过。输入价格 -1 时 Chart 生成负价格，Trades 抛 RangeError。该反例用于界定校验行为，线上可达性未核验。R24。 |
+| RL-01 / RL-06 · 共用单位原语和保留各自的业务语义 | positions 和 swaps 都转换整数金额与价格 | Position/Swap Fees 和价格 | 已保护合法执行价单位。仓位资金费与 Swap 影响继续按 R03/R23 的契约处理。两条路径的带符号 USD 转换可以就地去重，保留 SDK 的无符号范围检查及各字段的经济含义，不新增问题编号。 |
+| RL-04 / RL-07 · #3201 的 Arbitrum 回归，#3193 的旧市场可见性讨论 | 共享 Row 的数据类型、功能资格及 EVM lifecycle 入口 | EVM Fees、行内分享、位置历史及 Solana Trades | 源码确认两条 formatter 的输入都有稳定判别字段，Solana 不会发 EVM settlement 请求。R07/R18 的删减候选可以减少重复资格判断，真实 tooltip 和 share 交互的组合证据待实施后取得。R05 的历史市场覆盖判断继续沿用。 |
+
+本轮在交付 checkout 上跑了 4 个现有测试文件和 1 个临时差分文件，共 75 项通过，含 9 项差分。临时文件已清理，业务树无差异。未重跑浏览器、全量套件或生产钱包验证。复审依据见 [Divhead #3193 总评](https://github.com/gmx-io/gmx-interface/pull/3193#pullrequestreview-5789044554)、[Sulliven 的旧市场讨论](https://github.com/gmx-io/gmx-interface/pull/3193#discussion_r4490450787)、[Divhead #3201 的 Arbitrum 反例](https://github.com/gmx-io/gmx-interface/pull/3201#discussion_r4519631690) 和 [#3337 维护性复盘](pr-3337-maintainability-review.md)。

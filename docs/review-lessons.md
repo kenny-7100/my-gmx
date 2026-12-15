@@ -71,6 +71,8 @@
 
 **规范必须作用于实际交付结构（2026-12-01，#3337 独立重构）：** 项目在这轮改动前已要求 class 封装有状态代码、链基础设施不依赖协议策略、测试位于所属 `__tests__`，不能将这些一概归为 reviewer 个人风格。通用广播/重发/确认留 lib 并返回结果，pending/origin/订单恢复留 domain，业务类型不从组件倒流；ABI 数字和费用单位在所属模块具名并保留版本依据。按动作拆 builder、按行为组织测试，复用确有共同消费者的金融规则；不要建设空转发层或通用交易框架。TypeScript 判别联合改善消费约束，但不替代外部 payload/ABI 校验。逐提交依据、规则时序与原判断修正见[独立重构复盘](solana-trading-dependencies.md#独立重构与统一实现的差异2026-12-01)。
 
+**同一索引事件的纯解码可独立于读取策略复用（2026-12-15，TRD-89）：** 同一 `TradeEvent` 供图表标记和个人 Trades 消费时，先对照协议位序和 SDK 单位原语，再用两条生产 mapper 从同一事件断言方向和绝对价格。合法值等价及非法输入的实际分歧分别取证。复用 flags 解码和价格转换时仍按消费者保留时间窗、仓位生命周期、分页和失败展示。见 [PR 3468 R24](pr-3468-review-findings.md#第四轮维护性专项自检)。
+
 **维护性review要给能落地的删减边界（2026-12-03，TRD-116第九轮）：** 先比较真实owner的输入/单位/未知与失败语义，再建议复用。Pools费用/rent读取可承接已有Solana成本入口，PDA/ATA包装可接已有原语，但Token-2022不能套Classic-only helper，Storage吞异常不能替代fail-closed pending/floor，向上/向下舍入的同名minimum也不能机械合并。跨runtime/controller的一个副作用只保留一个owner；memo依赖整个新快照时，输入或周期render仍可能反复构造WASM，先缩窄实际依赖而非共享可变simulator。对照/探针支持局部简化不等于已经修复、量化性能或验证新上游组合。具体来源、已复现的双刷新/重算与最小方案见[第九轮维护性review](trd-116-review-findings.md#第九轮维护性架构复用与局部精简)；此前PDA建议只补证，不重复登记。
 
 **2026-12-04 TRD-158精简补证：** 同一事实复用优先于再次轮询：余额为0不能推导ATA缺失，可在原解码快照保留初始化事实供Max；GMSOL user PDA仍归domain，不能为合并请求让generic balances依赖协议布局。原因与已发生效果正交时，删重复枚举、保留独立原因和准备恢复，比叠加UI互斥条件更直接；120组合真实classifier/DOM/WSOL差分先证明候选可行；后续已在原需求线实施，余额/Max实际hook和错误降级恢复另有组合验证。复用RPC helper还要逐项核对caller RPC与全局RPC、signal/timeout和slot floor，不能只看同名method/相同encoding。见[维护性专项及证据](trd-158-review-findings.md#第三轮维护性架构复用与精简验证2026-12-04)，在R005/R012/R013原编号接续，不重复报问题。
