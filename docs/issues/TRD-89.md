@@ -1,5 +1,9 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## 历史 GT VIP 折扣拆分（2026-12-16）
+
+Kenny 与 Chloe 确认将历史 GT VIP 折扣移出本期验收。该项已迁到 [TRD-397](https://linear.app/gmx-io/issue/TRD-397/complete-deferred-solana-trades-functionality)，原 [TRD-89](https://linear.app/gmx-io/issue/TRD-89) 验收正文已更新引用。后续确认延期的 Trades 功能可以加入 TRD-397。
+
 ## Solana Trades 后台预取（2026-12-16）
 
 Kenny 复验后要求默认后台预取，并移除「加载更多成交」按钮。进入倒数第二个已加载页时开始查询下一批。每次只请求一个 SQD 游标批次，空批次或只补足当前页时按游标继续，直到下一页可用、游标耗尽或请求失败。分页栏保留左右箭头和真实页码，后台预取期间继续显示当前页，下一页可用后启用右箭头。错误提示提供重试，换账户或筛选时重置到第一页。
