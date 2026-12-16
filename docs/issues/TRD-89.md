@@ -161,3 +161,9 @@ Divhead 的 [#3468 review](https://github.com/gmx-io/gmx-interface/pull/3468#pul
 现有 SQD 支持前端独立实施单仓成交筛选及导航。订单更新可按 `paramsPosition` 查，取消可按订单键关联先前快照。包含事件、订单和交易签名的组合查询在 18 秒采样窗口超时，本轮未完成订单归属、历史覆盖及查询耗时验证。实施时按选中成交定位开平边界，验收覆盖平仓后重开、跨边界挂单和缺失开仓记录。
 
 补充生产核验：以样本中间一轮成交为锚点，SQD 同一次查询返回 09:02:21 UTC 开仓和 09:02:33 UTC 全平，成功排除该仓位地址前后两轮。按订单键读取另两笔成交的 OrderRemoved 也成功，分别为已完成的 MarketIncrease 和 MarketDecrease。按 `paramsPosition_eq` 单查订单更新在 12 秒内未返回，因此建改单和撤单的跨轮归属仍待实测。方案沿用 EVM 的持仓及历史行入口、筛选栏与清除动作，Solana 以索引事件 ID 找本轮边界，再把同一筛选交给 Trades 游标查询和 CSV。当前持仓沿用图表的 trade ID 与 slot 对齐校验。
+
+## 单仓成交历史交付（2026-12-16）
+
+持仓菜单和 Trades 成交行复用 EVM 的查看历史入口、筛选栏及清除操作。Solana 以仓位、开仓事件和所选轮次上限查询，Trades 与 CSV 共用范围。当前持仓先对齐 trade ID 和更新 slot，确认后以当时最新索引事件为上限。缺失开仓或跨轮边界矛盾时显示错误并可重试，避免退回钱包全量历史。创建、修改和取消订单仍可在钱包历史中查看，单仓订单归属待生产验证。
+
+生产 SQD 样本验证了同地址三轮中的中间一轮边界。开发分支 190 项定向测试通过，交付和 QA 分支各 95 项通过。交付提交 `41b89d8144`，QA 提交 `0c8ffeba41`，两处补丁一致。浏览器端到端待 QA 验收。[交付 PR](https://github.com/gmx-io/gmx-interface/pull/3468) · [QA 集成 PR](https://github.com/gmx-io/gmx-interface/pull/3469)
