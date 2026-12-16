@@ -1,5 +1,9 @@
 # TRD-90 — Solana Claims
 
+## 自动 Funding 成交样本复核（2026-12-16）
+
+在 Kenny Chrome 的 [#3469 联调预览](https://codex-solana-trade-qa-releas.gmx-interface.pages.dev/trade) 检查 Solana，确认当天 DOGE/USD 减仓成交已出现在 Claims 的自动领取历史。Solana mainnet 的 finalized 交易回执确认减仓执行成功，包含 0.000001 USDC 的额外转账，并与减仓款一起进入收款账户。复核时钱包无未平仓位，Accrued 为 $0.00。该样本可核对已发生的自动领取与历史展示，实时观察成交后的持仓和钱包余额刷新仍需有正 Funding 的仓位。本轮未准备或发起新交易。
+
 ## 当前接续点（2026-12-15）
 
 Kenny 确认自动 Funding 切片可以视为阶段性完成。[PR #3464](https://github.com/gmx-io/gmx-interface/pull/3464) 的 head 为 `08b1f62f4f`，目标为 `release`，当前 Open、已转为可审查、仍需 review。适用的 GitHub 检查已完成并通过，另有两个重复检查条目跳过。[Linear TRD-90](https://linear.app/gmx-io/issue/TRD-90) 在拆分后的线上状态为 In Review。
