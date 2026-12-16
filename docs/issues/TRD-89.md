@@ -171,3 +171,5 @@ Divhead 的 [#3468 review](https://github.com/gmx-io/gmx-interface/pull/3468#pul
 ### QA 钱包 Trades 首屏超时（2026-12-16）
 
 本地 #3468 `41b89d8144` 使用 QA 钱包 `4zXZfPMdQULZ5YNkLqEGV1F2b82uUYfJ6T4gi9YXZsGa` 显示 Failed to load trade history。按同一 owner/store 重放 All Time 首批 GraphQL，包含四个来源的查询在 35 秒内没有响应。拆查返回 100 条仓位事件、6 条已完成 Swap、20 条取消记录，按相同条件单查 `orderUpdateds` 在 18 秒内没有响应。该版本将四个来源放在首批同一请求，HTTP 客户端于 30 秒中止，所以快的查询也无法单独渲染。此轮仅做读查询复现，SQD 内部慢查询原因待查。
+
+同一 QA 钱包的生产 SQD 优化取样：保留 All Time，把合并查询里的 `orderUpdateds` 上限由 100 调到 20，首批约 1.18 秒。上限 10 约 1.50 秒，单独用 10 条游标的下一批约 0.77 秒。原 100 条在另一钱包约 11 秒。对 QA 钱包单独去掉订单类型过滤或收窄到最近 30 天，均在 12 秒采样窗口超时。候选方案仅缩小订单更新源每批上限，并使合并游标不越过任何已达上限来源的已读取边界，防止跳过较新的建单和改单。尚未改业务代码或测量真实 CSV 全程。长线可请 SQD 核对执行计划和生产复合索引。
