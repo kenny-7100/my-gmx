@@ -153,3 +153,9 @@ PR 初始 Pages 预览 `59a95323` 的中文 Trades 表头显示 `PWR0TM`。这�
 用户确认在本期加入 GMX 详细 CSV。共享 Trades 弹窗导出当前钱包、日期、市场和方向范围内可获取的仓位成交、独立 Swap、订单创建、修改和取消。复用列表的 SQD 游标，每批最多消费 100 条候选记录，保留进度及取消。索引请求失败时显示导出失败。已知存在缺行或交易签名缺失时，文件名带 `-partial`。仓位成交行将尚无法确认的净结算字段留空并标记需复核。第三方税务格式沿用独立核验范围。
 
 开发签名提交 `b71987a249`，交付提交 `78f1f43cae`，QA 集成提交 `5a7a52d1a4`，补丁一致。定向测试覆盖筛选后空批继续、价格与金额精度、签名和 Solscan 链接、取消、部分历史及关联请求失败。模拟 5,000 条仓位记录计 51 批、101 次索引调用、约 4 MB CSV，本机转换用时约 0.11 秒。两个真实钱包对生产 SQD 的首批请求均在 12 秒采样窗口内超时，真实完整导出耗时与数据覆盖仍需 QA 核对。[交付 PR](https://github.com/gmx-io/gmx-interface/pull/3468) · [QA 集成 PR](https://github.com/gmx-io/gmx-interface/pull/3469)
+
+## 单仓生命周期实施条件（2026-12-16）
+
+Divhead 的 [#3468 review](https://github.com/gmx-io/gmx-interface/pull/3468#pullrequestreview-6347664466) 将按生命周期查看仓位历史列为 TRD-89 范围。Solana 图表已通过链上仓位的 trade ID、更新 slot 和 SQD 开仓事件识别当前生命周期。生产 SQD 按 owner、store、position 查询样本 `FnvHUctQ6wqyBT7Ws3dim9zn96vcNCZLrXrFegREQTMe`，返回 3 组开仓和全平事件，证明同仓位地址可复用，前端必须用具体开仓事件分段。
+
+现有 SQD 支持前端独立实施单仓成交筛选及导航。订单更新可按 `paramsPosition` 查，取消可按订单键关联先前快照。包含事件、订单和交易签名的组合查询在 18 秒采样窗口超时，本轮未完成订单归属、历史覆盖及查询耗时验证。实施时按选中成交定位开平边界，验收覆盖平仓后重开、跨边界挂单和缺失开仓记录。
