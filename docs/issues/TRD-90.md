@@ -1,5 +1,11 @@
 # TRD-90 — Solana Claims
 
+## 自动 Funding 与余额刷新实测（2026-12-16）
+
+在 Kenny Chrome 的 [#3469 QA 联调预览](https://codex-solana-trade-qa-releas.gmx-interface.pages.dev/trade)，由 Kenny 签名开立 DOGE/USD 市价多单并全额市价平仓。平仓前面板显示待领 0.000007 USDC。北京时间 18:13 的 Solana 主网减仓执行已 finalized，slot 为 482167880。回执显示 4.997180 USDC 减仓款与 0.000026 USDC Funding 一起到账，合计 4.997206 USDC。钱包链上余额从 39.272303 更新到 44.269509 USDC，与 Phantom 页面精度下的 44.26951 USDC 一致。
+
+页面未手动刷新，仓位自动更新为 0。首次切到 Claims 时最新记录尚未出现，稍后再次打开 Claims 可见同一笔平仓的 Auto claimed funding fees 记录，显示小于 $0.01，Accrued 为 $0.00。验收覆盖这次市价全平触发的自动结算、钱包余额更新和历史索引回填。此前开立的测试空单属于支付 Funding 一侧，已由 Kenny 签名平掉。
+
 ## 自动 Funding 成交样本复核（2026-12-16）
 
 在 Kenny Chrome 的 [#3469 联调预览](https://codex-solana-trade-qa-releas.gmx-interface.pages.dev/trade) 检查 Solana，确认当天 DOGE/USD 减仓成交已出现在 Claims 的自动领取历史。Solana mainnet 的 finalized 交易回执确认减仓执行成功，包含 0.000001 USDC 的额外转账，并与减仓款一起进入收款账户。复核时钱包无未平仓位，Accrued 为 $0.00。该样本可核对已发生的自动领取与历史展示，实时观察成交后的持仓和钱包余额刷新仍需有正 Funding 的仓位。本轮未准备或发起新交易。
