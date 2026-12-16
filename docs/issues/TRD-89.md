@@ -18,6 +18,12 @@ Kenny 复验后要求默认后台预取，并移除「加载更多成交」按�
 
 Rainer 的 QA 截图显示，切到英文后 Positions / Orders 已更新，Trades / Claims 仍显示中文。共享交易页在不依赖语言的 memo 中缓存了这两个已翻译的字符串，其中 Claims 只在没有数量徽标时受影响。按 Kenny 决定，在 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 `778dfdfead` 将两处改用随语言更新的 `<Trans>`，沿用现有译文，并同步到 [#3469](https://github.com/gmx-io/gmx-interface/pull/3469) 的 `20b29497ec`。两个目标的定向 lint、格式与 diff 检查通过。[QA 反馈](https://github.com/gmx-io/gmx-interface/pull/3464#issuecomment-7725833326)
 
+## 订单创建、修改和取消历史（2026-12-16）
+
+Kenny 确认将三类订单活动纳入当前 Trades 交付。前端读取 SQD 的 OrderUpdated 和实际取消的 OrderRemoved，并使用同一 ID 游标与成交混排。取消行使用取消前最近一次订单快照。缺少可用快照或必要字段的记录标记为部分结果。旧版事件缺失仍限制历史覆盖。
+
+实现签名提交为 `17427ff6e6`，交付 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 为 `b65d28a754`，联调 [#3469](https://github.com/gmx-io/gmx-interface/pull/3469) 为 `02ee490669`。开发目录通过 188 项定向测试和类型检查，交付与联调各通过 84 项定向测试和改动文件 lint、格式检查。生产 SQD 联合查询返回成交、独立 Swap、订单更新和取消，另核对一笔取消可读取更早的订单快照。最新联调页面交互待复验。
+
 ## 六项剩余验收的 SQD 能力核验（2026-12-16）
 
 对照 [SQD core schema 与处理器](https://github.com/gmsol-labs/gmtrade-sqd/tree/360cbc893171b65c1609cbadfaaff011a2a882d6/squids/core) 和项目配置的生产 GraphQL。生产返回旧版/V2 创建及修改指令，以及 `OrderUpdated.isCreate` 为 true 和 false 的事件。样本 V2 创建和修改都能与同指令的事件关联。旧版创建指令模型缺少交易参数，旧版修改可读部分参数，事件没有完整覆盖时不可把缺字段补成零。生产取消样本包含 `Cancelled/cancelled`，也有 `Cancelled/executed`，需要同时校验状态与原因。建单、改单、取消可开始前端接入，完整历史仍须对账。
