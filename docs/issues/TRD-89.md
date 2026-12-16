@@ -167,3 +167,7 @@ Divhead 的 [#3468 review](https://github.com/gmx-io/gmx-interface/pull/3468#pul
 持仓菜单和 Trades 成交行复用 EVM 的查看历史入口、筛选栏及清除操作。Solana 以仓位、开仓事件和所选轮次上限查询，Trades 与 CSV 共用范围。当前持仓先对齐 trade ID 和更新 slot，确认后以当时最新索引事件为上限。缺失开仓或跨轮边界矛盾时显示错误并可重试，避免退回钱包全量历史。创建、修改和取消订单仍可在钱包历史中查看，单仓订单归属待生产验证。
 
 生产 SQD 样本验证了同地址三轮中的中间一轮边界。开发分支 190 项定向测试通过，交付和 QA 分支各 95 项通过。交付提交 `41b89d8144`，QA 提交 `0c8ffeba41`，两处补丁一致。浏览器端到端待 QA 验收。[交付 PR](https://github.com/gmx-io/gmx-interface/pull/3468) · [QA 集成 PR](https://github.com/gmx-io/gmx-interface/pull/3469)
+
+### QA 钱包 Trades 首屏超时（2026-12-16）
+
+本地 #3468 `41b89d8144` 使用 QA 钱包 `4zXZfPMdQULZ5YNkLqEGV1F2b82uUYfJ6T4gi9YXZsGa` 显示 Failed to load trade history。按同一 owner/store 重放 All Time 首批 GraphQL，包含四个来源的查询在 35 秒内没有响应。拆查返回 100 条仓位事件、6 条已完成 Swap、20 条取消记录，按相同条件单查 `orderUpdateds` 在 18 秒内没有响应。该版本将四个来源放在首批同一请求，HTTP 客户端于 30 秒中止，所以快的查询也无法单独渲染。此轮仅做读查询复现，SQD 内部慢查询原因待查。
