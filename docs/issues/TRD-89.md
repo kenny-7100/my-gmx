@@ -28,6 +28,8 @@ Rainer 的 QA 截图显示，切到英文后 Positions / Orders 已更新，Trad
 
 针对 [Divhead 的 #3468 行内反馈](https://github.com/gmx-io/gmx-interface/pull/3468#discussion_r4926770196)，从项目配置的生产 SQD 查到当前 Store 的已完成 `OrderRemoved.kind = AutoDeleveraging`，再用与 PR 一致的 owner、Store 和日期筛选读到两条同订单地址的 `TradeEvent`。样本时间为 2026-11-12 19:42:40 / 21:24:42 UTC，两条都有执行价和 PnL，flags 为 3，且减仓后仓位数量下降。PR head `22b1d1fd03` 的适配器沿用 `626de938bd` 的转换，识别 kind 类型但共享映射没有 ADL 条目，返回 undefined 后未标记部分结果。可先用现有 `isPartial` 修正空页误报，正式显示 ADL 时需定义共享 action 和展示语义。样本证明生产 SQD 至少可提供该类型的成交和订单关联，完整历史覆盖未核验。本轮仅调查，未改 PR 或业务代码。
 
+复核 #3468 的 `e44f70b632`，上述前端路径仍成立。关联查询按订单地址读取 kind，`GmsolOrderKind` 包含 ADL，但 `POSITION_ORDER_TYPES` 缺少对应映射。转换返回 `undefined` 后调用方只保留成功映射的行，未设置 `isPartial`，最终空页进入普通无交易提示。本轮额外访问生产 SQD 超时，生产数据证据沿用上段已取得的两笔样本。
+
 ## 首阶段实施：SQD 已执行仓位成交（2026-12-14）
 
 在已有开发分支 `codex/trd-89-trades-history` 继续实施，保留原本地改动及 FESOL-56 文档现场。使用 Divhead 已确认的 GMTrade SQD，不等待 Envio。将协议查询与字段适配放在 `src/domain/gmsol/tradeHistory/`；共享 `useTradeHistory` 根据实际 networkId 动态加载该适配器，EVM 仍使用原 Subsquid 查询和原 chainId cache key。Trades 页面沿用 GMX 组件、日期/市场/方向筛选和分页；Solana 隐藏 GMTrade Trades 不提供的 action filter、CSV、PnL 分析和 position-lifecycle 入口，并显示当前历史仅覆盖已执行仓位成交的提示。
