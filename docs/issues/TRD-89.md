@@ -18,6 +18,12 @@ Kenny 复验后要求默认后台预取，并移除「加载更多成交」按�
 
 Rainer 的 QA 截图显示，切到英文后 Positions / Orders 已更新，Trades / Claims 仍显示中文。共享交易页在不依赖语言的 memo 中缓存了这两个已翻译的字符串，其中 Claims 只在没有数量徽标时受影响。按 Kenny 决定，在 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 `778dfdfead` 将两处改用随语言更新的 `<Trans>`，沿用现有译文，并同步到 [#3469](https://github.com/gmx-io/gmx-interface/pull/3469) 的 `20b29497ec`。两个目标的定向 lint、格式与 diff 检查通过。[QA 反馈](https://github.com/gmx-io/gmx-interface/pull/3464#issuecomment-7725833326)
 
+## 六项剩余验收的 SQD 能力核验（2026-12-16）
+
+对照 [SQD core schema 与处理器](https://github.com/gmsol-labs/gmtrade-sqd/tree/360cbc893171b65c1609cbadfaaff011a2a882d6/squids/core) 和项目配置的生产 GraphQL。生产返回旧版/V2 创建及修改指令，以及 `OrderUpdated.isCreate` 为 true 和 false 的事件。样本 V2 创建和修改都能与同指令的事件关联。旧版创建指令模型缺少交易参数，旧版修改可读部分参数，事件没有完整覆盖时不可把缺字段补成零。生产取消样本包含 `Cancelled/cancelled`，也有 `Cancelled/executed`，需要同时校验状态与原因。建单、改单、取消可开始前端接入，完整历史仍须对账。
+
+导出属于前端消费可读索引数据的能力，继承各数据源的覆盖边界。单仓生命周期可沿 `TradeEvent.position`、仓位前后大小、trade ID 和 slot 查询，现有 Chart 已用开仓边界与活仓快照匹配，Trades 尚未接入，需验证平仓重开和历史缺口。生产 `TradeEvent` 没有逐笔 VIP 折扣字段，`UserGtInfo` / `UserGtInfoHourly` 有等级快照，未证实足以还原逐笔实际折扣。未修改业务或 Linear。
+
 ## ADL 漏行定位（2026-12-16）
 
 针对 [Divhead 的 #3468 行内反馈](https://github.com/gmx-io/gmx-interface/pull/3468#discussion_r4926770196)，从项目配置的生产 SQD 查到当前 Store 的已完成 `OrderRemoved.kind = AutoDeleveraging`，再用与 PR 一致的 owner、Store 和日期筛选读到两条同订单地址的 `TradeEvent`。样本时间为 2026-11-12 19:42:40 / 21:24:42 UTC，两条都有执行价和 PnL，flags 为 3，且减仓后仓位数量下降。PR head `22b1d1fd03` 的适配器沿用 `626de938bd` 的转换，识别 kind 类型但共享映射没有 ADL 条目，返回 undefined 后未标记部分结果。可先用现有 `isPartial` 修正空页误报，正式显示 ADL 时需定义共享 action 和展示语义。样本证明生产 SQD 至少可提供该类型的成交和订单关联，完整历史覆盖未核验。本轮仅调查，未改 PR 或业务代码。
