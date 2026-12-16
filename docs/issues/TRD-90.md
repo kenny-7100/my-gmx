@@ -1,5 +1,11 @@
 # TRD-90 — Solana Claims
 
+## 执行目标：降低 Auto Claimed 前端刷新开销（2026-12-16）
+
+目标是减少打开 Claims 时的重复全量读取，保留全 Store 市场、逐笔 short-token 舍入及定期全量校准。沿用现有 SWR 缓存，将定时重读从 1 分钟改为 5 分钟。汇总查询只取游标、short-token 数量及执行价，历史表仍取原有明细。正常持续打开页面时，定时全扫次数约降低 80%，汇总最多按新的轮询间隔等待下一次定时更新。可靠的快照判定或增量更新仍需要 SQD 提供版本或更正契约。[Divhead 的性能反馈](https://github.com/gmx-io/gmx-interface/pull/3464#pullrequestreview-6347886665)
+
+实现已签名提交到 `codex/trd-90-solana-claims` 的 `54f3b7da22`。相关 2 个 Vitest 文件共 11 项通过，覆盖 501 条事件的跨页汇总、逐笔舍入、无市场筛选及可用的历史明细。App 和 Landing 类型检查、改动文件 ESLint、Prettier 及 diff 检查通过。供本地审查，已批准的 #3464 远端仍为 `08b1f62f4f`。
+
 ## 自动 Funding 与余额刷新实测（2026-12-16）
 
 在 Kenny Chrome 的 [#3469 QA 联调预览](https://codex-solana-trade-qa-releas.gmx-interface.pages.dev/trade)，由 Kenny 签名开立 DOGE/USD 市价多单并全额市价平仓。平仓前面板显示待领 0.000007 USDC。北京时间 18:13 的 Solana 主网减仓执行已 finalized，slot 为 482167880。回执显示 4.997180 USDC 减仓款与 0.000026 USDC Funding 一起到账，合计 4.997206 USDC。钱包链上余额从 39.272303 更新到 44.269509 USDC，与 Phantom 页面精度下的 44.26951 USDC 一致。
