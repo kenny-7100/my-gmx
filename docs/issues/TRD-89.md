@@ -64,6 +64,10 @@ TRD-89 的范围高于单一成交事件。GMX 共用 `TradeHistory` 目前要�
 
 发现 `SyntheticsPage` 将 wagmi `useWallet().account` 传入共享 `TradeHistory`，Solana owner 则保存在 `useSolanaWalletSession()`。TradeHistory 原先直接用传入账户生成 history 查询；它没有使用当前连接的 Solana session owner，Solana 查询可能使用 EVM/null 账户，导致空结果或根本不发请求。已修改 TradeHistory 在 Solana 网络选中时以 Solana session 地址作为 history account，并同步用于分页缓存键；EVM 仍使用原传入账户。类型检查、适配器定向测试、目标文件 ESLint/Prettier 与 diff 检查通过。当前本地服务返回 HTTP 200；需要刷新页面确认钱包 session 下的实际行渲染。此处验证仅覆盖该账户近期事件，不代表完整历史已对账。
 
+## Mint GT 范围核验（2026-12-16）
+
+实时 [TRD-89](https://linear.app/gmx-io/issue/TRD-89/support-solana-trades-in-gmx) 正文明确排除 Trades 和 tooltip 的 GT mint/rewards，同时要求费用明细包含适用的 GT VIP 折扣。该单评论未见 Chloe 更新这项决定。[DES-65](https://linear.app/gmx-io/issue/DES-65) 的保留决定针对公共市场 Trades 面板。`22b1d1fd03` 仍有 Solana MINT GT 列及页面成交关联查询，源于沿用旧 GMTrade 的每笔 mint 展示，属本需求明确排除的范围。[Divhead 的反馈](https://github.com/gmx-io/gmx-interface/pull/3468#discussion_r4926770177) 要求移除该列和查询，或先在 TRD-89 记录更新后的产品决定。本轮仅核验范围。
+
 ## Mint GT 列与本地验收（2026-12-15）
 
 参考 GMTrade 前端最新 `origin/stable`，核对版本为 `87af28e06e3f2850315dc293c86b47de5cd68b94`。该实现按 Trades 当前页查询 owner 的 `GtUpdated(kind: Mint)`，将 TradeEvent 与 GtUpdated 的 `InstructionRelation` 按 `txHash + parentId` 配对；多个 TradeEvent 共用同一执行时无法唯一归属的 Mint 不分摊给单行。
