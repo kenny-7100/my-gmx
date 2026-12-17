@@ -132,6 +132,8 @@
 
 **复用共享UI/设置时同时核对写入范围与EVM状态回退（2026-12-03，TRD-116第十三轮）：** Solana选中时`useChainId`回落为默认结算链，任何以chainId为key的设置都与EVM交易共享；新功能读写`savedAllowedSlippage`等全局设置前先查EVM同类功能实际用的策略（LP为固定`getLpDepositSlippageAmount`），不要让Pools改动TradeBox。复用`GmSwapBoxHeader`等共享组件时，也要找EVM外层的状态修正（如`fallbackUnavailableOperation`），跨页面Provider保留的operation/error须按当前pool/intent限定。反例与执行证据见[R035](trd-116-review-findings.md#r035)、[R037](trd-116-review-findings.md#r037)、[R038](trd-116-review-findings.md#r038)。
 
+**范围延期后核对生产调用契约（2026-12-17，#3468）。** CSV 撤回后，Solana 成交适配器只剩共享历史 Hook 一个生产入口，固定读取单批并异步补 position 签名；测试还在覆盖的同步签名模式不能证明生产有需要。精简前核对测试与生产默认值、少量调用和上限，并区分 Swap 路线关联所需签名和列表链接补全。每源同上限且按游标降序时，满源最末记录已经给出合并前 N 条的下界，可以用输入边界证明裁剪冗余，再拿稀疏页、终页和继续游标做差分。见[维护性专项](pr-3468-review-findings.md#第六轮维护性专项复审2026-12-17)。
+
 ## RL-02 数据含义与完整性
 
 **后置复查返回的新事实要传给最终恢复入口（2026-12-15，#3463）。** 验证过期时可能二次查询同一签名。如果期满复查已读到 confirmed，调用方应基于它结算，且保留 RPC 的 slot 和错误。只返回是否过期会让调用方继续根据第一次的空结果显示 unknown。用 null→confirmed 和 null→null 的对照检查 checkpoint、最终状态按钮和 toast，同时保护 RPC 失败仍保留记录。见 [R13 与补审证据](pr-3463-review-findings.md#最终消费者补审2026-12-15)。

@@ -205,3 +205,29 @@
 验证：在干净的交付 checkout `f22d1ae16e`，本轮 **10 个正式定向文件、110 项通过**，含分页、适配器、图表、共享行、生命周期和 EVM Trades/Claims CSV。临时反例中，4 项用于标出当前不满足的预期，均在目标断言失败，另有 1 项 resolver 探针复现旧锚点不恢复且新锚点成功。临时文件已清理。现有 CI 的组件、标准类型和测试、SDK standalone 通过，Audit 见 R29。审查了当前 release 合并树和针对相关路径的内容差异，未在合并树重跑全量、移动浏览器、真实钱包切网或 flag-off。审查使用历史生产读样本与本地模拟失败，没有对生产端做负载或故障注入。
 
 维护与交接：最新 release 的 90 天 ownership 报告显示 Qwinn 为共享 Trades、Pagination 和 SDK 历史主要联系人，Tim 为 Trades 高相关作者，Rainer 为图表路径主要联系人。Divhead 已对较早版本反馈，最新 head 的共享改动和关键恢复问题仍需独立复审。Chloe 对应历史范围和缺失数据口径，Ethan 对应 SQD 关联及覆盖。#3478 与本 PR 的共享目录重叠限于 EVM 导出 hook，该文件不在最终合并差异。当前建议保持 TRD-89 为 In Review，先修正确性与恢复问题再复验。未改 Linear、PR、业务分支或 reviewer 状态。
+
+## 第六轮维护性专项复审（2026-12-17）
+
+**结论仍为需修改。** 对象仅为 `bd17867861..f22d1ae16e` 的后续增量，保留第五轮正确性结论。核对实时 TRD-89、PR head、release `fad071b383` 与合并树 `44624729fe`，均未变。以真实调用方、最小充分设计和状态归属为主。独立的简化项新增 R30–R32，其他发现回填既有编号。
+
+### 维护性问题记录表
+
+| ID | 类别与优先级 | 实现负担与最小替代 | 验证与保护 |
+| --- | --- | --- | --- |
+| R30 | **中 · 新发现 · 已验证精简候选** | Solana 历史 adapter 的运行时只有 `useTradeHistory` 一个入口，Trades 每次请求 100 条，并始终传 `deferSignatures: true`。共享 Share hook 用 5 条但在 Solana 禁用，CSV 已撤回。当前 adapter 仍保留批内多次扫描、同步 position 签名查询、可选关联响应和两套签名赋值。将 adapter 收敛为一次索引批次，保留外层游标续页；position 签名由现有可见页查询补齐，Swap 继续在其关联请求中解析签名，因 `parentId` 是路线归属条件。Order kind 改用同一 query 的变量传递，并继续走 `queryGmsolIndexer`。 [唯一生产调用](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/synthetics/tradeHistory/useTradeHistory.ts#L200) · [双路径](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L217) | 存在 1、10、100 条 fixture，保持所有 1–100 的页大小仍可完成，当前运行时没有超过 100 的调用。用只存在于临时文件的候选核对 **19/19** 适配器用例；position 签名断言改为现网延后读取契约，Swap 签名预期保留。与 R26 的签名失败恢复独立，与 R10 的跨请求预算独立。 |
+| R31 | **中 · 新发现 · 已验证逻辑等价** | 已排序的两路数据各最多 100。任何来源满批，其末 ID 以下的候选一定在合并前 100 之外，因为该来源自身已有 100 个不小于末 ID 的候选。当前再次求 `mergeBoundary` 并过滤，和直接取合并排序前 100 等价。继续条件可由任一来源满批或两路合计超过上限推导。 [合并与游标](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L295) | 证明依赖生产 GraphQL 的 ID 降序和各源的固定上限。4 个批大小共 **40,000** 组排序源差分，页内容和 continuation 一致；保留无进展校验、空/稀疏批游标、末批终止和提前填满时的行游标。候选先独立通过 19/19，再与 R30 合并验证。与 R19 的请求键结构问题独立。 |
+| R32 | **低 · 新发现 · 状态归属可精简** | 后续变更让 `usePagination` 内部对切片限页，`TradeHistory` 再用 `selectedPage/currentPage` 限页，并用 effect 把派生结果写回。分页栏、预取、表格切片依赖两个位置对同一页边界做一致解释。归到已有 `usePagination`，在明确启用的已加载游标分页模式里，由同一个有效页驱动切片和控件，只在真实结果已到达且页数缩小时提交回退。 [共享切片](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/Pagination/usePagination.ts#L29) · [Trades 镜像状态](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/TradeHistory/TradeHistory.tsx#L208) | **13,668** 组静态切片对照一致。完整状态迁移仍需测试：旧第 4 页缩到第 2 页后再扩张须留在第 2 页；请求暂时未返回时保留有效选择；换筛选回到首页。Claims、Markets、Pools、Referrals、User Incentives 沿用当前分页调用语义。R19 继续只跟踪请求身份，R10 继续只跟踪取数预算。 |
+| R07 | **原编号 · 请求步骤可减** | 从已成交行进入时，事件 ID 已知。现有第一请求只取同仓位的最新事件，第二请求用它给结束和下次开仓查询加上界。在同一索引快照内，可把 latest、opening、previous close、next opening 和 close 放到同一 GraphQL 操作，读取最邻近的边界并在结果内验证。历史入口可从两次串行 HTTP 缩为一次，同时消除跨两次取数的时间窗口。 [历史 resolver](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/gmsol/tradeHistory/gmsolPositionLifecycle.ts#L27) | **131,072** 个小型事件序列/锚点组合在固定索引快照下返回相同边界。该验证未实际运行新 GraphQL，也未测线上耗时。保持缺开仓、前后两轮交叉拒绝与结束回退。活仓入口的 revision 确认和已复现的过期锚点问题另沿 R07 处理，不能机械改用历史模式。 |
+| R27 | **原编号 · 可落地的组件和 domain 收口** | 提取签名和生命周期的两处取数责任时应同时消掉组件中的 pending/error/retry 转译，不把整块搬成再返回一串低层状态的包装。历史 Action 的选项、选中值、查询输入目前分散声明同组字段，ADL 增量出现了重复标记。用同一个 history filter 类型，由 UI 选项扩充标签和网络可用性；`executedOnly` 同时代表 Solana 能力、禁用 TWAP 和启用 ADL，应在现有筛选入口直接说明网络或支持范围。Chart 的 `query` 只改变 positional 参数形状，移除该转发可直接用已有 envelope。 [组件取数](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/TradeHistory/TradeHistory.tsx#L122) · [筛选](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/TradeHistory/filters/ActionFilter.tsx#L212) · [Chart 转发](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/gmsol/tradingview/createGmsolChartTradesFetcher.ts#L29) | 保留 EVM/Solana 独立选择，保留 per-widget Chart 缓存，只共享经核验的查询/解析规则。SDK 不接收 React/SWR 类型。暂不新建通用历史状态机。 |
+| R18、R21、R28 | **原编号 · 可执行删减** | R18：Solana execution 的仓位价格在返回值处覆盖，MarketDecrease 等分支仍组装后来丢弃的委托价说明。优先在同 formatter 由 execution 分支生成成交价和实际 impact，EVM 分支保留委托阈值与原行为。R21：复用合并树的普通五类订单映射，历史层单列 StopIncrease、Liquidation 和 ADL，并保留运行时未知判断；不可用 Borsh ordinal 替代 UI enum。R28：与范围回撤一并清理未消费常量、Skeleton 公共出口及 locale 条目。 | 不扩共享订单 enum 以表达后端历史特有类别，不能把 ADL 直接等同普通减仓，也不要用删除阈值展示换取代码减少。用现有 EVM/Solana formatter 绝对金额、ADL 独立分类和缺字段用例分别证明。 |
+
+### 保留的设计与实施顺序
+
+| 经验与规则 | 当前触发 | 真实消费者 | 判断 |
+| --- | --- | --- | --- |
+| RL-01 的调用方和状态归属 | 只读历史分页、可见页签名、共享交互 | Trades、Share、Chart | **先删有证据的冗余。** R30/R31 可在局部一起收口，后续用真实 Hook 检查首批刷新和失败游标。撤回的同步签名路径不再为已延期 CSV 保留。 |
+| RL-02/RL-04 的缓存正确性 | 后续批次入库、空页、失败重试、钱包和筛选变化 | 表格、页码和继续按钮 | **继续 R06/R08/R10/R25。** SWR 缓存按请求范围保留，后页可重试，已加载健康行应继续显示。位置和 Swap 的失败隔离不能为了合并查询或删分支而改成一处失败全页失败。 |
+| RL-01/RL-06 的精确复用 | 执行价、订单种类、仓位复用 | formatter、单仓导航、图表 | **区分协议事实和 UI 形状。** 可复用共享金额和状态规则，历史开平区间与活仓 revision 保持各自证明。继续 R07/R18/R21/R24/R27。 |
+| RL-05/RL-07 的验证和最终需求 | 本期仅成交，范围回退及新候选 | 个人 Trades、EVM 导出、review | **对照当前需求。** TRD-397 保留原实现引用，当前 PR 只需承担实际消费者。新增候选以定向行为证据衡量，浏览器和真实 SQD 仍需在实施后复验。 |
+
+本轮候选同时应用 R30/R31 时，adapter 从 **431 行减到 398 行**。该数字是临时原型观测，主要收益是移除两组无人使用的执行分支和一次无效筛选，而不是压缩代码格式。仅操作临时文件及个人记录，临时文件已清理。R32 的状态接线、R07 的新 GraphQL 和 R27 的收口方案尚未改业务或运行真实浏览器；上一轮合并树证据仍有效。不要由本轮专项判断覆盖第五轮的正确性、数据覆盖与 Audit 结论。
