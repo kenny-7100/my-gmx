@@ -1,5 +1,7 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
+
 ## 历史 GT VIP 折扣拆分（2026-12-16）
 
 Kenny 与 Chloe 确认将历史 GT VIP 折扣移出本期验收。该项已迁到 [TRD-397](https://linear.app/gmx-io/issue/TRD-397/complete-deferred-solana-trades-functionality)，原 [TRD-89](https://linear.app/gmx-io/issue/TRD-89) 验收正文已更新引用。后续确认延期的 Trades 功能可以加入 TRD-397。
