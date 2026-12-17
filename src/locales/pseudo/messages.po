@@ -14603,10 +14603,6 @@ msgstr ""
 msgid "Success"
 msgstr ""
 
-#: src/components/TradeHistory/TradeHistory.tsx
-msgid "Load more trades"
-msgstr ""
-
 #: src/components/TradeHistory/TradeHistoryRow/utils/position.ts
 msgid "Net margin change"
 msgstr ""
@@ -14614,4 +14610,8 @@ msgstr ""
 #: src/components/TradeHistory/TradeHistoryRow/utils/position.ts
 #: src/components/TradeHistory/filters/ActionFilter.tsx
 msgid "Auto-Deleveraging"
+msgstr ""
+
+#: src/components/TradeHistory/TradeHistory.tsx
+msgid "Some trade history is unavailable"
 msgstr ""

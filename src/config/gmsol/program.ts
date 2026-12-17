@@ -1,6 +1,5 @@
 export const GMSOL_STORE_PROGRAM_ID = "Gmso1uvJnLbawvw7yezdfCDcPydwW2s2iqG3w6MDucLo";
 export const GMSOL_STORE_ADDRESS = "CTDLvGGXnoxvqLyTpGzdGLg9pD6JexKxKXSV8tqqo8bN";
-export const GMSOL_GT_DECIMALS = 7;
 
 // Do not import @solana-program/system: the application build stubs that package.
 export const SOLANA_SYSTEM_PROGRAM_ID = "11111111111111111111111111111111";
