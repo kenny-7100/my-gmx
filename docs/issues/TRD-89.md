@@ -195,3 +195,7 @@ Kenny 同意先本地验收仅展示已执行仓位成交和独立 Swap 的方�
 ### 订单历史查询性能根因定位（2026-12-17）
 
 同一 QA 钱包分别查询 `orderUpdateds` 的建单和改单（`isCreate=true/false`，原 100 条上限），均在 15 秒内未收到响应。单笔撤单前快照（按 owner、store、order 和 id 范围倒序取 1 条）也超时。原撤单事件查询约 1.62 秒返回 20 条。三类活动的慢路径集中于 order_updated，撤单原实现每笔快照一个 GraphQL alias，合并传输仍需进行多次查找。官方 SQD HEAD `360cbc893171b65c1609cbadfaaff011a2a882d6` 的 core migration 仅为 order_updated 定义 id 主键，未见 owner、store 或 order 查询索引。order_removed 有 owner/order 索引，trade_event 有 user/id 复合索引。缺少匹配查询的索引是当前有代码与线上现象支持的主要假设，生产实际索引、扫描与等待情况仍须 SQD 侧确认执行计划。[SQD migration](https://github.com/gmsol-labs/gmtrade-sqd/blob/360cbc893171b65c1609cbadfaaff011a2a882d6/squids/core/db/migrations/1796106599267-Data.js#L164)
+
+### 订单操作历史拆分确认（2026-12-17）
+
+Kenny 转达 Chloe 已同意将建单、改单和撤单历史移出本期，以免 GMTrade SQD 的订单更新和撤单快照查询拖慢 All Time 翻页。已更新 [TRD-89](https://linear.app/gmx-io/issue/TRD-89) 的范围、验收条件和例外说明。本期 Trades 与 GMX 详细 CSV 覆盖已执行交易。三类订单操作与此前延期的历史 GT VIP 折扣统一由 [TRD-397](https://linear.app/gmx-io/issue/TRD-397) 跟进，已在其中补充展示、导出、长历史分页及撤单快照验收条件。本轮仅更新需求和记录。
