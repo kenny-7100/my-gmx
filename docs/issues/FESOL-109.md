@@ -1,5 +1,15 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## 每日讨论文档现状核验（2026-12-17，北京时间）
+
+在聊天交付中文版。[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15) 线上最后更新为 12 月 14 日 14:06，顶部更新了 GT 交接，主表仍是 12 月 8 日快照。[TRD-101](https://linear.app/gmx-io/issue/TRD-101) 将 12 月 10 日列为历史目标，12 月 14–18 日当周的公开 Trade beta 仍以范围、组合 QA、API 验收和明确启用决定为条件。未编辑线上文档。
+
+- 实时 Cycle 3 项目分页结束，共 35 条。排除旧产品 [TRD-394](https://linear.app/gmx-io/issue/TRD-394)（GMTrade 标签），统一版共 34 条：10 Todo、7 In Progress、11 In Review、1 In Test、5 Ready to Merge。五条 Ready to Merge 共用的 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 已于 12 月 14 日 18:38 合入 release（2155cc0），包含先合入交易集成分支的 [#3424](https://github.com/gmx-io/gmx-interface/pull/3424)。TRD-158 本身仍 In Review。TRD-222 已取消独立跟踪，保护仍在各流程。Swap [#3377](https://github.com/gmx-io/gmx-interface/pull/3377) 于 12 月 15 日 20:09 合入 release（85f82ac），TRD-110 为 In Test。
+- [组合 QA #3469](https://github.com/gmx-io/gmx-interface/pull/3469) 已在 85f82ac 上集成 Swap，当前 head 0c8ffeba4，Playwright Component Tests 失败。PR 正文记录的 466 项定向用例通过属于早期 5677542eba。候选版本实钱包、EVM 回归、部署启用均未在本轮验证。TRD-107/108/109 仍由 Divhead 跟踪，API [#417](https://github.com/gmx-io/gmx-api/pull/417) 合入 main 的钱包 OpenAPI 修复不能证明运行版本及 consumer/受控交易验收。
+- 12 月 15 日总计划的 PR review 叙述需与实时状态对照：自动 Funding [#3464](https://github.com/gmx-io/gmx-interface/pull/3464) 与路由付款 [#3466](https://github.com/gmx-io/gmx-interface/pull/3466) 均已获代码批准，尚未合入，是否将路由纳入 beta 及组合实测仍待确认。成交历史 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 已补订单记录、CSV 和生命周期入口，仍 Changes Requested。TRD-381 手动领取未分配，beta 仍须确认 GMTrade 可领取路径。TRD-362 的 Solana [#3479](https://github.com/gmx-io/gmx-interface/pull/3479) 为 mock Draft，协议上线日期及 Solana delay 值未获确认。
+- GT 后端 [TRD-312](https://linear.app/gmx-io/issue/TRD-312) 12 月 17 日已改由 Sulliven 负责，仍 Todo。设计评审补了共同 UTC cutoff、无铸造与缺数区分、刷新失败时保持最后已验证 cutoff。现有 PR 列表与编号搜索未找到该接口实现。TRD-309/310/311 仍是 Divhead/Todo，前端分别为 TRD-345（Kenny）、TRD-342（Sulliven）、TRD-343（Sulliven）。TRD-344 仍是 Sulliven/Todo，依赖 312。TRD-115 以晚于逐条快照的 12 月 17 日周期结果为准，已进入 In Progress。
+- 交付主表的十项 Cycle 1 仍为 Done，TRD-136 对应 Draft playground [#3318](https://github.com/gmx-io/gmx-interface/pull/3318)。GMTrade 的 TRD-157 仍 Kenny/Refining，旧前端 [#1108](https://github.com/gmsol-labs/gmx-solana-interface/pull/1108) 已合 main。来源为实时 Linear 文档、需求/部分最新讨论、项目周期列表及 GitHub PR 元数据，未执行产品测试、交易或部署。
+
 ## TRD-101 补充周期当前进度（2026-12-08）
 
 按用户要求在各cycle主要工作说明下、issue列表前增加简短当前进度。实时核对项目全部95条、分页结束：Cycle 1为14 Done/2 Duplicate；Cycle 2为5 In Test/7 In Review/4 In Progress/1 Done/1 Duplicate；Cycle 3为内嵌钱包In Progress、其余10 Todo；Cycle 4为空。正文标明12月8日快照，Cycle 1基础任务关闭不等于交易整体验收；Cycle 2仍待release验收。保存后独立回读确认四段进度存在，全文issue引用未改变；本轮未重新核验GitHub/部署，沿用同阶段已核实的验收边界。
