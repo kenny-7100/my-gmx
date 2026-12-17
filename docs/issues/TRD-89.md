@@ -215,3 +215,7 @@ Linear 已确认仅交付已执行交易。GitHub [#3468](https://github.com/gmx
 按 Kenny 决定，将 Solana Trades 的整个导出范围从 [TRD-89](https://linear.app/gmx-io/issue/TRD-89) 移到 [TRD-397](TRD-397.md)，包括已执行活动的 GMX 详细 CSV。已更新并回读两张 Linear 工单。TRD-89 保留已执行活动展示、筛选、分页及单仓历史导航。#3468 的现有实现可供后续承接，当前 GitHub 和 QA 预览仍包含导出入口。
 
 后续按 Kenny 追问，已从 Solana Trades 撤下 CSV 按钮、弹窗及专用导出实现，原实现提交继续由 TRD-397 引用。需求分支签名提交 `bf9fa6b439`，交付 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 签名提交 `abf2331f12`，已推送并更新 PR 范围。交付目录 55 项定向测试、ESLint 和 diff 检查通过。#3469 QA 预览尚未同步该版本。
+
+### 单仓历史浏览器验收（2026-12-17）
+
+在 Kenny Chrome 已打开的 localhost:3029/trade，确认 Vite 运行 #3468 交付目录 `abf2331f12`。使用现有已连接的 Solana QA 钱包，从 Trades 分别打开两组 GMX/USD Long 的单仓历史。第一组仅显示周二 15:32 加仓和 15:33 减仓，第二组仅显示周二 15:30 的加仓和减仓。两次均出现单仓筛选栏，清除筛选后恢复全账户 Trades，首页 25 条且 Next 可用。当前钱包 Positions 为 0，本次仅验证 Trades 成交入口，活仓 Positions 菜单入口未做浏览器验证。
