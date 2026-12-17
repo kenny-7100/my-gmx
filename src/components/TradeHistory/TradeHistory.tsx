@@ -468,12 +468,7 @@ export function TradeHistory(p: Props) {
         )}
       </TableScrollFadeContainer>
 
-      <BottomTablePagination
-        page={currentPage}
-        pageCount={pageCount}
-        onPageChange={setCurrentPage}
-        hideEdgeButtons={isSolana}
-      />
+      <BottomTablePagination page={currentPage} pageCount={pageCount} onPageChange={setCurrentPage} />
     </div>
   );
 }
