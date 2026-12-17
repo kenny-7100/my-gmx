@@ -199,3 +199,7 @@ Kenny 同意先本地验收仅展示已执行仓位成交和独立 Swap 的方�
 ### 订单操作历史拆分确认（2026-12-17）
 
 Kenny 转达 Chloe 已同意将建单、改单和撤单历史移出本期，以免 GMTrade SQD 的订单更新和撤单快照查询拖慢 All Time 翻页。已更新 [TRD-89](https://linear.app/gmx-io/issue/TRD-89) 的范围、验收条件和例外说明。本期 Trades 与 GMX 详细 CSV 覆盖已执行交易。三类订单操作与此前延期的历史 GT VIP 折扣统一由 [TRD-397](https://linear.app/gmx-io/issue/TRD-397) 跟进，已在其中补充展示、导出、长历史分页及撤单快照验收条件。本轮仅更新需求和记录。
+
+### 本地与远端版本核对（2026-12-17）
+
+Linear 已确认仅交付已执行交易。GitHub [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 仍为 `41b89d8144`，正文和代码仍包含建单、改单、撤单，Divhead 的 Changes Requested 尚未解除。远端 [QA #3469](https://github.com/gmx-io/gmx-interface/pull/3469) 为 `0c8ffeba41`，同样仍包含订单活动。本地交付分支领先三个已签名提交 `e911e44d84`、`d7bd810759`、`329d940079`，与需求线对应补丁一致。Kenny 的性能反馈仅适用于本地 `329d940079`，两处远端预览均未包含该版本。发布该版本后仍需以相应 head 验证 All Time、详细 CSV 和单仓历史，更新 PR 范围并复审。
