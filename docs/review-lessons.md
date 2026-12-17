@@ -81,6 +81,8 @@
 
 **同一索引事件的纯解码可独立于读取策略复用（2026-12-15，TRD-89）：** 同一 `TradeEvent` 供图表标记和个人 Trades 消费时，先对照协议位序和 SDK 单位原语，再用两条生产 mapper 从同一事件断言方向和绝对价格。合法值等价及非法输入的实际分歧分别取证。复用 flags 解码和价格转换时仍按消费者保留时间窗、仓位生命周期、分页和失败展示。见 [PR 3468 R24](pr-3468-review-findings.md#第四轮维护性专项自检)。
 
+**无限页的新鲜度和失败恢复查实际页请求（2026-12-17，TRD-89）：** SWR Infinite 在关闭 `revalidateFirstPage` 后可以复用首批缓存，普通刷新触发不证明重新读取；启用该开关又可能在每次续查时读取首批。用生产 hook 在同 scope 注入新记录，断言最终行变化；在后页失败时同时断言健康首批的请求次数。页外关联异步到达时用 SWR 可逐字段比较的普通对象，避免同一键的 Map 内容变化未传播。见 [#3468 实施记录](pr-3468-review-findings.md#增量问题实施决策)。
+
 **维护性review要给能落地的删减边界（2026-12-03，TRD-116第九轮）：** 先比较真实owner的输入/单位/未知与失败语义，再建议复用。Pools费用/rent读取可承接已有Solana成本入口，PDA/ATA包装可接已有原语，但Token-2022不能套Classic-only helper，Storage吞异常不能替代fail-closed pending/floor，向上/向下舍入的同名minimum也不能机械合并。跨runtime/controller的一个副作用只保留一个owner；memo依赖整个新快照时，输入或周期render仍可能反复构造WASM，先缩窄实际依赖而非共享可变simulator。对照/探针支持局部简化不等于已经修复、量化性能或验证新上游组合。具体来源、已复现的双刷新/重算与最小方案见[第九轮维护性review](trd-116-review-findings.md#第九轮维护性架构复用与局部精简)；此前PDA建议只补证，不重复登记。
 
 **2026-12-04 TRD-158精简补证：** 同一事实复用优先于再次轮询：余额为0不能推导ATA缺失，可在原解码快照保留初始化事实供Max；GMSOL user PDA仍归domain，不能为合并请求让generic balances依赖协议布局。原因与已发生效果正交时，删重复枚举、保留独立原因和准备恢复，比叠加UI互斥条件更直接；120组合真实classifier/DOM/WSOL差分先证明候选可行；后续已在原需求线实施，余额/Max实际hook和错误降级恢复另有组合验证。复用RPC helper还要逐项核对caller RPC与全局RPC、signal/timeout和slot floor，不能只看同名method/相同encoding。见[维护性专项及证据](trd-158-review-findings.md#第三轮维护性架构复用与精简验证2026-12-04)，在R005/R012/R013原编号接续，不重复报问题。
