@@ -1,5 +1,11 @@
 # TRD-90 — Solana Claims
 
+## 最新复审状态（2026-12-17）
+
+[#3464](https://github.com/gmx-io/gmx-interface/pull/3464) 当前 head `08b1f62f4f`，Divhead 已批准，PR 尚未合并。复查 GitHub、QA #3469 和 Linear，未发现新增反馈。Rainer 提到的空筛选时 Market 控件消失，Tano 已在此版本的 Arbitrum 和 Solana 预览复测。Divhead 要求核对的自动结算、余额刷新及 Claims 入账，已在 QA `5677542eba` 的 Solana 主网全平样本完成并回复。[批准](https://github.com/gmx-io/gmx-interface/pull/3464#pullrequestreview-6347677354) · [筛选复测](https://github.com/gmx-io/gmx-interface/pull/3464#issuecomment-7727439871) · [主网验证回复](https://github.com/gmx-io/gmx-interface/pull/3464#issuecomment-7767095458)
+
+Auto Claimed 每 60 秒重新扫全历史是 Divhead 已提出的非阻塞性能项。下方本地优化仅减少每页字段，尚未进入 #3464，也仍保留全历史扫描。跳过重读需先确认能覆盖历史数据更正或补录的 SQD 版本契约。[原反馈](https://github.com/gmx-io/gmx-interface/pull/3464#pullrequestreview-6347886665) · [当前回复](https://github.com/gmx-io/gmx-interface/pull/3464#issuecomment-7767681756)
+
 ## 执行目标：降低 Auto Claimed 前端刷新开销（2026-12-16）
 
 按 Kenny 要求，撤回此前自行选定的 5 分钟刷新间隔，恢复每 60 秒校准一次。汇总查询只返回游标、short-token 数量和执行价，按全 Store 市场范围逐笔舍入后累加。此改动降低单次全扫的响应体积，每轮分页请求数与原来相同。可靠地判断历史无变化并跳过重读，仍需要确认 SQD 的快照版本或更正契约。[Divhead 的性能反馈](https://github.com/gmx-io/gmx-interface/pull/3464#pullrequestreview-6347886665)
