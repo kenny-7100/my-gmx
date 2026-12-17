@@ -274,3 +274,8 @@ Kenny 已连接 FARTCOIN 样本观察地址 `EpMMbNoporsT9bBsLPNd3uoPgpi2XzEeVy6
 2026-12-17 分页取舍已写入 [TRD-89 验收条件的 Solana Exceptions](https://linear.app/gmx-io/issue/TRD-89/support-solana-trades-in-gmx)。本地预览尝试显示首尾按钮，点击尾页只跳到当时已加载的第 3 页，仍有更早记录可按游标读取。Kenny 确认撤销该预览改动，Solana Trades 保留上一页、已加载页码和下一页。
 
 2026-12-17 QA 集成同步：将 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 从 `41b89d8144` 后到 `4717e758b6` 的 8 个业务提交按原顺序签名转入 [QA #3469](https://github.com/gmx-io/gmx-interface/pull/3469)，远端新 head 为 `e3229eaedd`。逐提交补丁一致，目标目录 111 项定向测试、App 类型检查、改动文件 ESLint 和 Lingui 编译通过。已更新 QA PR 来源版本、Trades 范围和验收清单。浏览器验收以该 QA 版本的预览为准。
+
+
+## Cycle 2 / Cycle 3 现状复核（2026-12-17）
+
+当前 #3468 已含 ADL、Action 筛选和仓位生命周期查询，仍请求修改，Audit 失败且与 release 冲突。TRD-397 接手订单活动、完整 CSV 与历史 GT VIP 折扣，当前验收重点是已执行记录覆盖及金额对账。 [两周期现状与证据](../solana-cycles-2-3-2026-12-17.md)
