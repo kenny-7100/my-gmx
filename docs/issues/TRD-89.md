@@ -266,3 +266,5 @@ Kenny 已连接 FARTCOIN 样本观察地址 `EpMMbNoporsT9bBsLPNd3uoPgpi2XzEeVy6
 ### 增量 review 处置（2026-12-17）
 
 以 `bd17867861..f22d1ae16e` 的 19 个提交为范围，对 R01–R33 逐项保留用户影响、工程量、取舍和搁置代价。提交 [a04c17f3db](https://github.com/gmx-io/gmx-interface/commit/a04c17f3db) 补成交首批刷新、定向重试、部分结果告知、签名恢复、固定活仓快照及图表坏行隔离，并简化固定批合并和无消费者代码。稀疏筛选按 Action 跳过无关来源，自动续查总量限额因继续行为回归留待后续验证。交付目录 111 项定向回归通过，类型、lint、Lingui 与生产只读 anchor 校验通过。全量 CI 和浏览器不计入本轮证据。详见[问题记录](../pr-3468-review-findings.md#增量问题实施决策)。
+
+2026-12-17 后续决定：按 Kenny 要求，Solana Trades 移除部分历史提示、加载错误提示和手动 Retry，使用 EVM 的普通空态文案。已有成交继续展示，活仓索引查询失败时允许有限的后台重试。见 [#3468 交付提交](https://github.com/gmx-io/gmx-interface/commit/4717e758b6)。
