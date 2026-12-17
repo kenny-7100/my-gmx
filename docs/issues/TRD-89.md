@@ -203,3 +203,7 @@ Kenny 转达 Chloe 已同意将建单、改单和撤单历史移出本期，以�
 ### 本地与远端版本核对（2026-12-17）
 
 Linear 已确认仅交付已执行交易。GitHub [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 仍为 `41b89d8144`，正文和代码仍包含建单、改单、撤单，Divhead 的 Changes Requested 尚未解除。远端 [QA #3469](https://github.com/gmx-io/gmx-interface/pull/3469) 为 `0c8ffeba41`，同样仍包含订单活动。本地交付分支领先三个已签名提交 `e911e44d84`、`d7bd810759`、`329d940079`，与需求线对应补丁一致。Kenny 的性能反馈仅适用于本地 `329d940079`，两处远端预览均未包含该版本。发布该版本后仍需以相应 head 验证 All Time、详细 CSV 和单仓历史，更新 PR 范围并复审。
+
+### Trades CSV 与 EVM 对照（2026-12-17）
+
+核对 #3468 `41b89d8144` 和本地仅成交版 `329d940079`。Solana 使用相同 GMX detailed CSV 表头及导出弹窗，支持钱包、日期、市场和方向、单仓生命周期及跨游标导出。Solana 不提供 EVM 的 Koinly、CoinTracker、CoinLedger、按 Action 筛选或全账户导出。Solana 只生成 action 行，净结算、资金流拆行及部分费用字段未映射。适配器已计算 Trades 所用历史净 funding USD，但 CSV 未写入 `funding_fee_usd`，需核对导出口径并确认字段缺失。建单、改单、撤单和历史 VIP 的延期有 Linear 记录。其他差异未获同等延期确认。真实钱包的 All Time 导出和逐笔对账仍待验收。
