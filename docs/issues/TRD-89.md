@@ -272,3 +272,5 @@ Kenny 已连接 FARTCOIN 样本观察地址 `EpMMbNoporsT9bBsLPNd3uoPgpi2XzEeVy6
 2026-12-17 后续决定：按 Kenny 要求，Solana Trades 移除部分历史提示、加载错误提示和手动 Retry，使用 EVM 的普通空态文案。已有成交继续展示，活仓索引查询失败时允许有限的后台重试。见 [#3468 交付提交](https://github.com/gmx-io/gmx-interface/commit/4717e758b6)。
 
 2026-12-17 分页取舍已写入 [TRD-89 验收条件的 Solana Exceptions](https://linear.app/gmx-io/issue/TRD-89/support-solana-trades-in-gmx)。本地预览尝试显示首尾按钮，点击尾页只跳到当时已加载的第 3 页，仍有更早记录可按游标读取。Kenny 确认撤销该预览改动，Solana Trades 保留上一页、已加载页码和下一页。
+
+2026-12-17 QA 集成同步：将 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 从 `41b89d8144` 后到 `4717e758b6` 的 8 个业务提交按原顺序签名转入 [QA #3469](https://github.com/gmx-io/gmx-interface/pull/3469)，远端新 head 为 `e3229eaedd`。逐提交补丁一致，目标目录 111 项定向测试、App 类型检查、改动文件 ESLint 和 Lingui 编译通过。已更新 QA PR 来源版本、Trades 范围和验收清单。浏览器验收以该 QA 版本的预览为准。
