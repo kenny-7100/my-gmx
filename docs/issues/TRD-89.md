@@ -191,3 +191,7 @@ Kenny 同意先本地验收仅展示已执行仓位成交和独立 Swap 的方�
 2026-12-17，Kenny 手工复测反馈，当前仅成交版本的 Trades 历史加载速度基本达到预期。复测口径为本地 #3468 验收版本 `329d940079`，覆盖已执行仓位成交和独立 Swap。该反馈未包含新的页面计时、CSV 验收或发布范围决定。
 
 2026-12-17 核对 GMTrade 前端 stable `d771a1725e9f2a43248892d8d8cea7282defe042`。个人 Trades 以 `tradeEvents` 生成行，`orderRemoveds` 只用于关联成交的订单类型。该页面不单列建单、改单或撤单历史。生产 SQD 已有三类事件的样本，完整覆盖仍未验收。[GMTrade Trades 查询与映射](https://github.com/gmsol-labs/gmx-solana-interface/blob/d771a1725e9f2a43248892d8d8cea7282defe042/app/src/hooks/statsHooks/useTradeHistoryData.ts#L83)
+
+### 订单历史查询性能根因定位（2026-12-17）
+
+同一 QA 钱包分别查询 `orderUpdateds` 的建单和改单（`isCreate=true/false`，原 100 条上限），均在 15 秒内未收到响应。单笔撤单前快照（按 owner、store、order 和 id 范围倒序取 1 条）也超时。原撤单事件查询约 1.62 秒返回 20 条。三类活动的慢路径集中于 order_updated，撤单原实现每笔快照一个 GraphQL alias，合并传输仍需进行多次查找。官方 SQD HEAD `360cbc893171b65c1609cbadfaaff011a2a882d6` 的 core migration 仅为 order_updated 定义 id 主键，未见 owner、store 或 order 查询索引。order_removed 有 owner/order 索引，trade_event 有 user/id 复合索引。缺少匹配查询的索引是当前有代码与线上现象支持的主要假设，生产实际索引、扫描与等待情况仍须 SQD 侧确认执行计划。[SQD migration](https://github.com/gmsol-labs/gmtrade-sqd/blob/360cbc893171b65c1609cbadfaaff011a2a882d6/squids/core/db/migrations/1796106599267-Data.js#L164)
