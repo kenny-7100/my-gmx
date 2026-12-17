@@ -209,3 +209,7 @@ Linear 已确认仅交付已执行交易。GitHub [#3468](https://github.com/gmx
 核对 #3468 `41b89d8144` 和本地仅成交版 `329d940079`。Solana 使用相同 GMX detailed CSV 表头及导出弹窗，支持钱包、日期、市场和方向、单仓生命周期及跨游标导出。Solana 不提供 EVM 的 Koinly、CoinTracker、CoinLedger、按 Action 筛选或全账户导出。Solana 只生成 action 行，净结算、资金流拆行及部分费用字段未映射。适配器已计算 Trades 所用历史净 funding USD，但 CSV 未写入 `funding_fee_usd`，需核对导出口径并确认字段缺失。建单、改单、撤单和历史 VIP 的延期有 Linear 记录。其他差异未获同等延期确认。真实钱包的 All Time 导出和逐笔对账仍待验收。
 
 从导出契约看，Solana 没有独立的 CSV 格式或专属列。独立生成器适配 SQD 游标和事件，复用 GMX 表头、版本、弹窗、格式化及序列化。Solana 特有的索引提示与 `-partial.csv` 文件名是可用性反馈。另有共享字段语义待修正：Solana 普通增减仓的 `collateral_delta_amount` 来自仓位抵押余额的前后差额并经过方向转换，EVM 同列使用订单的 `initialCollateralDeltaAmount`。Solana Trades 表格已显式区分净保证金变化，CSV 仍用同一列名。继续沿共享格式实现时先核对原始字段和列契约，不能把净变化当作用户实际转账。
+
+### 整体延期 Solana Trades 导出（2026-12-17）
+
+按 Kenny 决定，将 Solana Trades 的整个导出范围从 [TRD-89](https://linear.app/gmx-io/issue/TRD-89) 移到 [TRD-397](TRD-397.md)，包括已执行活动的 GMX 详细 CSV。已更新并回读两张 Linear 工单。TRD-89 保留已执行活动展示、筛选、分页及单仓历史导航。#3468 的现有实现可供后续承接，当前 GitHub 和 QA 预览仍包含导出入口。
