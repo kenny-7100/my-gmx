@@ -243,3 +243,7 @@ Linear 已确认仅交付已执行交易。GitHub [#3468](https://github.com/gmx
 ### ADL 真实地址浏览器复测（2026-12-17）
 
 Kenny 已连接 FARTCOIN 样本观察地址 `EpMMbNoporsT9bBsLPNd3uoPgpi2XzEeVy6qRghf8Qar`。在 Kenny Chrome 的 localhost:3029/trade（交付目录 `f22d1ae16e`）核验：All Time 默认列表中 ADL 与普通成交混排；Action 选择 Auto-Deleveraging 后仅显示 4 笔 FARTCOIN/USD Long ADL，已知两笔对应北京时间 9 月 23 日 09:18 和 07:21，减仓额分别为 16.07 与 18.64 美元，两条 Solscan 链接与生产样本一致。清除后改选 Market Decrease，显示 6 条普通减仓且无 ADL。最终恢复 Auto-Deleveraging 筛选并关闭下拉。此账户的结果未触发多页，本轮没有做浏览器跨页性能计时。
+
+### All Time 远端版本复核（2026-12-17）
+
+按 Kenny 要求重新核对 Rainer 在 #3464 的 2025 年 Trades 反馈。#3468 远端 `f22d1ae16e` 包含游标预取和仅成交改动。按该提交的主查询与合并游标重放原 QA 地址，无日期下限，前三批 100、100、77 条，用时 1.11、2.17、0.78 秒，第三批含 11 条 2025 年仓位事件，最早 2025-09-03 15:42:45 UTC，签名匹配此前 Solscan 样本。此轮验证查询层，未在 #3468 浏览器预览重跑连续翻页，也未核对该钱包全历史覆盖。#3469 当前仍为 `0c8ffeba41`。
