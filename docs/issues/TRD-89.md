@@ -239,3 +239,7 @@ Linear 已确认仅交付已执行交易。GitHub [#3468](https://github.com/gmx
 ### ADL 只读验收地址（2026-12-17）
 
 重新用生产 SQD 核对三个已支持市场样本的 owner、TradeEvent、AutoDeleveraging kind 和交易签名。FARTCOIN/USD 多仓地址 `EpMMbNoporsT9bBsLPNd3uoPgpi2XzEeVy6qRghf8Qar` 有两笔，发生于 2026-09-22 23:21:11 UTC 与 2026-09-23 01:18:59 UTC。[第一笔](https://solscan.io/tx/uAys5N7t7MGnVZRzLV2VrhvdYUgeWzUFtiXeaDAGPzwpS9dXKYEjaPyX8osnmPT35yFPK5fpfVeeViZqapga4LH) · [第二笔](https://solscan.io/tx/Vq2oD6RTFu58nbLq4aouQg41JYZ2BqctE8ZFmhWHbpgdJ2r5jArP5f4CbnSYf5sBr1uKs7w1L9hcmFuQTYmC585)。备用 ZEC/USD 多仓地址 `CFcF3nDUwJeyU6U3XKhZ4VsQkSsihBT2reA6wFBe2sea` 有 2026-09-23 10:56:19 UTC 的[样本](https://solscan.io/tx/4yWyumuy8wZX21jGwXK1zHHrdP2w5n4MWkcJ8TvFm5XyjYQVS2GL9XLC45CN7jr9CeSp9t19zr33HU7C2jvmtRNH)。当前 /trade 以已连接钱包读取个人历史，公开地址不能直接在该页输入；Trader Profile 只接受 EVM 地址。页面复测可在本地给 Trades 历史消费者注入公开查询账户，避免改动钱包会话。
+
+### ADL 真实地址浏览器复测（2026-12-17）
+
+Kenny 已连接 FARTCOIN 样本观察地址 `EpMMbNoporsT9bBsLPNd3uoPgpi2XzEeVy6qRghf8Qar`。在 Kenny Chrome 的 localhost:3029/trade（交付目录 `f22d1ae16e`）核验：All Time 默认列表中 ADL 与普通成交混排；Action 选择 Auto-Deleveraging 后仅显示 4 笔 FARTCOIN/USD Long ADL，已知两笔对应北京时间 9 月 23 日 09:18 和 07:21，减仓额分别为 16.07 与 18.64 美元，两条 Solscan 链接与生产样本一致。清除后改选 Market Decrease，显示 6 条普通减仓且无 ADL。最终恢复 Auto-Deleveraging 筛选并关闭下拉。此账户的结果未触发多页，本轮没有做浏览器跨页性能计时。
