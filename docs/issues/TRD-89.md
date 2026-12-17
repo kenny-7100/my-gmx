@@ -219,3 +219,7 @@ Linear 已确认仅交付已执行交易。GitHub [#3468](https://github.com/gmx
 ### 单仓历史浏览器验收（2026-12-17）
 
 在 Kenny Chrome 已打开的 localhost:3029/trade，确认 Vite 运行 #3468 交付目录 `abf2331f12`。使用现有已连接的 Solana QA 钱包，从 Trades 分别打开两组 GMX/USD Long 的单仓历史。第一组仅显示周二 15:32 加仓和 15:33 减仓，第二组仅显示周二 15:30 的加仓和减仓。两次均出现单仓筛选栏，清除筛选后恢复全账户 Trades，首页 25 条且 Next 可用。当前钱包 Positions 为 0，本次仅验证 Trades 成交入口，活仓 Positions 菜单入口未做浏览器验证。
+
+### Solana Action 筛选（2026-12-17）
+
+按 Kenny 要求在本地实现 Solana Trades Action 筛选，复用 EVM 下拉、分组、多选、搜索和清除。选项覆盖已支持的执行类型，沿用 EVM 的零 size 区分普通增减仓与保证金存取。条件进入历史请求和分页缓存键，与日期、市场、方向、单仓范围组合。空批仍保留游标。开发 `09143cb292`，本地交付 `421e73b914`。开发定向 70 项、交付定向 35 项与 ESLint 通过。Kenny Chrome 当前钱包选择 Market Decrease 后首页 25 条均为减仓，清除恢复含加仓的列表。保留菜单打开供 Kenny 查看。此切片为本地验收，尚未进入 GitHub #3468 或 #3469。
