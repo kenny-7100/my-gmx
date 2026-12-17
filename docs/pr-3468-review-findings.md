@@ -158,3 +158,50 @@
 | R24 | 真。合法输入等价，非法负价格处理分叉。 | 实施。共用事件 flags 解码和既有 SDK 价格单位校验，保持 Chart 的 range/cache。 | 9 行纯 helper 加既有调用点替换。合法值风险低；坏价格采用 SDK 明确错误。延期可能让同笔历史出现跨视图单位或方向漂移。 |
 
 原需求分支的签名提交为 `ffb9581728`，release 对应签名提交为 `e983b3759b`，range-diff 显示补丁等价。增量生产 TypeScript 为 +302/−266（净增 36），测试为 +208/−17，locale 为 +99/−59。开发目录 208 个用例通过（相同 104 项在两个 Vitest project 中运行），交付目录 104 项通过。现有生产浏览器验证归初始 head；新 head 完成 SDK 声明、App/Landing 类型、变更文件 ESLint/Prettier、断言和 locale 编译。业务 PR 保留 Draft。仍待正式验收对齐的条目以上表为准。
+
+## 第五轮目标深度复审（2026-12-17）
+
+**结论：需修改。** 对象为 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 `f22d1ae16e`，主审区间是上次完整自审 `bd17867861` 至该 head 的 19 个提交、40 个文件。Divhead 的正式评审绑定 `61627e1992`，覆盖其中早期版本。GitHub 记录在当前 head 的 Kenny COMMENTED 来自反馈回复。同轮核对当前 release `fad071b383` 的 GitHub 合并树 `44624729fe`，父提交为该 release 和本轮 head。合并差异为 39 个文件，与 PR head 的 Trades、Pagination、生命周期查询、页面入口及历史 SDK 类型一致。上游有 SWR 重试策略、市场配置和交易通知改动，已核对相关消费者，未在合并树重新做浏览器验证。风险 T2，涉及有符号财务展示、共享 Hook 与缓存。此次仅记录审查及验证。
+
+### 复审问题记录表
+
+依据当前最终树去重。R01–R24 中仍影响交付的原问题在本表接续。独立问题从 R25 起。严重度衡量实际影响，验证缺口和结构建议保留对应类别。
+
+| ID | 严重度与状态 | 触发、证据与用户影响 | 最小收口 |
+| --- | --- | --- | --- |
+| R25 | **高 · 新发现 · 复现** | Solana 首批历史可以持续陈旧。签名后台化提交同时设置 `revalidateFirstPage: false`。SWR 2.x 在普通轮询或重新聚焦时会进入 infinite fetcher，但有缓存且没有显式 `mutate` 的页会直接复用。订单状态回调也没有刷新这条历史。真实 Hook、真实 SWR、模拟索引的探针先显示 `old`，索引随后提供 `new,old`，多个刷新周期后页面仍显示 `old`。空缓存也可能继续显示无成交。现有“续页时不要重复拉首批”的测试无法区分普通刷新。 [Hook](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/synthetics/tradeHistory/useTradeHistory.ts#L200) | 分开处理首批刷新和向后翻页，继续复用健康旧页。验证同 owner 有新 fill、空历史随后首次有成交、向后翻页不重复查首批，以及切钱包时旧结果不覆盖当前列表。首批变化时要同时验证旧游标链的衔接。 |
+| R06 | **高 · 原编号 · 局部修复仍有缺口** | 坏 position row 不再摧毁健康同批结果，但当一类关联查询失败且另一类成功、或市场元数据缺失时，处理会推进游标并仅保留 `isPartial`。表格有任意健康行时完全忽略 `isPartial`。空页耗尽时显示通用失败，但 Retry 只在 `historyError` 存在时出现。现有测试已能构造健康行加缺关联行，最终 UI 分支只在空页消费标记。已知旧市场缺覆盖见 R05，跨交易 Swap 见 R09。 [适配器](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L332) · [最终空态](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/TradeHistory/TradeHistory.tsx#L463) | 保持可读行和当前分页。将索引覆盖不足与可重试关联失败明确传给 UI，用现有错误反馈位置表达状态。Kenny 之前要求减少分页区按钮和插入提示，具体提示位置需要沿用约定的界面方式。补健康行混合缺失、筛选后空页、关联恢复三个断言。 |
+| R10 | **中 · 原编号 · 复现** | 单次 adapter 查询有扫描预算，组件预取仍会串行读完整个稀疏账户。Action 筛选在映射后执行，稀疏批次期间 `pageCount < currentPage + 2` 恒成立。探针只在首批返回一个可见行，随后十批均为空，在未翻页时发出 11 批请求。工作流可在长钱包上重现原先的等待累加。 [预取](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/TradeHistory/usePrefetchTradeHistory.ts#L11) · [筛选位置](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L371) | 定义用户继续请求和有限自动预取的边界，保留游标与已加载行。可推到 SQD 的筛选按字段和混合游标证据决定。Action 当前仍会读取仓位与 Swap 两个来源，确定只需要其中一类时可先缩小来源。验证少量空批可跨过、密集后页能继续、历史长度增长时自动成本有界。 |
+| R07 | **中 · 原编号 · 复现活仓重试边界** | Trades 的已成交入口已用浏览器验证开平两轮；活仓入口另有时序风险。点击时固化 `tradeId/updatedAtSlot`，resolver 只查最新事件并要求完全等于点击快照。如果索引在请求到达前已从 slot 90 移到 91，即便是同一轮，Retry 仍对旧 anchor 重查最新事件，持续失败。真实 resolver 探针验证两次旧 anchor 均失败，重新取 slot 91 才成功。错误隔离保护没有回退到钱包全量历史。 [选择与重试](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/TradeHistory/TradeHistory.tsx#L109) · [活仓边界](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/gmsol/tradeHistory/gmsolPositionLifecycle.ts#L40) | 优先核对能否按点击快照查历史锚点。若需更新锚点，先证明仍为同一生命周期，遇关闭重开时提示重新选择。用活仓、索引落后及索引超前、重开反例覆盖真实入口。 |
+| R08 | **中 · 原编号 · 错误可见，重试仍可放大** | 后页整批失败现在有提示、旧行保留。前端 Retry 直接调用 bound `mutate()`，SWR 按全部当前页重新取数。以已有分页回归为正向对照，追加独立断言后确认 Retry 成功恢复，但此前只查一次的健康首批又查一次。页数大时会重做失败页之前的请求，且刷新出来的不同首批可能重建游标链。 [Retry](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/synthetics/tradeHistory/useTradeHistory.ts#L242) | 区分恢复首屏、恢复失败游标与刷最新记录。使用明确的失败页范围，验证后页重试保留选中页、首批健康行和失败页恢复。与 R25 共用刷新策略设计。 |
+| R24 | **中 · 原编号 · 复现 Chart 回归** | 共用 SDK 单位函数后，负执行价会抛 RangeError。Chart 在归一化前已将原始事件提交进范围缓存。一个正常事件加一个负价事件时，整个结果拒绝，正常标记也无法返回。旧 Chart 的直接乘法不会在这个位置抛异常。该输入是受控反例，生产频率未核实。 [Chart 缓存提交及投影](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/gmsol/tradingview/createGmsolChartTradesFetcher.ts#L149) | 保留单位约束，在事件项边界诊断坏记录，确保其不能破坏同批健康标记或长期污染缓存。测试同时断言合法绝对价、坏行隔离及后续刷新。 |
+| R26 | **中 · 新发现 · 源码确认** | 签名移出分页后，`solanaSignatures` 只消费 data，关闭焦点刷新和自动重试。后台请求失败、或索引一时还没有 instruction relation 时，合法成交行的 Solscan 链接会消失，页面没有签名专属状态。历史 Retry 只调用另一套 SWR key。正常浏览器场景已证实签名成功时链接正确，失败恢复路径仍无集成证据。 [签名 Hook](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/TradeHistory/TradeHistory.tsx#L215) · [链接消费者](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/TradeHistory/TradeHistoryRow/TradeHistoryRow.tsx#L503) | 保持签名取数独立于列表。让签名未知和请求失败有可恢复的路径，并保留行展示。优先复用已知批量请求与单独缓存键，验证失败恢复、索引迟到、翻页时旧结果归属。 |
+| R27 | **低 · 新发现 · 层级与所有权不符** | 共享 `TradeHistory` 组件直接持有两组 Solana 专属 SWR 请求、动态 import、取数错误和签名重试决策。此前实际消费者只有 UI，但 Solana 规范要求共享 UI 通过 domain Hook 接入。Action 输入类型又由 SWR hook 定义后供纯索引 adapter 引用，两个生命周期解析器各自编码最新 revision guard。现状增加了后续修改覆盖面。 [组件取数](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/TradeHistory/TradeHistory.tsx#L122) · [Chart 解析](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/domain/gmsol/tradingview/createGmsolChartTradesFetcher.ts#L93) | 将两组只读取数收口到现有历史 domain 边界，组件保留选中、清除和表格交互。Action 选项与 domain 入参使用同一类型来源。两类生命周期读取有不同输出和缓存边界，先统一共享 guard 或边界规则，避免把两个读取器合成通用框架。 |
+| R28 | **低 · 新发现 · 可直接精简** | 范围回退时遗留了新增的 `GMSOL_GT_DECIMALS`、仅被本文件调用的导出 `TableSkeletonTheme` 和无人传入的 `hideActions`。十个 locale 的 `Load more trades` 也只剩测试中的否定断言。对当前合并树查全仓消费者确认。Mint GT 已按 R01 移除，此条只跟踪残留维护面。 [常量](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/config/gmsol/program.ts#L3) · [Skeleton](https://github.com/gmx-io/gmx-interface/blob/f22d1ae16e/src/components/Skeleton/Skeleton.tsx#L21) | 删除无消费者的入口、翻译和常量，保留 Solana 与 EVM 的实际骨架列。确认部分恢复方案若重新引入按钮，按届时产品行为配置文案。 |
+| R29 | **交付检查 · 继承自 release** | 两个 Audit job 因 Vite 6.4.3 的已知公告失败。当前 release 的 lockfile 已有同一版本，此 PR 对 package、lockfile 与 Audit workflow 均无改动。其他已有 CI 包括组件、lint、类型与回归通过。 [失败日志](https://github.com/gmx-io/gmx-interface/actions/runs/50013874943/job/154170014725) · [release lockfile](https://github.com/gmx-io/gmx-interface/blob/fad071b383/yarn.lock) | 通过上游依赖修复恢复 Audit 后再核对交付检查。此项归发布依赖维护。 |
+
+### R01–R24 其余状态核对
+
+| 条目 | 最终结论 |
+| --- | --- |
+| R01、R12–R14 | Mint GT 功能已移除。真实 ADL 已展示，Action 能区分 ADL 与普通减仓。建单、改单、撤单、全部导出和历史 VIP 符合最新范围拆分，归 [TRD-397](https://linear.app/gmx-io/issue/TRD-397)。冻结属于未执行订单活动，当前仅成交范围内不构成缺陷。 |
+| R02、R03、R04、R18、R22、R23 | 基础 RPNL、影响及费用分项沿 adapter 到最终行消费。用 SQD 固定来源核对 `pnlPnl` 独立于 impact、`priceImpactDiff` 是需扣的正值。资金费正值为成本，共享费用行取负。定向样本覆盖等 size 存取、保证金净变化标签、真实执行价及隐藏委托阈值、ADL 单独标签。全量成交金额对账和清算返还仍未完成。 [SQD 金额来源](https://github.com/gmsol-labs/gmtrade-sqd/blob/554923b113f1209f4e9a9d4c2df4a96222d1b3bb/squids/core/src/utils/volume/volume-processor.ts#L71) |
+| R05、R09、R15 | 仍留原编号。当前可交易市场清单不能覆盖历史市场，跨交易执行和关单的 Swap 仍可能遗漏，清算结算详情尚未对账。清算已绕开 EVM 的返还金额估算，旧市场也不会因此获得交易资格。缺失提示共因归 R06。 |
+| R11、R16、R19、R20 | UI 已用钱包恢复态区分假空；共用 GraphQL envelope、具名 SWR 请求、来源页类型和页面账户 selector 都已落地。旧 owner 或日期的延迟结果未覆盖新列表的现有测试通过。数据源网络切换、重挂载和 EVM Share 联动仍需完整浏览器复测。 |
+| R17 | 增量测试覆盖从页尾预取、空批续读、失败恢复、旧结果迟到、市场与 Action 稀疏筛选、保证金和 ADL 展示。现有 Paginator/Hooks 两个新增 spec 位于模块根，项目新测试要求放对应 `__tests__/`。首次刷新、稀疏总量、重试请求范围和图表坏行补证已纳入对应问题。 |
+| R21 | 仍待清理。最新 release 的 `transactions/orderKinds.ts` 已具备普通仓位订单映射。历史适配器可复用已有映射，保留 ADL、清算及运行时未知分支。当前映射一致，此为维护问题。 |
+
+### 经验与验收核对
+
+| 经验 | 当前触发路径 | 最终消费者 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-02/RL-04 的新鲜度与会话归属 | 新成交入索引、钱包或日期切换、首批缓存 | Trades 可见行 | **需修改。** 迟到隔离对照通过，首次缓存刷新在同钱包新成交后失效，见 R25。 |
+| RL-04 的有界续查和部分成功 | Slot、游标、关联响应到页面 | 分页、Retry、可见行 | **需修改。** 按单批限量无法限制自动串行总量。失败页恢复会重读成功页，部分结果可无提示，见 R06/R07/R08/R10。 |
+| RL-01/RL-06 的共享接缝及金额口径 | 历史原子值、市场 decimals、flags、费用分项 | Trades 的执行价、RPNL、Fees 和图表标记 | **部分已保护。** 合法样本保持单位、符号和 ADL 显示。图表的坏价格异常污染同批结果，见 R24。 |
+| RL-05/RL-07 的验收证据与范围 | DES-65、TRD-89、TRD-397、Divhead 的反馈和最终远端 | 个人 Trades 与 review | **部分已保护。** 公共市场面板的 DES-65 决议不影响个人历史，执行版保留个人入口，落实范围拆分。真实 ADL 与历史单仓 UI 已有证据。最新远端的 All Time 浏览器连续翻页、活仓入口、移动端、切网和 flag off 仍未覆盖。 |
+
+验收对照：已执行仓位、保证金调整、Swap 及 ADL 可映射，清算返还与历史覆盖仍有限。日期、市场、方向、Action、已执行仓位成交的单仓入口有源码和定向证据。活仓单仓导航有复现的重试缺口。真实 QA 地址已按 head 查询和游标读到 2025 年记录，不能替代浏览器连续翻页。已知部分历史时的可见反馈仍需补齐。Mint/rewards 排除和 TRD-397 拆分已核验。
+
+验证：在干净的交付 checkout `f22d1ae16e`，本轮 **10 个正式定向文件、110 项通过**，含分页、适配器、图表、共享行、生命周期和 EVM Trades/Claims CSV。临时反例中，4 项用于标出当前不满足的预期，均在目标断言失败，另有 1 项 resolver 探针复现旧锚点不恢复且新锚点成功。临时文件已清理。现有 CI 的组件、标准类型和测试、SDK standalone 通过，Audit 见 R29。审查了当前 release 合并树和针对相关路径的内容差异，未在合并树重跑全量、移动浏览器、真实钱包切网或 flag-off。审查使用历史生产读样本与本地模拟失败，没有对生产端做负载或故障注入。
+
+维护与交接：最新 release 的 90 天 ownership 报告显示 Qwinn 为共享 Trades、Pagination 和 SDK 历史主要联系人，Tim 为 Trades 高相关作者，Rainer 为图表路径主要联系人。Divhead 已对较早版本反馈，最新 head 的共享改动和关键恢复问题仍需独立复审。Chloe 对应历史范围和缺失数据口径，Ethan 对应 SQD 关联及覆盖。#3478 与本 PR 的共享目录重叠限于 EVM 导出 hook，该文件不在最终合并差异。当前建议保持 TRD-89 为 In Review，先修正确性与恢复问题再复验。未改 Linear、PR、业务分支或 reviewer 状态。

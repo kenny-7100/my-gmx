@@ -192,6 +192,8 @@
 
 **P2修复后的具体保护（2026-12-03，TRD-116）：** 执行确认floor与各来源普通读取watermark必须分开：前者跨来源约束已发生事实，后者只保证本来源不倒退。把每次holdings轮询slot广播成全来源floor，会让另一读源持续“落后”；重载时也不能用较新的普通poll水位覆盖已持久化的execution floor。Market/Mint、GLV、VI、collateral均保留owner/RPC/来源范围context并在接受结果时重查floor，最终字段与review资格消费同一判断。另核实SWR手动mutate拒绝可能保留旧data且不更新hook error；本轮估值与qualified余额将成功快照/失败作为同一key的显式结果发布，失败撤销可交易资格，独立可核验的持仓身份/数量继续展示。真实hook失败→恢复和late result反例见[十四项P2修复](trd-116-review-findings.md#p2-verification-20261203)，不能只断言mutate被调用或RPC参数正确。
 
+**游标续页复用缓存时保留最新记录的刷新路径（2026-12-17，#3468）。** 调整 SWR Infinite 的 `revalidateFirstPage` 后，普通 refresh/focus 即使运行外层 revalidator，内层也可能直接使用旧首页。用同一账户从无新成交到索引出现一笔成交，断言最终表格出现该记录，再独立验证向后续页不重复读取健康首批。显式 `mutate()` 的整链重读也需和失败游标定向重试区分。真实 Hook/SWR 受控反例及保留条件见[目标复审](pr-3468-review-findings.md#第五轮目标深度复审2026-12-17)。未对生产账户注入故障。
+
 ## RL-03 资格条件属于具体用途
 
 **已资助、已初始化、仍需支付分开判断（2026-12-04，TRD-158深度review）：** 合法空System ATA不能当作已初始化token账户，但关联账户程序只补rent差额；保守预算若只做initialized/absent二分，仍可能错误拒绝足额多步动作。用固定WASM合法计划、独立rent算式和初始化账户对照核验首次签名资格，不把少见可构造状态说成实链普遍故障。钱包资产列表需全mint与Max准备预算只需可用抵押mint属于不同消费者，不能机械共享过滤。后续原需求线已只抵后续未准备、不可执行且空数据/space0的System ATA，按地址一次、封顶rent；exact/少1lamport回归恢复原实现时失败。具体反例及归因见[TRD-158 R001/R005](trd-158-review-findings.md#r001独立依据与最小反例)。
