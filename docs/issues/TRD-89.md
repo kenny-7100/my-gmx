@@ -235,3 +235,7 @@ Linear 已确认仅交付已执行交易。GitHub [#3468](https://github.com/gmx
 在现有 SQD 查询和游标上接入已执行 ADL 减仓。复用共享减仓行的金额、执行价、RPNL 和费用，单独显示 Auto-Deleveraging 并提供独立 Action 选项。异常 ADL（如仓位大小未减少）及缺市场元数据继续按部分结果处理。定向用例覆盖仅 ADL、普通成交混排、独立筛选和现有查询次数。交付目录 70 项定向测试、ESLint、SDK 声明、App 类型、Lingui 编译与 diff 检查通过。
 
 生产抽查三个当前配置覆盖市场的 ADL，均有仓位减量、成交字段和签名，钱包历史主查询为 0.58、0.66、0.73 秒。此前两笔旧样本所处市场缺前端配置，仍受历史覆盖限制。当前已连接钱包此前的 All Time 前三批未见 ADL，未在浏览器用有 ADL 的钱包逐笔对账。开发签名提交 `55347614ff`，交付 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 签名提交 `f22d1ae16e`，连同已本地验收的 Action 筛选推送并更新 PR 正文。#3469 尚未同步。
+
+### ADL 只读验收地址（2026-12-17）
+
+重新用生产 SQD 核对三个已支持市场样本的 owner、TradeEvent、AutoDeleveraging kind 和交易签名。FARTCOIN/USD 多仓地址 `EpMMbNoporsT9bBsLPNd3uoPgpi2XzEeVy6qRghf8Qar` 有两笔，发生于 2026-09-22 23:21:11 UTC 与 2026-09-23 01:18:59 UTC。[第一笔](https://solscan.io/tx/uAys5N7t7MGnVZRzLV2VrhvdYUgeWzUFtiXeaDAGPzwpS9dXKYEjaPyX8osnmPT35yFPK5fpfVeeViZqapga4LH) · [第二笔](https://solscan.io/tx/Vq2oD6RTFu58nbLq4aouQg41JYZ2BqctE8ZFmhWHbpgdJ2r5jArP5f4CbnSYf5sBr1uKs7w1L9hcmFuQTYmC585)。备用 ZEC/USD 多仓地址 `CFcF3nDUwJeyU6U3XKhZ4VsQkSsihBT2reA6wFBe2sea` 有 2026-09-23 10:56:19 UTC 的[样本](https://solscan.io/tx/4yWyumuy8wZX21jGwXK1zHHrdP2w5n4MWkcJ8TvFm5XyjYQVS2GL9XLC45CN7jr9CeSp9t19zr33HU7C2jvmtRNH)。当前 /trade 以已连接钱包读取个人历史，公开地址不能直接在该页输入；Trader Profile 只接受 EVM 地址。页面复测可在本地给 Trades 历史消费者注入公开查询账户，避免改动钱包会话。
