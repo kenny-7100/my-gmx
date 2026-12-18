@@ -65,3 +65,7 @@ API main本轮已到 `f067594d40724a6116531d16d352f09c070cde2e`；相对上轮 `
 ## 全局实施候选复核（2026-11-27）
 
 角色：只读就绪调查。发现正式前端 PR #3362，head d278ca5d51d5170c683f7dc8e726ad2e408477b2，OPEN/release/REVIEW_REQUIRED，当前CI成功、无review/未解决线程；实际diff有network/cache与缺口处理。生产指定市场30d为190小时点、跨度189小时，不足30天。接续现有PR，不重开实现。 完整证据、优先顺序和验证边界见 [本轮报告](../solana-readiness-2026-11-27.md)。未开发、运行页面/交易或修改 Linear。
+
+## 2026-12-18 进度核对
+
+Divhead 于 UTC 12 月 17 日 19:16 批准 [#3362](https://github.com/gmx-io/gmx-interface/pull/3362)。head 04ae581a92 检查无失败，GitHub 仍显示与 release 冲突。需要更新分支并复验预览，关注历史刷新失败时的实时费率。
