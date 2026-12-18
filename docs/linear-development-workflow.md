@@ -189,6 +189,12 @@ Linear: <actual Linear issue URL containing TRD-123>
 
 不在 development 与 delivery 独立实现两份修复；delivery 保留 PR 发布版本的权威身份，development 是默认修复现场。工具 status 的 authority 和 note 的 verification 在已有 delivery 时指 PR 发布版本；开发验证单独记录 issue 与 context acceptance，不把开发 HEAD 填作交付 verification。仅有 delivery 的旧任务沿用已核实现场，不为套流程重建不存在的分支；有歧义再确认。新会话发现远端 head 与登记不同，先以远端事实核对差异再更新记录。普通修复不重新创建一套交付分支。
 
+### 修复传播与验证摘要
+
+只有本次涉及多个交付/QA目标时，在原 issue 当前摘要集中说明：修复的 development commit、实际 delivery/PR head、已接入的 QA/预览版本，以及各自有效验证与未同步/未测项。note 只保留下一步和该摘要链接；复用现有 status、Git/PR 与预览身份查询，不新增字段、第二份台账或常驻查询。没有新变化不重写记录，不刷新无关分支。
+
+传播判断沿“相关补丁进入目标 → 冲突后的行为保留 → 实际预览版本 → 该版本验证范围”核对；不同 SHA 可有相同内容，祖先关系或 tree 相等也不能单独证明部署及运行结果。无法核实的环节写待确认，不报已同步或已验收。单目录、未交付的局部任务无需补齐所有角色；同步/部署未授权时仅说明待传播项，不自行发布。
+
 此阶段发现的知识也可从 delivery 的独立基础设施提交选择性回流；回流后必须从 PR 历史剥离该个人提交，未经明确授权不 rebase/强推。更轻便的方法是在个人基础 worktree 直接记录并提交经验，业务 worktree 只保留业务改动。
 
 ## 失败恢复与工具边界
