@@ -16,7 +16,9 @@
 
 复审 `185b55706d` 通过 9 项现有定向测试，并用 4 个临时用例验证真实组件、SWR 和 SQD 适配器消费 GraphQL 错误的路径。修复前对照显示普通空态，当前无筛选与有日期筛选均显示失败并能按同一请求重试，成功返回空结果后才显示普通空态。Kenny 将 [#3468 的预览](https://55cbab61.gmx-interface.pages.dev/trade)切到 Solana 后，使用当前 Chrome 标签页的 DevTools 拦截生产 SQD URL 并刷新。Trades 显示「加载交易历史记录失败」和可用的「重试」。停用拦截后点「重试」，同一页面恢复 25 条真实成交行，错误提示消失。浏览器验证覆盖交易历史首次请求失败与恢复。
 
-单仓历史仍有同类缺口。`solanaLifecycle.error` 会停止加载骨架，错误空态只消费 `tradeHistoryError`，而生命周期未就绪时主成交查询尚未发出。活仓入口的 `SolanaPositionHistoryAnchor` GraphQL 错误由组件测试复现。在 [`185b55706d` 预览](https://55cbab61.gmx-interface.pages.dev/trade)，从 25 条已加载成交中的 DOGE/USD 行点「查看仓位历史记录」，浏览器临时拦截 SQD 时显示「没有交易符合选定筛选条件」，无重试。解除拦截后从同一行进入，显示 2 条真实成交。已删除拦截规则。两入口共享错误判断，影响单仓历史查看与对账，用户可清除筛选回到全账户历史。建议在本 PR 复用现有错误提示，重试当前生命周期查询，解析成功后按原范围加载成交，并回归真实空结果与切换筛选行为。具体自然故障频率未测。
+单仓历史曾有同类缺口。`solanaLifecycle.error` 停止加载骨架，错误空态只消费 `tradeHistoryError`，而生命周期未就绪时主成交查询尚未发出。活仓入口的 `SolanaPositionHistoryAnchor` GraphQL 错误由组件测试复现。在 [`185b55706d` 预览](https://55cbab61.gmx-interface.pages.dev/trade)，从 25 条已加载成交中的 DOGE/USD 行点「查看仓位历史记录」，浏览器临时拦截 SQD 时显示「没有交易符合选定筛选条件」，无重试。解除拦截后从同一行进入，显示 2 条真实成交。已删除拦截规则。两入口共享错误判断，影响单仓历史查看与对账，用户可清除筛选回到全账户历史。具体自然故障频率未测。
+
+按 Kenny 决定修复单仓错误状态。仍在解析的所选仓位出错后，复用 Trades 的错误文案和按钮，重试当前仓位的生命周期 SWR 查询，在途禁用按钮。生命周期成功后继续按原范围查成交。定向回归在旧实现失败，修复后验证同一 owner、仓位及 revision 重试，成功以原范围加载、真实空结果及清除筛选。开发提交 `600865dc96`、`90adb48382`，交付提交 [`72451b8b4c`](https://github.com/gmx-io/gmx-interface/commit/72451b8b4c)、[`6d18fc81de`](https://github.com/gmx-io/gmx-interface/commit/6d18fc81de) 均有 GPG 签名。交付目录 36 项定向测试、应用类型检查、定向 ESLint、Prettier 和 diff 检查通过。核对与 `f310941dc8` 的 Git 合并树，本次行为相关文件与交付 HEAD 一致。
 
 ## 历史 GT VIP 折扣拆分（2026-12-16）
 
