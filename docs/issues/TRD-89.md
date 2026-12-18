@@ -14,6 +14,10 @@
 
 按 Divhead 的群反馈使用真实 Trades 组件和历史 hook 注入首次 SQD 请求失败，确认无筛选误显示 No trades yet，有日期筛选误显示 No trades match the selected filters。修复在 Solana 空表且请求失败时恢复原有失败提示、译文和重试入口，重试成功且确实无记录再显示空态。原开发签名提交 `289b7b3366`，交付签名提交 `dae8c20ffa` 已推送 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468)。交付目录定向 9 项、ESLint、Prettier、Lingui 编译及 diff 检查通过。All Time 旧记录反馈与 release 同步另行处理。
 
+复审 `185b55706d` 通过 9 项现有定向测试，并用 4 个临时用例验证真实组件、SWR 和 SQD 适配器消费 GraphQL 错误的路径。修复前对照显示普通空态，当前无筛选与有日期筛选均显示失败并能按同一请求重试，成功返回空结果后才显示普通空态。Kenny 将 [#3468 的预览](https://55cbab61.gmx-interface.pages.dev/trade)切到 Solana 后，使用当前 Chrome 标签页的 DevTools 拦截生产 SQD URL 并刷新。Trades 显示「加载交易历史记录失败」和可用的「重试」。停用拦截后点「重试」，同一页面恢复 25 条真实成交行，错误提示消失。浏览器验证覆盖交易历史首次请求失败与恢复。
+
+相邻缺口已在临时用例复现：从活仓打开单仓历史时，若 `SolanaPositionHistoryAnchor` 返回 GraphQL 错误，`solanaLifecycle.error` 停止加载骨架，错误空态却只消费 `tradeHistoryError`。主成交查询在生命周期未就绪时不会发出，页面误显示「没有符合筛选条件的成交」。此路径需显示加载失败并重试生命周期查询。证据来自组件测试，当前预览未复现该路径。
+
 ## 历史 GT VIP 折扣拆分（2026-12-16）
 
 Kenny 与 Chloe 确认将历史 GT VIP 折扣移出本期验收。该项已迁到 [TRD-397](https://linear.app/gmx-io/issue/TRD-397/complete-deferred-solana-trades-functionality)，原 [TRD-89](https://linear.app/gmx-io/issue/TRD-89) 验收正文已更新引用。后续确认延期的 Trades 功能可以加入 TRD-397。
