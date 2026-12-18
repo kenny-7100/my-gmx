@@ -2,6 +2,10 @@
 
 当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
 
+## #3468 同步 release 与翻译冲突（2026-12-18）
+
+将远端 release `03f8cd0d41` 合入 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 `dae8c20ffa`，签名合并提交 `185b55706d` 已推送。10 份翻译目录保留 Wrapped 年度总结、Trades 保证金净变化与自动减仓，以及加载失败和重试译文。共享历史 hook 保留 release 的 EVM Envio 查询与排序和 Solana SQD 游标；两个 Solana 测试沿用新客户端名称。定向回归 15 个文件 179 项、翻译编译、改动测试的 lint 与格式和 diff 检查通过。Rainer 的 All Time 旧成交反馈仍需单独验收。
+
 ## #3468 首次加载失败空态（2026-12-18）
 
 按 Divhead 的群反馈使用真实 Trades 组件和历史 hook 注入首次 SQD 请求失败，确认无筛选误显示 No trades yet，有日期筛选误显示 No trades match the selected filters。修复在 Solana 空表且请求失败时恢复原有失败提示、译文和重试入口，重试成功且确实无记录再显示空态。原开发签名提交 `289b7b3366`，交付签名提交 `dae8c20ffa` 已推送 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468)。交付目录定向 9 项、ESLint、Prettier、Lingui 编译及 diff 检查通过。All Time 旧记录反馈与 release 同步另行处理。
