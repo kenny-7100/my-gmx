@@ -2,6 +2,10 @@
 
 当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
 
+## #3468 首次加载失败空态（2026-12-18）
+
+按 Divhead 的群反馈使用真实 Trades 组件和历史 hook 注入首次 SQD 请求失败，确认无筛选误显示 No trades yet，有日期筛选误显示 No trades match the selected filters。修复在 Solana 空表且请求失败时恢复原有失败提示、译文和重试入口，重试成功且确实无记录再显示空态。原开发签名提交 `289b7b3366`，交付签名提交 `dae8c20ffa` 已推送 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468)。交付目录定向 9 项、ESLint、Prettier、Lingui 编译及 diff 检查通过。All Time 旧记录反馈与 release 同步另行处理。
+
 ## 历史 GT VIP 折扣拆分（2026-12-16）
 
 Kenny 与 Chloe 确认将历史 GT VIP 折扣移出本期验收。该项已迁到 [TRD-397](https://linear.app/gmx-io/issue/TRD-397/complete-deferred-solana-trades-functionality)，原 [TRD-89](https://linear.app/gmx-io/issue/TRD-89) 验收正文已更新引用。后续确认延期的 Trades 功能可以加入 TRD-397。
