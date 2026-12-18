@@ -1,5 +1,11 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3463 同步 release 与改单冲突（2026-12-18）
+
+将远端 release `03f8cd0d41`（[#3440 / TRD-306](https://github.com/gmx-io/gmx-interface/pull/3440) 合入点）合入 [#3463](https://github.com/gmx-io/gmx-interface/pull/3463) 的 `6b67a235a3`，签名合并提交为 `f289dffa8d`。保留原有十个提交。OrderEditor 沿用 release 的减仓 Close 数量派生，只在 Solana 限价增仓保留打开时的精确数量。改单测试保留双方用例，共享 fixture 同时支持仓位延迟加载和离线限价增仓。
+
+在最终交付目录上 8 个定向 Vitest 文件 164 项通过，冲突文件的 ESLint、Prettier 和相对 release 的 diff 检查通过。GitHub 确认签名有效且无合并冲突，更新使 Divhead 对旧 head 的审批被撤销。合并版本的 CI 见 [#3463 检查](https://github.com/gmx-io/gmx-interface/pull/3463/checks)，真实钱包复测证据仍对应下文的 #3469 QA 预览。
+
 ## #3463 DOGE/USD 真实钱包刷新复测（2026-12-15）
 
 Kenny 在 [#3469 的固定 QA 预览 `20b2949`](https://5d26ae2e.gmx-interface.pages.dev/trade) 用真实 Solana 钱包复测 DOGE/USD。刷新后截图显示 `Previous order request`，`Order request sent` 和 `Order filled` 均为绿勾。Kenny 核对后确认提示链接对应同一笔提交。这确认了刷新后找回原交易并显示成交。刷新前是否仍在等待结果、刷新后是否再次出现钱包签名请求，两项未单独确认。对应 [Divhead 的复测反馈](https://github.com/gmx-io/gmx-interface/pull/3463#pullrequestreview-6347676934)。
