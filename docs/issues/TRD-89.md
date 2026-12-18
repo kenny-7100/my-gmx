@@ -6,6 +6,10 @@
 
 将远端 release `03f8cd0d41` 合入 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 `dae8c20ffa`，签名合并提交 `185b55706d` 已推送。10 份翻译目录保留 Wrapped 年度总结、Trades 保证金净变化与自动减仓，以及加载失败和重试译文。共享历史 hook 保留 release 的 EVM Envio 查询与排序和 Solana SQD 游标；两个 Solana 测试沿用新客户端名称。定向回归 15 个文件 179 项、翻译编译、改动测试的 lint 与格式和 diff 检查通过。Rainer 的 All Time 旧成交反馈仍需单独验收。
 
+12 月 18 日 20:00（北京时间）复核，PR 仍为 Open、非 Draft。GitHub 已判定无合并冲突，当前 head 的 7 项检查与预览部署均成功，合并状态仍为 Blocked，Divhead 的 Changes requested 仍有效。Mint GT 与 ADL 已补改动并回复，两条行内讨论仍未关闭。TRD-89 仍为 Kenny 的 In Review，拆出的 TRD-397 为 Backlog。[检查结果](https://github.com/gmx-io/gmx-interface/pull/3468/checks) · [范围回复](https://github.com/gmx-io/gmx-interface/pull/3468#issuecomment-7801309422)
+
+[Rainer 的 PR 反馈](https://github.com/gmx-io/gmx-interface/pull/3468#issuecomment-7808490613)显示 All Time 最早可见成交停在 2026-09-11。此前按 `f22d1ae16e` 重放原 QA 地址的生产 SQD 游标，第三批读到 11 条 2025 年仓位事件。当前 [`185b55706d` 预览](https://55cbab61.gmx-interface.pages.dev)尚无用该地址连续翻页的验证记录，是否仍截断及根因待确认。ADL 已在此前 `f22d1ae16e` 的真实地址页面验证，PR 正文中的 ADL 待测说明早于行内回复。
+
 ## #3468 首次加载失败空态（2026-12-18）
 
 按 Divhead 的群反馈使用真实 Trades 组件和历史 hook 注入首次 SQD 请求失败，确认无筛选误显示 No trades yet，有日期筛选误显示 No trades match the selected filters。修复在 Solana 空表且请求失败时恢复原有失败提示、译文和重试入口，重试成功且确实无记录再显示空态。原开发签名提交 `289b7b3366`，交付签名提交 `dae8c20ffa` 已推送 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468)。交付目录定向 9 项、ESLint、Prettier、Lingui 编译及 diff 检查通过。All Time 旧记录反馈与 release 同步另行处理。
