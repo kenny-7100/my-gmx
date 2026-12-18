@@ -20,6 +20,8 @@
 
 按 Kenny 决定修复单仓错误状态。仍在解析的所选仓位出错后，复用 Trades 的错误文案和按钮，重试当前仓位的生命周期 SWR 查询，在途禁用按钮。生命周期成功后继续按原范围查成交。定向回归在旧实现失败，修复后验证同一 owner、仓位及 revision 重试，成功以原范围加载、真实空结果及清除筛选。开发提交 `600865dc96`、`90adb48382`，交付提交 [`72451b8b4c`](https://github.com/gmx-io/gmx-interface/commit/72451b8b4c)、[`6d18fc81de`](https://github.com/gmx-io/gmx-interface/commit/6d18fc81de) 均有 GPG 签名。交付目录 36 项定向测试、应用类型检查、定向 ESLint、Prettier 和 diff 检查通过。核对与 `f310941dc8` 的 Git 合并树，本次行为相关文件与交付 HEAD 一致。
 
+[新版交易页预览](https://2b90fbd1.gmx-interface.pages.dev/trade)已发布并核对页面提交号为 `6d18fc81de`。综合检查、Audit、SDK 构建、回归检查和两个 Cloudflare 部署通过。Playwright 组件用例通过，检查因向 `gh-pages` 推送报告时远端已更新而显示失败。新版未进行浏览器故障注入复测。[CI 检查](https://github.com/gmx-io/gmx-interface/pull/3468/checks) · [组件测试日志](https://github.com/gmx-io/gmx-interface/actions/runs/50296067087/job/155138005999)
+
 ## 历史 GT VIP 折扣拆分（2026-12-16）
 
 Kenny 与 Chloe 确认将历史 GT VIP 折扣移出本期验收。该项已迁到 [TRD-397](https://linear.app/gmx-io/issue/TRD-397/complete-deferred-solana-trades-functionality)，原 [TRD-89](https://linear.app/gmx-io/issue/TRD-89) 验收正文已更新引用。后续确认延期的 Trades 功能可以加入 TRD-397。
