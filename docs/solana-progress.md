@@ -147,3 +147,18 @@
 2026-11-13 已执行一轮[带工作包权重的进度粗估](solana-progress-2026-11-13.md)：交易首发约 55%，当前有效需求及确认完整迁移均约 40%。包含在线 Linear、GitHub、当前源码和本地未提交实现；infra 权限、部署验收与部分历史代码覆盖仍有限，未更新完整成功评估的最新指针。这些数字只作该日期的工程估计，不作为当前验收或后续轮次的默认进度。
 
 创建时仅验证 skill 格式、文档链接和规则一致性，尚未执行一轮真实的跨仓库进度评估。首次评估后记录实际覆盖、估算稳定性和发现的限制，再基于证据改进方法；不得把格式验证或历史未经完整取证的估计当作流程验收。
+
+
+### 2026-12-20 周报事实核对（12 月 14–20 日）
+
+角色：只读团队周报起草，用户自行发布。沿用 [12 月 13 日项目更新](https://linear.app/gmx-io/project/gmx-and-gmtrade-frontend-unification-0774804d1299/activity#project-update-8eee1d3c) 的团队概述、需求分组与下一步格式，中英文含义一致。时间按 Asia/Shanghai；未更新 Linear 或发布消息。
+
+- 核心交易 #3337 于 14 日合入；实时 TRD-101 记载随 Release 140 于 17 日受 flags 保护进入生产，不等于公开上线。Swap #3377 于 15 日、QA #3494 与默认滑点 #3482 于 18 日合入；路由支付 #3466 于 18 日合入且 TRD-383 In Test。Net Rate #3362 于 18 日合入，TRD-91 于 20 日 Done。
+- [TRD-89](issues/TRD-89.md) / #3468 当前 6d18fc81de，Open / Changes requested。本周完成已执行活动、游标预取、Action/ADL、单仓历史及加载失败重试修复；订单活动、全部导出及历史 GT VIP 折扣已延期到 TRD-397。当前组件检查失败；已有日志记录是 gh-pages 报告发布竞争，组件用例通过，不能称 CI 全绿。新版单仓失败恢复浏览器复测及 All Time 旧记录反馈仍开放。
+- TRD-384 / #3463 的订单大小、微额 funding 和签名恢复修复仍待 review；当前七检查成功，真实钱包恢复复验开放。TRD-90 / #3464 已 Approved、仍 Open，最终组合 funding 自动结算/刷新验收仍开放。
+- [TRD-116](issues/TRD-116.md) / #3407 当前 89a14457a5，Draft / Conflicting，综合 lint/type/tests 检查失败；本周已处理一轮 release 冲突和共享图表接续并通过记录的本地组合检查，不代表当前最新 release 无冲突。Store TVL 恢复依赖既有 API #326，按 17 日记录仍未验收。
+- [TRD-269](issues/TRD-269.md) 本周对账周期标签、Fee APY/APR 算法和三处摘要。最新日 APR 均值修复 a93dfcf6c3 / 本地交付 31cf60822d 尚未推送，不能写成 #3407 已交付；列表 Performance 和 staking-aware 实赚收益仍开放。此前 #3443 的指标合入属上周成果。
+- TRD-113/114/344 当前 In Review，分别对应 #3496/#3497/#3498；Transfers #3378、Privy #3442、Support #3427 均仍 Open。当前 Support 正文明确真实 Intercom 验收未完成。
+- 实时 TRD-101 工作目标改为 21–25 日，未批准公开日期/开关。首批范围、TP/SL 风险 TRD-412/413、最终组合 QA 和 API sign-off 仍是条件。TRD-410 由 Rainer 在确切 QA SHA 验证交易后 minContextSlot 读取；TRD-411 由 Divhead 留当前生产指标，TRD-409 消费者确认仍开放。历史数据及旧环境测试不能替代这些验收。
+
+查询覆盖：官方 MCP 最近四条项目更新（有更早页，本次格式足够）；Trading + Unification 自北京时间 14 日更新的 50 项返回无下一页，列表扫描不作为逐条实质分析；定向读取 101/89/116/269/384/383 正文及关系、410/411 正文。GitHub 查询本周更新的 Solana 相关前端 PR 和 API PR，并核对 3407/3468/3463/3464/3442/3427 当前 head/review/checks；未全量盘点迁移或计算百分比，未重跑业务测试、浏览器、链上或生产指标。当前开发目录的两份既有 dirty 文档保持原样，周报证据直接在干净个人基础沉淀。
