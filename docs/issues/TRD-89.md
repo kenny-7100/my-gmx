@@ -2,6 +2,12 @@
 
 当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
 
+## PR 当前待办复核（2026-12-21）
+
+只读复核 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) head `4a0f2e7549`：实际运行的检查全部成功，重复触发中的 skipped 不计失败；无合并冲突，仍因 review 为 Changes requested 而 Blocked。GitHub 未见 12 月 17 日之后新增的人类 review/comment；Mint GT、ADL 两条旧行内讨论已回复修复但仍 unresolved/outdated，需 reviewer 确认收口。新独立预览为 https://ee8500a2.gmx-interface.pages.dev/trade 。
+
+当前待完成的是最新远端预览的 All Time/首尾页确认、活仓 Positions 入口及单仓失败重试的浏览器复测、同步验收证据后复审。Rainer 的 2025 年记录反馈已有本地真实页面反证，不能继续列为已确认现存缺陷，也不能由单地址证明完整历史覆盖。QA #3469 已包含当前 head 并部署，故旧“QA 未更新”和“组件报告发布失败”不再是待办。跨交易执行/关单的 Swap 关联、旧市场元数据覆盖及清算返还明细仍是已知数据/对账边界；延期订单活动、CSV、历史 VIP 沿 TRD-397，不当作本 PR 新增漏修。本轮未改业务或线上状态，未进行新的浏览器验收。
+
 ## Swap + Trade QA 集成更新（2026-12-21）
 
 发布完成：Cloudflare app [固定预览](https://15af9be8.gmx-interface.pages.dev/trade) 与 [分支预览](https://codex-solana-trade-qa-releas.gmx-interface.pages.dev/trade) 的 HTML build ID 均为 `1797832575000`，与 QA `98c8fd430f` 提交时间对应；Cloudflare 评论明确新 head `98c8fd4` 发布成功。Home 固定预览为 https://9938b650.gmx-interface-home.pages.dev。组件报告、Audit、SDK standalone、回归和两个 Pages 检查已成功；本次收尾时主 lint/types/tests job 仍在 Run SDK multicall tests，不称全绿。新预览可供 QA，未新做浏览器/钱包验收。
