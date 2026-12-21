@@ -1,5 +1,15 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## Retry 本地浏览器验收（2026-12-22）
+
+用户授权Kenny Chrome验收并保存桌面截图，解锁Phantom后继续。交付head仍 `2f9d977bc995e0c6cca19369c1d4fb524790b11c`、源码起止clean。原55546b68预览是旧1f981617；新Cloudflare交易应用9d501c1e对应修复head，但部署包零份额Solana入口被强制关闭，仅显示GMTrade跳转，不能验收。未修改公开flag，改在同一交付目录启动localhost:3029 development-app（8GiB Node、显式VITE_APP_VERSION），使用Kenny原生窗口与既有Phantom会话，真实交易来自生产SQD。
+
+**本地桌面该修复验收通过。** 原生DevTools只阻断SQD GraphQL URL，先在第8页观察有行错误/Retry及解除后自动恢复、页码保留；随后用Last跳已加载第16页并触发后续失败，错误和Retry与真实行共存，Next禁用。解除规则并立即按屏幕已观察位置点击Retry，AX确认按钮disabled请求中，随后错误消失、选中16不变，Next恢复；点击进入17，显示更早真实交易。该阻断会影响当前标签全部SQD查询，并非仅cursor精确失败；只有正式组件回归严格隔离单后页。未据此声明全部历史完整性或产品全AC通过。
+
+关键原图及说明保存 `/Users/kenny/Desktop/验收截图/3468-*`：01正常分页、02有行失败、03自动恢复第8页、05第16页失败、06手动Retry恢复第16页、07第17页旧交易、08清理后状态；04未生成，不补造。截图保留DevTools模拟/请求回执，未修改DOM内容。初期window.fetch/XHR/导入模块拦截没形成有效cursor失败，恢复并刷新清除；全Offline连带元数据导致失效，不计通过，改按仅SQD规则验证。Chrome活动窗口数次切到其他profile，只用菜单定位并重核Kenny，不操作其他网页。期间API503/扩展日志属环境观察，不报成本次展示缺陷。
+
+最终删除本次唯一新增屏蔽规则、关闭blocking、No throttling、关闭DevTools，页面正常停17；Vite保留供用户查看。无签名/广播、移动端/逐语言布局或新预览Solana验收；未发外部评论或变更Linear/PR审核状态。
+
 ## 有行后页失败显示 Retry 已交付（2026-12-22）
 
 Kenny 在本次讨论中明确选择尊重Divhead原文，允许针对后续页失败显示已有错误和Retry；这是本任务的明确UX例外，取代上一节“不新增入口”的方案建议，不扩展为其他Solana界面权限。按用户实施指令，原development `codex/trd-89-trades-history` 签名提交 `691c44433492eeff267876dde029ea0a501e44e8`，精确转入delivery为 `2f9d977bc995e0c6cca19369c1d4fb524790b11c`，patch-id均 `683a6f4280685e1e5278c036bbbb8d4e650cbc4f`、GPG G。已分别推送my-gmx开发备份及origin原PR分支，同一 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) head确认2f9d977bc9、正文更新。保持其原非Draft/Changes requested状态，未改reviewer/Linear、resolve线程或发评论。新CI/Pages待完成，不称通过。
