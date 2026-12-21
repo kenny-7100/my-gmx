@@ -461,3 +461,20 @@ Kenny 后续明确标准：“如果 EVM 也有问题，那么我们不需要修
 临时候选只放在独立 `.scratch` 文件，生产文件、现有分支和 PR 没有修改。验证包含：适配器候选、303组差分和 timer 分页合计29项通过；命名参数预取候选另9项通过；筛选类型候选的真实组件3项通过；应用 `tsc -p tsconfig.json --noEmit --incremental` 通过。候选不是正式交付。原实现和递归 timeout 候选各2项调度生命周期用例通过，覆盖隐藏页恢复、稳定 pending 阶段不持续增加查询、卸载后不再调度。探针初版把初始化请求数硬定为2，在原实现和候选上同样失败；最终先等待初始化/React effect稳定，再观察 pending 期间的增量，不将该探针假设误报为生产缺陷，也不声称两者所有请求时序逐毫秒相同。全部本轮临时源文件和探针已清理；没有重跑全量测试、生产构建、浏览器或生产负载。
 
 本轮只建议先整理 R35/R36 这两项明确规范及 R27 的小型重复类型；R17 文件位置可随同整理，R30为可选。建议 Linear 继续 In Review；已有人类 Changes requested 不因本轮技术建议自动解除。当前判断不代表所有可能维护性问题都不存在，也不承诺整站验收。
+
+
+## 维护性五项实施与复验（2026-12-21）
+
+Kenny 明确同意实施 R35/R36/R27/R30/R17 的既定方案。原开发线签名提交 `e8c5254269874dba5d657abacad4a73b4ed86d52`，精确 cherry-pick 为交付线签名提交 `1f981617c383491dec1d5f2bda2d0a260d55fcaf`，两者 patch-id `ea495f1f313d75b71308ea6713e039f9690f6e6f` 一致，GPG均G。只提交8个本任务文件，原开发两份既有dirty文档哈希一致、保留原样。
+
+| ID | 本次实施及当前处置 |
+| --- | --- |
+| R35 | **本轮规范项已处理**。首批刷新改递归 timeout，等待 mutate，隐藏/离线仍周期检查，保留 isValidating门控、停止标记及卸载清理。没有恢复已关闭R06的partial补查或提示。 |
+| R36 | **本轮规范项已处理**。预取使用命名对象，history只要求所读6字段，生产和测试调用均同步；提前量默认1、Solana4、游标单批guard不变。 |
+| R27 | **本轮类型重复已处理**。现有ActionFilter模块导出ActionFilterValue，三个选中值声明共用，query的可选类型不改。原大范围职责抽取仍维持暂缓，不把整个历史编号标成全部完成。 |
+| R30 | **本轮固定批次简化已处理**。Solana adapter删除pageSize及提前截断分支，固定一个索引批；测试改为100条完整批及末行cursor，市场/Action稀疏续查和坏行隔离保留。EVM pageSize保持原合同。 |
+| R17 | **本轮新增测试位置已处理**。TradeHistory.loadError.spec.tsx移动至所属__tests__，相对导入/mock路径随之更新。未删除原分页域层重试测试，不以其自建Retry声明产品入口；其他真实浏览器验收边界仍独立保留。 |
+
+复验：开发4文件在两个Vitest project执行共70项（35个用例），应用类型、8个改动源码/测试ESLint及Prettier、diff检查通过；实际delivery4文件35项、应用类型、同8文件ESLint/Prettier/diff通过。原开发线旧Subsquid和交付线Envio差异由cherry-pick正确保留。复用本轮审查已验证的303组固定批差分及旧/候选timer生命周期证据，输入与本次实现一致，不冒充本轮重新执行。
+
+按gmx-pr-self-review检查最终delta：共享EVM取数/排序/导出未改；Solana异步关联、签名普通对象、固定仓位身份和页码保持不变；无新依赖、缓存owner或动态import。最新release `ff9533e26a`与交付HEAD合并tree `51ddbd4f52ccf81955785db0fce6b883b3f05ef4` 无冲突，本次改动模块与HEAD相同。该合并中旧CSV CoinLedger上游变化不属本任务，Solana导出仍延期。不将旧HEAD绿灯冒充新提交CI或预览验收。未跑全量、生产构建或新浏览器；QA #3469仍是`98c8fd430f`，本轮不自动同步。结论：本次五项修改可提交人工review，现有人工Changes requested及其他验收边界不因此自动解除。

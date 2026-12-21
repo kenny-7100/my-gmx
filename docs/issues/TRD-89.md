@@ -2,6 +2,12 @@
 
 当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
 
+## 五项维护性优化实施（2026-12-21）
+
+交付已完成：[同一PR #3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的远端HEAD为`1f981617c383491dec1d5f2bda2d0a260d55fcaf`，GitHub签名verified/valid，PR正文补维护性变更与35项定向验证。新HEAD CI及Cloudflare仍运行中，不称已全绿或已发布。任务本地delivery分支名仍为`codex/trd-89-load-error-delivery`，推送目标沿用`origin/codex/trd-89-trades-history-release`，两者SHA已核对一致；管理工具PR快照要求同名，故仅rebind实际HEAD，不为工具改名或伪造PR元数据。
+
+按Kenny授权完成R35递归timeout、R36命名预取参数/窄类型、R27筛选选中类型去重、R30固定索引批简化、R17新增错误测试移入__tests__。原开发签名提交`e8c5254269`已推my-gmx，交付签名提交`1f981617c3`精确转入同一#3468，patch-id一致。开发35用例在两project共70项、delivery35项，以及两侧应用类型/改动ESLint/Prettier/diff通过；原开发两份dirty文档保持未改。最新release`ff9533e26a`合并无冲突，本次模块与合并tree一致。完整复验和问题子项处理见[原问题表实施节](../pr-3468-review-findings.md#维护性五项实施与复验2026-12-21)。R06/R34保持关闭，无新提示/partial恢复或范围扩张；QA #3469未同步此提交，新CI/preview及浏览器未计入本地验收。
+
 ## 七提交维护性与品味复审（2026-12-21）
 
 按 Kenny 的新目标，审查同一 `f22d1ae16e..4a0f2e7549`，重点为简洁、职责、复用和删减。结论是小范围规范整理，未发现需重做架构的证据。新增 R35（新增首批轮询用 setInterval，不符递归 timeout 规范）、R36（预取 hook 扩为五个位置参数且依赖整份结果，建议命名对象及窄类型）。R27 接续三个重复选中类型收口，候选净减12行；R30 接续测试独占小页参数，生产100条等价候选仅净减5行，收益低、可不做。R17只保留独立测试位置规范，不重新引入已关闭的R06功能要求。完整方案、否决候选及证据见[原问题表本轮章节](../pr-3468-review-findings.md#七提交维护性与架构品味复审2026-12-21)。
