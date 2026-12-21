@@ -1,5 +1,21 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## EVM 对照与后续页恢复方案（2026-12-22）
+
+Kenny 明确本轮方案约束：参考并尽可能复用 EVM 链路、逻辑和界面，不增加超过 EVM 的 Solana 交互组件。仍为方案调研，未获业务实施或外部发送授权。固定 PR head `1f981617c3`；fresh fetch 官方 release 为 `ed223fde589db8d5c9911259b0540ab6631202b8`。
+
+**重要收窄：** 上轮确认的是“有行时没有错误/手动Retry”，不是“后续页失败无法自动恢复”。当时测试关闭 `shouldRetryOnError`，只能证明UI条件缺口，不能代表生产重试耗尽。当前主历史 useInfiniteSwr 在 EVM/Solana 都继承 App/swrConfig 的共享 SWR 默认错误重试：普通索引错误按指数退避重试，未配置 errorRetryCount 上限；TradeHistory 内两处 `errorRetryCount:2` 分别属于生命周期和签名补全，不属于主历史。错误时暂停正常轮询/预取不会取消SWR错误重试。EVM 默认会重读首批和缺缓存页，Solana 保留健康首批/后页缓存、续失败cursor；不应为统一实现而全量重拉Solana历史。
+
+**EVM事实：** 最新release的TradeHistory已对空列表且historyError显示 Failed to load trade history，无Retry按钮；已有行时不显示额外错误/Retry。PR内EVM分支也无后续页错误UI。共享Pagination只有已有首尾/前后/页码，Last仍是最后已加载页。显式Retry与既定“Solana不超过EVM交互”不能同时通过新增Solana专属按钮满足；把按钮同时加到EVM会扩大产品范围，不能当作默认复用方案。
+
+**真实组件验证：** 临时探针使用真实TradeHistory/useTradeHistory/SWR/预取/分页，外部来源和行展示受控。使用App的onErrorRetry，测试仅将重试间隔缩短为5ms、去dedupe、禁普通poll/focus以隔离恢复来源。首批50行后older cursor至少连续失败3次；确认实际主请求config.errorRetryCount为undefined；第2页已有行保留/Next禁用/无Retry。恢复来源后不点重试、不重挂载、不换筛选，自动补回older，仍停第2页，Next恢复，点击进入第3页看见oldest；健康首批只请求一次。最终同既有首批/生命周期3项一起执行，2文件4项通过，14.85秒。不是生产秒级耗时、浏览器、EVM真实组件或线上故障频率证据。另一个双网络hook探针因测试harness未实际推进批次/未触发失败而未形成有效对照，不计产品失败或通过；早期hoisted导入错误也非产品问题。全部scratch归档到交付目录忽略路径 `.local/pr3468-evm-recovery-20261222/`，业务起止clean。
+
+**反复修改原因：** a04c17f3db加恢复与partial提示；4717e758b6按用户要求移除提示以对齐EVM；dae8c20ffa因首批异常恢复空态错误和Retry；72451b8b4c再补生命周期独立失败；Divhead现提出有行后页的显式Retry。历史R08早已记录有行缺提示且默认自动恢复；R06是成功返回partial而非抛错，已由Kenny按EVM基准接受并关闭。本轮不重开R06/TRD-397，不把两种错误合并。主要返工点是UX验收基准未固定，以及关闭自动重试/自建Retry的测试被误扩成生产结论。
+
+**建议方案：** 生产链路继续使用共享SWR自动重试和现有分页；本次不增加Solana专属错误条/Retry，不新增定时器、状态owner或重试框架。保留既有首批/生命周期保护，不借本轮又撤一遍。正式成果优先在既有真实TradeHistory组件测试补一条自动恢复回归，断言失败期间当前行/页保留、来源恢复后自动补页、无需手动按钮及健康页不重复读取。必要的实现改动只在该回归暴露实际差异时提出，不预造业务补丁。对账户/网络/筛选切换复用既有缓存身份机制，实施时按真实受影响项补定向验证。
+
+**review收口边界：** 这套方案符合Kenny当前EVM约束，但不等同于完成Divhead“show Retry alongside rows”的字面要求；交付前须向其说明EVM现状和恢复证据并对齐验收，不擅自发送、不宣称批准或关闭线程。如果最终仍强制显式Retry，则需要单独决定跨链共享UX变更或允许Solana例外，不能两边反复加删。后续合入最新release时，保留release已有的空列表错误提示；此事实不能用当前PR的旧EVM分支代替。
+
 ## Divhead 后续页失败 Retry 反馈核实（2026-12-22）
 
 按 Kenny 要求只读验证 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 最新 head `1f981617c383491dec1d5f2bda2d0a260d55fcaf`，使用既有交付目录，工作区起止 clean。确认反馈真实存在：TradeHistory.tsx 的 `showHistoryLoadError` 要求 `isEmpty`，错误/Retry 又仅位于空态组件；已有交易行时隐藏。useTradeHistory 保留成功批次与 error，usePrefetchTradeHistory 在 error 时停止预取；数据与重试能力仍在 hook，但用户无法从表格触发恢复。现有分页 harness 自建 Retry，不能证明真实组件入口。
