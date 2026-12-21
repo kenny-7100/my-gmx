@@ -1,5 +1,11 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## 四条维护主线与 QA 状态复核（2026-12-21）
+
+只读刷新最近维护的功能 #3463/#3464/#3468 与 QA #3469，另核对 Pools #3407。当前 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) head `1f981617c3` 的实际运行检查全部成功，重复触发的 skipped 不计失败；无冲突，仍 CHANGES_REQUESTED/BLOCKED。Mint GT、ADL 两条旧线程均已有修复回复，仍 unresolved/outdated，未见新的 reviewer 确认。既有本地 All Time 样本读到2025年，不能把 Rainer 原反馈直接称为当前已证实缺陷；远端最新维护版仍待浏览器复核。
+
+[QA #3469](https://github.com/gmx-io/gmx-interface/pull/3469) head `98c8fd430f` 仍 Draft、无冲突，预览 https://15af9be8.gmx-interface.pages.dev/trade 已部署。来源表包含 Trades `4a0f2e7549`，尚未同步最新 `1f981617c3`。当前综合检查失败：[失败日志](https://github.com/gmx-io/gmx-interface/actions/runs/50739692217/job/156571763825) 为 SDK markets daily volumes 与 trades 两个测试请求 GraphQL 返回 HTTP 504；不能据此判定 Solana 业务断言失败，也不能称 CI 全绿。组件、SDK standalone、回归、Audit 和两项部署成功。无本轮浏览器/钱包/全量测试、业务修改、部署或外部回复。
+
 当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
 
 ## 五项维护性优化实施（2026-12-21）

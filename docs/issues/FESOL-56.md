@@ -1,5 +1,9 @@
 # FESOL-56 — 交易构建、校验与发送的前置梳理
 
+## #3463 维护状态复核（2026-12-21）
+
+只读核对 [#3463](https://github.com/gmx-io/gmx-interface/pull/3463) head `f289dffa8d`：Open、非 Draft、无合并冲突，七项检查全部成功；当前 REVIEW_REQUIRED/BLOCKED，旧批准已失效，无新增人工 review 或行内线程。钱包恢复及测试去重的回复已在 PR，不将旧批准或旧 QA 钱包样本扩大为当前组合的新验收。本轮未改业务、PR 或运行测试。
+
 ## #3463 同步 release 与改单冲突（2026-12-18）
 
 将远端 release `03f8cd0d41`（[#3440 / TRD-306](https://github.com/gmx-io/gmx-interface/pull/3440) 合入点）合入 [#3463](https://github.com/gmx-io/gmx-interface/pull/3463) 的 `6b67a235a3`，签名合并提交为 `f289dffa8d`。保留原有十个提交。OrderEditor 沿用 release 的减仓 Close 数量派生，只在 Solana 限价增仓保留打开时的精确数量。改单测试保留双方用例，共享 fixture 同时支持仓位延迟加载和离线限价增仓。
