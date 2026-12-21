@@ -4,6 +4,8 @@
 
 ## Telegram 群讨论与未闭环项核对（2026-12-21）
 
+同日按 Kenny「只解决本次问题」的决定，未交付独立 CI 修改，仅重跑 [原组件 workflow](https://github.com/gmx-io/gmx-interface/actions/runs/50296067087) 的失败 job。第 2 次运行在原 head `6d18fc81de` 完成，job `156484411353` 耗时 9m48s，组件测试、artifact 上传、Pages 报告发布及评论步骤均成功。实时 PR 七项检查全部 SUCCESS，原报告发布红灯已解除；review 仍为 Changes requested。独立候选仅保留本地，不推送或建 PR，未修改 #3468 代码。重跑处理本次竞争，不代表并发发布根因已消除。
+
 同日定向调查 CI 红灯：确认 #3499 在 #3468 发布窗口内抢先更新 gh-pages，导致非快进拒绝；组件测试及报告 artifact 均成功。当前具备独立修复条件，未改业务或 workflow。既有候选、当前 release 核对与验证方案见 [组件报告发布调查](TRD-383.md#组件测试报告发布暂缓2026-12-16)。
 
 随后按 Kenny 指令完成独立 CI 实施并本地签名提交 `2239c84650`，六项实际 Git 发布回归及 workflow 静态检查通过；未修改 #3468 分支、未推送交付或建 PR，原 CI 红灯仍待交付后处理。详细范围和实际 Actions 验证边界沿用上方调查链接。
