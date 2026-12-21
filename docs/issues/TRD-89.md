@@ -1,5 +1,17 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## 有行后页失败显示 Retry 已交付（2026-12-22）
+
+Kenny 在本次讨论中明确选择尊重Divhead原文，允许针对后续页失败显示已有错误和Retry；这是本任务的明确UX例外，取代上一节“不新增入口”的方案建议，不扩展为其他Solana界面权限。按用户实施指令，原development `codex/trd-89-trades-history` 签名提交 `691c44433492eeff267876dde029ea0a501e44e8`，精确转入delivery为 `2f9d977bc995e0c6cca19369c1d4fb524790b11c`，patch-id均 `683a6f4280685e1e5278c036bbbb8d4e650cbc4f`、GPG G。已分别推送my-gmx开发备份及origin原PR分支，同一 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) head确认2f9d977bc9、正文更新。保持其原非Draft/Changes requested状态，未改reviewer/Linear、resolve线程或发评论。新CI/Pages待完成，不称通过。
+
+生产仅3处条件调整：错误资格不再要求空列表；既有EmptyTableContent在空列表或有错误时显示；显示时明确isEmpty=true以复用容器。错误文案、按钮、retry回调、自动重试、分页、Last和预取均保留，未新增组件/样式/翻译/状态。已有行继续在原table显示，错误区在下方复用原样式。没有新增数据层策略或重新打开R06/TRD-397。
+
+新增一个正式it，使用真实TradeHistory、SWR、hook、预取和Pagination，仅控制外部请求/上下文与行展示。首批50行、后页抛错，切第2页保留行与页码，显示错误/Retry；点击后延迟恢复期间保留当前内容，恢复得到第3页旧记录，当前选择不跳转、错误移除、健康head只取一次。原版在缺错误提示断言失败；修复后dev/delivery分别2文件13项通过（含既有9项分页与3项首批/生命周期）。测试关闭自动重试隔离手动按钮路径，不把它当生产自动重试耗尽；前轮生产onErrorRetry探针继续仅按既定范围有效。首次补测误假设Retry在await之后仍禁用；实际mutate会清除error并移除按钮，已保持原生产行为，测试改为验证真实用户内容/恢复结果，无新增业务修补。
+
+两目录App/Landing yarn tscheck、两文件ESLint零warning、Prettier及diff检查通过。fresh release `ed223fde58` 的只读merge-tree无冲突，tree `d98f035c40d816b966bdf98df77bc4973bdf9361` 的组件/测试/hook/预取blob与受测delivery一致；不是整组合运行验收。PR相对release29条commit本地验签全G。原development两份dirty文档内容逐字节保留，未打包提交。未运行全仓测试、build、新浏览器/钱包验收，也未更新QA #3469。日志 `/tmp/trd89-retry-{before,dev-final,delivery-tests,dev-types,delivery-types}.log`（部分名称按实际存在为准），仅本机。
+
+修复复审：错误展示→真实表格→失败后有行可见且Retry可达；缓存/页码→原hook/分页→重试期间及成功后不跳页/不重拉健康head；跨链→isSolana保护保留→本delta不改变EVM分支。结论本修复delta可供人工复审，非完整PR新验收/自动批准；仍需Divhead复审及新预览页面确认。
+
 ## EVM 对照与后续页恢复方案（2026-12-22）
 
 Kenny 明确本轮方案约束：参考并尽可能复用 EVM 链路、逻辑和界面，不增加超过 EVM 的 Solana 交互组件。仍为方案调研，未获业务实施或外部发送授权。固定 PR head `1f981617c3`；fresh fetch 官方 release 为 `ed223fde589db8d5c9911259b0540ab6631202b8`。
