@@ -29,6 +29,7 @@
 | [可选的严格交付证据](agent-delivery-evidence.md) | 复杂资金/交易或明确需要移交时使用；保留已有身份、结果与来源绑定接口和历史验收 |
 | [Linear 需求查阅与复盘](linear-requirements.md) | FESOL 实时查询、全量快照、项目筛选和进度差异工具的配置、命令与验收记录 |
 | [需求推荐与就绪核验](solana-next-task.md) | 综合 Linear、GitHub PR、最新上游代码和实际前置，推荐下一条迁移需求 |
+| [Unification Cycle 4 排期建议（2026-12-21）](solana-cycle-4-candidates-2026-12-21.md) | 全项目111项扫描；网络费新增首选、Earn条件实施、GT/API配对结转及Claims/Trades前置 |
 | [Solana Unification Cycle 2 与 Cycle 3 现状（2026-12-17）](solana-cycles-2-3-2026-12-17.md) | 逐条核对结转、当前排期、前端与 API PR、组合 QA 及 beta 边界 |
 | [Cycle 3 调整后的散落需求核查（2026-12-08）](solana-cycle-3-scope-audit-2026-12-08.md) | 11条已入Cycle 3、7条无cycle；核查DES-65、协议延迟撤改、Envio迁移、索引恢复及计划内本地化/发布安排 |
 | [Solana Cycle 3 候选建议（2026-12-08）](solana-cycle-3-candidates-2026-12-08.md) | 269已排入；新增实施首选Referrals，GT共享读取/309配套，Trades候选与Earn后置；核对PR、API缺口和当前收尾容量 |
