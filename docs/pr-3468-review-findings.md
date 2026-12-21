@@ -418,3 +418,46 @@ Solana 先查事件，再关联订单类型/Swap，将已转换且可能少行�
 Kenny 后续明确标准：“如果 EVM 也有问题，那么我们不需要修复；EVM 有可以借鉴的可以借鉴。”据此调整本轮 R06 两个子项为**当前不要求修改，保留已知限制**，不再以此阻断 #3468。上面的“需修改”与最小方案保留为该决定前的自审历史，不代表当前实施要求。范围仅限本次讨论的部分历史恢复和对应空态，不扩大为其他 Solana 缺陷或未来全部任务的豁免。
 
 依据是当前 EVM 也没有对已缓存旧页的后端缺记录/缺字段保证自动补齐，缺元数据会过滤行，且没有统一 partial 空态机制。这个判断来自源码及已安装 SWR 的恢复契约，不是已用生产 EVM 钱包复现同等频率或影响。EVM 原始页缓存与元数据更新后重新投影有可借鉴价值，但它解决的是已有原始行的本地转换依赖，不自动补齐 Solana 后端异步关联；迁移该结构不是本次必要修改。Solana 对真正抛错的现有错误重试继续保留，不为此撤销已交付保护或增加新UI。R17 中此前以“应补 R06 修复”为前提的新增回归要求相应不再单独阻断；测试证据不能冒充真实 UI 与测试位置规范仍保留独立说明。未改业务或 Linear。
+
+## 七提交维护性与架构品味复审（2026-12-21）
+
+**结论：需小范围规范整理；没有证据支持整块重构。** 本轮按 Kenny 指令创建专项目标，继续使用 `gmx-pr-self-review`，重点为职责、重复、复用及等价简化。范围仍是 `f22d1ae16e..4a0f2e7549` 七个主线提交和它们实际依赖的消费者，风险 T2。不是重启全部历史正确性问题。开始时 HEAD `4a0f2e7549`、release `22acee27b2`，与上一轮相同；复用已经核实的合并 tree 和 ownership 证据。需求已改为首尾控件及四页提前预取。R06 已关闭、R34 已关闭；R08 授权 UX 取舍及 TRD-397 延期保持，不用“简化”之名改变产品范围。
+
+本轮新增规范项 R35/R36；重复类型、单批 adapter、测试位置分别接续 R27/R30/R17，不重复立项。下面的“建议整理”与“可选简化”分别表达，不把节省几行升级为功能缺陷。
+
+### 当前维护性问题表
+
+| ID / 优先级 | 具体负担与依据 | 最小候选、实测与处置 |
+| --- | --- | --- |
+| **R35 · 低 · 新增明确规范项** | `a04c17f3db` 新增[首批刷新 timer](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/domain/synthetics/tradeHistory/useTradeHistory.ts#L222)，使用 `setInterval`。当前 gmx-kits `code-guidelines.md` Timers 明确要求递归 `setTimeout`，复杂情况才用 `PauseableInterval`。现有 isValidating/cleanup 已有保护，未证明线上出现重叠请求，不能夸大成性能故障。 | **建议整理**：原 effect 内用递归 timeout，等待 mutate，再决定是否安排下一次；保留隐藏/离线检查、显式 refreshInterval=0、请求中清理和卸载标记。候选增加约7行，价值是明确调度生命周期和规范一致，不是减行。`usePolling` 的“成功即停止”语义不同；`PauseableInterval` 首次立即执行会改变初始时序，也引入本功能不需要的 pause/resume 状态，不为复用而强接。 |
+| **R36 · 低 · 新增明确规范项** | [usePrefetchTradeHistory](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/components/TradeHistory/usePrefetchTradeHistory.ts#L5) 已是4个位置参数，本轮又追加第五个 pagesAhead；currentPage/pageCount 同为数字。违反当前“3+参数用对象”的规范，并让调用方依赖整份 `TradeHistoryResult`，实际只读6个字段。属于继承后被本次扩大的接口负担，不是运行时 bug。 | **建议整理**：命名参数对象 `{ enabled, currentPage, pageCount, history, pagesAhead }`，history 类型用对应6字段的 Pick。直接修改已有 hook，保留所有 guard 和默认提前量，不增一层 adapter。临时候选的9项分页/预取用例通过。增加少量类型行，但调用更清楚、测试无需构造整份 SWR 返回值。 |
+| **R27 · 低 · 原编号，可选局部简化** | [TradeHistory 的本地 ActionFilter](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/components/TradeHistory/TradeHistory.tsx#L56) 与 [ActionFilter Props 的 value/onChange](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/components/TradeHistory/filters/ActionFilter.tsx#L211) 重复声明同一组选中值字段三次。新增 ADL 已需要同步三处，下一次加筛选字段还会重复维护。 | **建议作为小清理**：在现有筛选组件模块导出一个 `ActionFilterValue`，value/onChange 和 TradeHistory state 用同一类型。不要把 query 层可选字段全部改成必填，也不要为此新建模块；选项 Item 的可选布尔值与标准化选中值有真实差异，保留。候选两文件总计净减12行；应用类型检查和3项实际 TradeHistory 错误/生命周期用例通过。没有新增运行时依赖。 |
+| **R30 · 低 · 原编号，低收益可选简化** | [adapter 的 pageSize](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L218) 及[提前返回分支](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L350) 保留1–100的小页能力。现有唯一 Solana 生产调用固定100，UI的25条切片已有独立 owner；小 pageSize 只见测试。a04 已删除批内多次扫描，但尚保留这部分可变契约。 | **可选，不必为了5行现在改**：Solana adapter 始终返回一个固定索引批，删除本地 pageSize 参数及提前凑页分支；共享 hook 的 pageSize 仍服务 EVM，不全局删除。临时候选403→398行，303组合法生产参数对照完全相同；完整候选 adapter 用例通过。小页测试改成生产整批契约，是显式缩窄测试独占能力，不能声称所有旧1–100契约等价。 |
+| **R17 · 低 · 原编号的独立规范部分** | 新 `TradeHistory.loadError.spec.tsx` 仍在模块根，不满足新建测试放所属 `__tests__/`。此前 R06 的新增功能回归要求已随用户取舍解除。简化 harness 的 Retry 仍只能证明 hook，不是产品入口。 | 小范围移动新文件并改相对 import/mock 路径即可；不搬所有历史测试、不补已关闭 R06 的功能、不删除有用的分页回归。名称/文案只准确声明验证层次，不以更多测试数为目标。此轮未实施移动。 |
+
+### 保留、延期与否决的候选
+
+| 候选 / 原编号 | 当前结论和实质理由 |
+| --- | --- |
+| 生命周期与签名全部移入新 hook（R27） | 暂不做。把同一段代码搬出，再返回 pending/error/retry/data 多个状态，没有减少状态所有者或转译。当前已用共享 SWR，签名必须以可见页为输入，不能为减少 import 让分页等待签名。只建议上表的重复选中类型收口。 |
+| EVM / Solana 统一预取策略（R19/R27） | 暂不强合。EVM 用 offset/count，Solana 用 cursor、单批在途和不同提前量。把两段 effect 塞入通用策略需新 flag/回调，或者改变 EVM 现有触发行为。可以复用控件，但当前证据不足以证明合并取数策略更简单。 |
+| 共享 usePagination 统一 clamp（R32） | 暂缓整体修改。确认 ReferralsDistributionsTab、AffiliatesStats、UserIncentiveDistribution 仍消费 `getCurrentData`，Claims/GmList 也用此 hook。不能为删本组件的 selectedPage 同步 effect 就删除已有公共返回值或改全局默认。已有 opt-in 方案仍需引入一种模式和复验收缩/恢复，收益不高于本轮风险。 |
+| 复用 GMSOL_ORDER_TYPES 五项基础映射（R21） | 保留延期。交付线有该模块，原开发 head `b979c68abb` 仍没有；这项已知差异本轮未变化。为数个枚举值迁入上游交易模块或让两条线不同实现，不比保留局部映射更简洁。ADL/Liquidation/StopIncrease 必须仍留历史边界，不能把它们混入可下单集合。 |
+| 重排 formatter / 去相对时间参数（R18） | 不扩大本轮范围。对应 formatter 没有在这七提交内变化，前轮已记录“先计算订单价再覆盖”的冗余。重排需覆盖 EVM Limit/Stop/TWAP 和 liquidation 输出，当前没有新增事实改变低收益判断；保留明确 execution 模式及历史金额语义。 |
+| 删除 toSignedAppUsd / 合并价格 helper（R16/R28） | 否决机械内联。SDK `gmsolUsdToAppUsd` 会拒绝负数且检查 u128，上层先绝对值再恢复符号有真实合同；不能以直接乘10^10代替而绕过范围检查。两个单位相近不等于同一规则。 |
+| 删除 own-property 和空/坏行 guard（R06/R30） | 不做。未知 order kind、可枚举继承属性和 nullable SQD 输入是真实外部边界；R06 已关闭不等于授权删除健康行隔离或校验。保留当前容错行为及返回语义。 |
+| 把 GraphQL envelope 包成新 service / class（R16/R27） | 不做。已有 queryGmsolIndexer 统一 errors/data 检查；增加新 service 未减少职责。Chart 的小转发仍是原已知可选项，7提交仅触及坏行缓存，没必要扩大清理。 |
+
+### 本轮经验账本与验证边界
+
+| 经验/规范 | 当前触发路径 | 最终消费者 | 证据与结论 |
+| --- | --- | --- | --- |
+| Divhead #3193 / RL-01：删除无人使用机制，不机械加 abstraction | 可变小页、重复选中类型、领域查询 wrapper | adapter、UI state、过滤回调 | **部分可简化**：R27净减12行且保留类型约束；R30只在生产100条等价，不伪造支持全部旧输入。 |
+| RL-04：生命周期清理必须随真正的运行责任 | 周期首批刷新、隐藏/离线、请求中、卸载 | SWR缓存及当前列表 | **规范需整理 R35**；候选保留 isValidating 清理和停止标记，旧/候选按相同状态检查，未把 setInterval 本身当成线上并发反例。 |
+| RL-05 / R17：测试证明的层次要准确 | 调度候选、简化分页 harness、真实 TradeHistory | 页码/行、错误空态与重试 | **明确区分**：适配器差分和真实组件用例分开；没有用自制 Retry 证明产品可恢复 R06。 |
+| R19 / 现行参数与类型规范 | 五位置参数、整份返回值类型耦合 | 唯一生产预取入口及测试 | **可局部收口 R36**：命名对象+Pick保留默认值和guard；不新增状态机，不改共享EVM行为。 |
+| R07/R24/R33 历史保护 | 固定仓位身份、坏price隔离、签名普通对象 | lifecycle、Chart、Solscan字段 | **保留**：本轮不把这些具体规则当冗余删除；沿用前轮有效测试及源码证据。 |
+
+临时候选只放在独立 `.scratch` 文件，生产文件、现有分支和 PR 没有修改。验证包含：适配器候选、303组差分和 timer 分页合计29项通过；命名参数预取候选另9项通过；筛选类型候选的真实组件3项通过；应用 `tsc -p tsconfig.json --noEmit --incremental` 通过。候选不是正式交付。原实现和递归 timeout 候选各2项调度生命周期用例通过，覆盖隐藏页恢复、稳定 pending 阶段不持续增加查询、卸载后不再调度。探针初版把初始化请求数硬定为2，在原实现和候选上同样失败；最终先等待初始化/React effect稳定，再观察 pending 期间的增量，不将该探针假设误报为生产缺陷，也不声称两者所有请求时序逐毫秒相同。全部本轮临时源文件和探针已清理；没有重跑全量测试、生产构建、浏览器或生产负载。
+
+本轮只建议先整理 R35/R36 这两项明确规范及 R27 的小型重复类型；R17 文件位置可随同整理，R30为可选。建议 Linear 继续 In Review；已有人类 Changes requested 不因本轮技术建议自动解除。当前判断不代表所有可能维护性问题都不存在，也不承诺整站验收。
