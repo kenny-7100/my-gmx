@@ -1,5 +1,13 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## QA 从最新 release 重新集成三个 PR（2026-12-21）
+
+用户明确要求丢弃旧 QA 集成历史，从最新 release 仅合并 #3463/#3464/#3468，强推原 QA 分支。已备份旧 `98c8fd430f` 为本地 `backup/solana-trade-qa-before-rebuild-20261221`；在原 QA 目录创建 `codex/solana-trade-qa-rebuild-20261221`，从 release `ff9533e26a24f4b32f2ccea7679d60b40d8ac7ec` 顺序合并 `f289dffa8d`、`08b1f62f4f`、`1f981617c3`。三条新 merge 为 `9bc8559c78`、`217a884a88`、`e878cd6471`，均 GPG G；release 之外全部47条提交本地验签 G，保留源提交历史。三个合并均无文本冲突；核对自动合并的 OrderEditor、sender、Claims、Positions/Trades 接线，保留 release EVM 止损、导出和 workflow。旧 QA head 和额外 #3504 均非新 head 祖先。
+
+新目标21文件311项定向测试、SDK构建、App/Landing类型、64文件ESLint、Lingui编译、固定WASM与8GiB生产构建通过，diff通过。原生命令格式检查剩一处 #3463 既有测试换行提示，文件blob与源PR一致。曾误用仓库 `yarn prettier` 触发全仓write，及时停止并精确撤销本次产生的13份格式改动；最终工作区clean，未产生格式提交。`yarn build-app` 的脚本级vite解析失败，改用同一checkout内Vite和env-cmd原生入口完成等价构建，未改依赖或配置。
+
+已用绑定旧SHA的force-with-lease推送 `origin/codex/solana-trade-qa-release` 至 `e878cd6471`，同一 [Draft #3469](https://github.com/gmx-io/gmx-interface/pull/3469) 更新为三个来源及本次验证。分支预览 https://codex-solana-trade-qa-releas.gmx-interface.pages.dev/trade 待新部署完成；旧固定预览均非本组合。本轮无新浏览器/真实钱包验收、全量测试或外部评论，源PR审批和验收不因QA重建完成。交付前已再次核对release与三个源head未变化。
+
 ## 功能 PR 与 QA 状态复核（2026-12-21）
 
 用户随后纠正：最近维护的四个 PR 为 #3463/#3464/#3466/#3468；#3469 是额外的 QA 集成，不计入这四个。Margin token #3466 已合入 release，见 [TRD-383](TRD-383.md)。本轮另核对 QA #3469 和 Pools #3407。当前 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) head `1f981617c3` 的实际运行检查全部成功，重复触发的 skipped 不计失败；无冲突，仍 CHANGES_REQUESTED/BLOCKED。Mint GT、ADL 两条旧线程均已有修复回复，仍 unresolved/outdated，未见新的 reviewer 确认。既有本地 All Time 样本读到2025年，不能把 Rainer 原反馈直接称为当前已证实缺陷；远端最新维护版仍待浏览器复核。
