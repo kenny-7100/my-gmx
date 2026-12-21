@@ -2,6 +2,12 @@
 
 当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
 
+## Swap + Trade QA 集成更新（2026-12-21）
+
+按 Kenny 要求刷新现有 [QA #3469](https://github.com/gmx-io/gmx-interface/pull/3469)，从旧 `e3229eaedd` 保留历史合入 release `6109d598f4`、#3463 `f289dffa8d`、#3468 `4a0f2e7549` 和 Swap 后续 [#3504](https://github.com/gmx-io/gmx-interface/pull/3504) `28157162e2`。Claims #3464 仍为 `08b1f62f4f`，无新增提交；路由 #3466、Swap QA #3494、滑点 #3482、净费率图 #3362 已由 release 接入。未额外加入钱包/延迟订单/Pools/GT/Referrals 等独立功能。最终 QA head `98c8fd430f8f469f513042c05bc69aa05d75dc06` 已推 origin，同一 Draft PR 正文来源及验收边界已重写。四个新增 merge 均 GPG G，GitHub head 验签 valid，无合并冲突；上游发布/批准状态不被 QA 集成改变。
+
+冲突解决：OrderEditor 和 fixture 采用 #3463 已同步 release 的文件，保留 EVM 全仓止损与 Solana 精度、初始化行为；TradeBox 保留 release AutoCancel 与路由支付；Trades 三份冲突文件精确接续 #3468；十份 PO 保留双方条目。#3504 直接合并。当前 release 和四个来源 head 均为 QA 祖先，组件报告 workflow 与 release 一致。真实最终目录 16 文件 147 项前端定向测试、SDK Swap 2 项、SDK 构建、App/Landing 类型、72 个差异源码 ESLint、8 个冲突/分页文件格式、Lingui 编译、release diff 检查及 8 GiB heap 生产应用构建通过；未主动跑本地全量测试。首轮类型曾消费旧 SDK 生成声明失败，SDK 重建后完整复验通过，未为此改业务。保留原 localhost:3011 服务；本轮未做新组合浏览器/真实钱包验收。新 CI/Cloudflare 预览发布尚在运行，不称已部署或全绿。
+
 ## 首尾页本地验收目标（2026-12-21）
 
 Kenny 完成本地长历史测试后反馈「看起来还行」，随后明确要求更新 PR。已将同一候选补丁应用到原开发线，签名提交 `b979c68abb745dc45a1ab0083ff4801cf8f5d453` 并推送 my-gmx；精确转入原交付线的签名提交 `4a0f2e75495aa6fb6232d0386b4a9c5503bac3a3` 已推送 origin 更新同一 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468)。交付 patch 与本地已验收候选逐字一致，GitHub 验签 valid，无合并冲突。开发两份定向测试在两个 Vitest project 执行共 24 项通过，实际交付目录两份共 12 项通过，三源码 ESLint、Prettier、diff 检查通过。PR 正文已补首尾行为、提前四页预取、局部测试与用户本地验收边界，修正此前 ADL 待浏览器核验的旧说法；当前 CI 启动中，review 仍 Changes requested，不宣称新 head 全绿或远端 preview 已复验。原开发目录既有两份未提交文档保持原样，不混入业务提交；工作流两角色 head 和当前目标已更新。未更新 #3469、部署、发评论或请求 reviewer。本地 3011 仍运行同一内容。
