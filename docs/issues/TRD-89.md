@@ -1,5 +1,13 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+## Divhead 后续页失败 Retry 反馈核实（2026-12-22）
+
+按 Kenny 要求只读验证 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 最新 head `1f981617c383491dec1d5f2bda2d0a260d55fcaf`，使用既有交付目录，工作区起止 clean。确认反馈真实存在：TradeHistory.tsx 的 `showHistoryLoadError` 要求 `isEmpty`，错误/Retry 又仅位于空态组件；已有交易行时隐藏。useTradeHistory 保留成功批次与 error，usePrefetchTradeHistory 在 error 时停止预取；数据与重试能力仍在 hook，但用户无法从表格触发恢复。现有分页 harness 自建 Retry，不能证明真实组件入口。
+
+临时组件探针复用真实 TradeHistory、useTradeHistory、SWR、预取和分页，仅 mock 数据请求、外部上下文及行内展示：首批50行/每页25行，返回 older cursor；后续 cursor 拒绝，导航第2页，原行保留、Next禁用、无空列表文案，但错误与Retry均缺失。该用例两项soft断言按预期失败；沿用的3项首批/生命周期错误恢复用例通过，共4项中3通过1失败。测试关闭自动错误重试以确定性模拟重试耗尽后的状态，未验证真实SQD故障频率、浏览器或生产重试计时。命令为 `NODE_OPTIONS=--max-old-space-size=8192 yarn vitest run --project isolated src/components/TradeHistory/__tests__/TradeHistory.reviewProbe.spec.tsx`，9.63秒。探针/日志归档交付目录忽略路径 `.local/pr3468-retry-verification-20261222/`，正式测试与业务源码未改。
+
+根因位于共享表格的错误展示条件，当前无需新API或协议支持即可修复；后续应保留当前页、已有行和 Last=最后已加载页，显示错误与Retry，并在真实组件验证恢复后加载更早行。本轮未实施修复、推送业务或修改外部状态，Linear保持原状态，技术建议仍需修改。
+
 ## QA 从最新 release 重新集成三个 PR（2026-12-21）
 
 用户明确要求丢弃旧 QA 集成历史，从最新 release 仅合并 #3463/#3464/#3468，强推原 QA 分支。已备份旧 `98c8fd430f` 为本地 `backup/solana-trade-qa-before-rebuild-20261221`；在原 QA 目录创建 `codex/solana-trade-qa-rebuild-20261221`，从 release `ff9533e26a24f4b32f2ccea7679d60b40d8ac7ec` 顺序合并 `f289dffa8d`、`08b1f62f4f`、`1f981617c3`。三条新 merge 为 `9bc8559c78`、`217a884a88`、`e878cd6471`，均 GPG G；release 之外全部47条提交本地验签 G，保留源提交历史。三个合并均无文本冲突；核对自动合并的 OrderEditor、sender、Claims、Positions/Trades 接线，保留 release EVM 止损、导出和 workflow。旧 QA head 和额外 #3504 均非新 head 祖先。
