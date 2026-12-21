@@ -401,3 +401,11 @@ Kenny 对后台预取和撤回全量导出的决定约束 R10/R30。Divhead 在 
 本轮没有跑全量测试、构建或重新做真实钱包浏览器验收；现有 HEAD CI 和先前本地首尾/2025记录验收只作为已有证据。合并 tree 中受测模块与 HEAD 相同，但没有运行整站合并后浏览器，因此不称完整集成验收。尚未验证：最新远端预览/活仓入口与故障恢复、移动断点/跨网/flag off、大规模稀疏筛选负载、所有历史市场与清算/跨交易 Swap 对账。旧 R05/R09/R15 保留数据限制，不重复报“新缺陷”；R18/R21/R27/R32 仍是先前低收益维护项，不要求为本轮重构。
 
 Ownership 按 HEAD、90天和本轮相关路径运行：共享 Trades 的 Qwinn（8/39近期、85/156全历史）及 Tim（4/39近期），历史 hook 的 Qwinn（7/21近期）、Divhead（25/135全历史）是合适的上下文联系人；Solana历史由 Kenny 实施、Divhead已有审查经验。CODEOWNERS 为 `@gmx-io/gmx-interface-devs`。本轮 ownership 工具原命令受本机 Node22 的 TS/ESM入口限制，使用内容相同的临时 `.mts` 入口运行；未修改安装包，未发送联系。没有以作者统计替代已完成独立 review，建议当前 Linear 继续 **In Review**；先处理 R06，并把 R17/R34 的证据与决定对齐，再请求 Divhead/共享 Trades 维护者复审。
+
+### R06 的 EVM 对照（2026-12-21）
+
+按 Kenny 追问核对同一 HEAD，EVM 没有可直接照搬的 `isPartial` 页恢复。EVM `fetchRawTradeActions` 一次读取 Envio 的 `tradeActions`（及首批 totalCount），核心字段已在同一索引实体；SWR 缓存原始页。`processRawTradeActions` 在 memo 中结合当前 markets/tokens 转换，依赖包含两者，所以当前元数据缺失过滤掉的记录仍留在原始页，元数据更新能再次转换。源码为 `useTradeHistory.ts:208,238`、`processTradeActions.ts:35`、SDK `utils/tradeHistory/utils.ts:24,96`。这不等于后端漏行或历史字段缺失一定自动修复。
+
+EVM 继承全局5秒刷新和 SWR 错误重试，`revalidateFirstPage: true`。当前安装 SWR 的 infinite 实现通常重读首批、缺缓存页或明确要求重验的页，健康后页复用；不能说每5秒重拉全部历史。网络/GraphQL 请求拒绝会进入 SWR error，旧成功数据保留，缺缓存的失败页可在重试时重取。EVM 没有部分覆盖标记与手动 Retry 接口，当前共享表格的错误提示还限定 `isSolana`，不能以 EVM UI 证明其已完整解决“不可用不能显示为空”的问题。
+
+Solana 先查事件，再关联订单类型/Swap，将已转换且可能少行的结果写入页缓存。`isPartial` 是成功返回而非 error；正常刷新只查首批，旧页关联即使恢复也不进入自动错误重试。近期修正优先复用现有页缓存、partial 标记和定向恢复逻辑，保持健康页及当前选择；不用为贴近 EVM 改成全页重拉。若后续要复用 EVM 的原始页→动态转换架构，须独立处理 Solana 异步关联、游标与恢复边界，不作为本次最小修复前置。此轮为源码和安装库实现核对，未新增测试或业务修改。
