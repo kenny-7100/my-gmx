@@ -2,6 +2,12 @@
 
 当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
 
+## 首尾页本地验收目标（2026-12-21）
+
+Kenny 新要求 Solana 显示首尾页，尽可能复用 EVM，并先给 localhost 验收；取代此前隐藏首尾按钮的本次产品决定。已在现有 #3468 delivery `6d18fc81de` 上放置未提交候选：Trades 移除 hideEdgeButtons 参数，保留原 cursor 预取及错误恢复；共用 Pagination 的尾页仍跳到当前已加载末页，预取完成后 pageCount 增长，不直接读取全量历史末页。定向分页测试切到真实首尾控件，新增尾页触发后续游标、保留当前选择、后续页可进入、游标耗尽禁用尾页及首页返回。此前 8 项通过；最终测试结果按任务 note 接续。候选尚未提交或推送到 PR，正式交付前回原开发线按单一路径提交后精确转入，不在两处独立实现。
+
+本地服务在 delivery worktree 启动 start-app，http://localhost:3011/trade 与真实 TradeHistory 模块 HTTP 200；命令级 Node heap 8 GiB，SDK/WASM 和 Lingui 编译成功。启动脚本生成的十份 PO 差异已精确撤回，保留生成的本地运行产物，源码仅两个目标文件。当前 Chrome 活动窗口为 ji (jimao)，未操作非 Kenny 配置窗口，浏览器视觉与真实钱包连续翻页待用户验收。TRD-89 现有工作流目标已登记 localhost、目标目录、预取/首尾验收条件和下一步，未新建 Linear 或外部发布。
+
 ## Telegram 群讨论与未闭环项核对（2026-12-21）
 
 同日为对照 EVM 分页，从当前公开 Envio 读取 Arbitrum 活跃账户并按地址查询历史数量。`0x99BB6489A7978a219edA324B1eEAA2a859465286` 返回 21,376 条索引 TradeAction，最早 2023-08-08 22:07:00 UTC，最新 2026-12-21 03:01:13 UTC。该数量为未应用前端隐藏规则的索引动作数，不等于 UI 成交笔数。可用 [公开 Trader 页面](https://app.gmx.io/traders/0x99BB6489A7978a219edA324B1eEAA2a859465286?network=arbitrum&v=2) 选择 Trades / All Time 观察；源码确认 Trader 历史复用同一 TradeHistory 组件，无需连接此地址的钱包。本轮只核对数据和入口，未打开浏览器确认页面效果。
