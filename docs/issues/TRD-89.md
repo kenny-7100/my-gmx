@@ -2,6 +2,14 @@
 
 当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
 
+## Telegram 群讨论与未闭环项核对（2026-12-21）
+
+角色：只读核对。通过 Telegram 原生窗口向上读取 Frontend Unification 话题，覆盖 12 月 11 日 Trades 空态反馈、14 日 SQD 来源确认，以及 15–18 日 #3468 的 review、QA 和延期讨论；群中最新可见消息为 12 月 18 日。12 月 18 日 04:49，Divhead 明确要求加载失败不能显示 No trades yet，并确认 All Time 分页，同时认可订单活动、CSV 与历史 VIP 折扣已移至 TRD-397。此前仅查 GitHub 普通评论的结果不完整，不能据此说只有 All Time 一项待确认。
+
+当前远端 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 仍为 `6d18fc81de` / Changes requested。源码和现有测试确认已含首次失败提示/重试及单仓生命周期失败重试；普通历史在 `185b55706d` 有浏览器故障恢复证据，最新单仓修复只有既有定向测试证据，未在本轮重跑测试或浏览器。All Time 的历史查询层曾读到 QA 地址的 2025 年记录，当前预览连续翻页、与原 QA 样本对账仍未闭环，不据查询层成功宣称完整历史验收通过。Mint GT/ADL 两条线程已回复处理但仍未 resolve，尚无新批准。GitHub 普通评论中未见对 Rainer All Time 反馈的后续回复，也未见同步 12 月 18 日错误恢复修复的说明。
+
+实时 [QA #3469](https://github.com/gmx-io/gmx-interface/pull/3469) 仍为 `e3229eaedd`，不包含 `dae8c20ffa` 的首次加载失败修复和 `72451b8b4c` 的单仓重试修复；若复用该组合环境，须先同步目标成果再做组合验证。本轮仅确认缺失，不修改业务、集成、部署或发消息。组件检查失败已核实为报告发布 push 被 gh-pages 远端更新拒绝，非测试断言失败；既有日志见下节。尚待完成的事项为最新预览 All Time 验收、单仓失败恢复浏览器复测、QA 组合更新及 reviewer 复审/讨论收口。
+
 ## #3468 同步 release 与翻译冲突（2026-12-18）
 
 将远端 release `03f8cd0d41` 合入 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) 的 `dae8c20ffa`，签名合并提交 `185b55706d` 已推送。10 份翻译目录保留 Wrapped 年度总结、Trades 保证金净变化与自动减仓，以及加载失败和重试译文。共享历史 hook 保留 release 的 EVM Envio 查询与排序和 Solana SQD 游标；两个 Solana 测试沿用新客户端名称。定向回归 15 个文件 179 项、翻译编译、改动测试的 lint 与格式和 diff 检查通过。Rainer 的 All Time 旧成交反馈仍需单独验收。
