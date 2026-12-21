@@ -1,5 +1,22 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## 每日讨论文档全表刷新（2026-12-21）
+
+按用户授权更新同一 [Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，线上沿用英文。角色：协调核验和文档维护，不接管实施或发布验收。实时读取原43条TRD/DES/INF及20条相关新增跟进的正文、负责人、状态、cycle、关系、附件与全部评论；63条issue评论和文档评论均无下一页。Unification全98条查询分页结束；Cycle3共35条，排除GMTrade标签TRD-394后34条：6 Todo、5 In Progress、12 In Review、2 In Test、6 Ready to Merge、2 Improvement、1 Done。父子不作为独立工作量或完成率。
+
+- 核心交易 [#3337](https://github.com/gmx-io/gmx-interface/pull/3337) 已12月14日合release，head bac6cb8af5、APPROVED、七检查成功；70/72/78/83/84仍Ready to Merge，全部Cycle3。158仍In Review；[#3424](https://github.com/gmx-io/gmx-interface/pull/3424) 先合交易集成分支，再随3337入release，不再列retarget待办。原主表保留顺序/历史编号，15灰0绿：14行有合并交付代码，加136例外；83因3337转灰，不因3335关闭转灰。
+- Net Rate91已Done，[#3362](https://github.com/gmx-io/gmx-interface/pull/3362) 12月18日合release。Swap110现Improvement，3377和3494已合release，新 [#3504](https://github.com/gmx-io/gmx-interface/pull/3504) 28157162e2、OPEN/MERGEABLE/REVIEW_REQUIRED、七检查成功。12月21日作者解释price impact为链上virtual inventory并报告切回tab抖动修复，待QA复验；缺Network fee已有TRD-420/Sulliven/Backlog/无cycle。路由383亦Improvement，3466已合release，但新增DOGE限价按钮/清空size及tooltip反馈，不把合并当验收。
+- Transfers [#3378](https://github.com/gmx-io/gmx-interface/pull/3378) c8610484cf、MERGEABLE/CHANGES_REQUESTED、七成功；作者有按wallet+signature存储/追踪修复，双tab等仍需复审验收。Embedded210为In Review/Cycle3，3442 64fd4e6d9f指向release、MERGEABLE/REVIEW_REQUIRED、七成功；作者报告当前Privy用户logout/逐signature resend修复，仍需结合213复验。
+- Pools116仍In Review；Draft3407当前89a14457a5/CONFLICTING，lint/type/test失败、其余六项成功。PR正文记载release03f8cd0d41组合，旧“十locale冲突”不是当前冲突清单；R017/R039及最终浏览器/实链仍待证据。线上116已要求Store headline TVL依赖 [gmx-api #326](https://github.com/gmx-io/gmx-api/pull/326)，仍open；PR正文旧headline延期不能覆盖最新AC。269 Kenny/In Progress/Cycle3；3443只合Pools分支，不是独立合release。
+- Support151/305均In Review/Cycle3。[#3427](https://github.com/gmx-io/gmx-interface/pull/3427) 67947b3d04、MERGEABLE/REVIEW_REQUIRED、七成功；旧四项发现已有后续复核，12月14日approval现DISMISSED，不保留旧Changes requested结论。12月15日作者报告breallyant代验dashboard；101明确该证据早于perps-only volume变更，需当前口径Intercom/EVM复验。未将历史“无真实workspace证据”继续作为绝对现状。
+- GT113及Referrals114现Sulliven/In Review/Cycle3，正式3496/3497均OPEN/CONFLICTING/待review。312改Sulliven/In Progress/Cycle3，设计补共同UTC cutoff、无mint/缺数、独立PG同步、active-window刷新失败保留cutoff；API列表及定向全状态检索未识别309–312实现PR，不证明无本地实现。344现In Review并关联3498，虽PR标题issue号有误，按Linear附件与分支跟344，文档避免自动链接到无关错号。342/343仍Sulliven/Todo；345仍Kenny/Todo，不能按正文Owner擅改。Earn115当前Refining/Sulliven/无cycle，以实时字段取代12月17日旧快照。
+- 补入当前beta 409 Kenny/Backlog、410 Rainer/In Test、411 Divhead/Triage、412/413无负责人/Triage等独立行；新增候选PR3468/3464/3463、QA3469、mock3479及设计PR表。3468 4a0f2e7549仍Changes requested，当前head两项检查运行中；3464已批准未合；3469 Audit失败且冲突，所pin部分来源旧于当前head，不能称当前完整候选。222取消独立跟踪，保护回各产品；101的12月21–25 beta是条件工作目标，未确认公开日期/启用。
+- 当前远端release6109d598f4。保留GMTrade157 Kenny/Refining/无cycle及1108已合但V2实链未验边界。API417已合main，钱包OpenAPI修复不替代409/410/411验收。Release140/3487合master已核实；生产运行与flags仅101陈述，本轮未独立验证。
+
+保存后独立回读最终updatedAt为 `2026-12-21T05:59:23.322Z`；原43个issue均保留，主表15行顺序未变；API链接无错误仓库，已消除3498错标题触发的无关issue引用。原始前后正文和状态摘要留主工作区忽略目录 `.local/table-refresh-20261221/`。仅更新该文档，未改issue/PR字段、评论或通知；未跑产品测试、CI、浏览器、钱包或部署。线上英文正文与聊天中文说明遵循既有约定。
+
+本次知识检查：其余9份文档的链接检查通过，diff空白检查通过。TRD-116整文件检查返回19条既有历史链接/语法诊断，均逐行确认位于未改内容；本次新总记录锚点已由其他文档通过验证，未顺带修历史链接。
+
 ## 每日讨论文档现状核验（2026-12-17，北京时间）
 
 在聊天交付中文版。[Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15) 线上最后更新为 12 月 14 日 14:06，顶部更新了 GT 交接，主表仍是 12 月 8 日快照。[TRD-101](https://linear.app/gmx-io/issue/TRD-101) 将 12 月 10 日列为历史目标，12 月 14–18 日当周的公开 Trade beta 仍以范围、组合 QA、API 验收和明确启用决定为条件。未编辑线上文档。

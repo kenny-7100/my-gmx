@@ -1,5 +1,9 @@
 # TRD-91 — Solana Net Rate
 
+## 每日协调刷新（2026-12-21）
+
+角色：协调核验。现Rainer/Done/Cycle3；[#3362](https://github.com/gmx-io/gmx-interface/pull/3362) 7d51cb7e45已12月18日合release，APPROVED、七checks成功。本轮只确认字段/合并，不扩为生产及历史覆盖验收。 完整核验与文档回读见[总记录](FESOL-109.md#每日讨论文档全表刷新2026-12-21)。
+
 ## 每日协调刷新（2026-12-08）
 
 角色：只读协调核验。Rainer/In Review/Cycle2；#3362新48e04d5b9e、MERGEABLE/REVIEW_REQUIRED、七checks成功。旧冲突失效，branch preview和实际覆盖仍待验。 已更新原每日文档，证据与范围见[总记录](FESOL-109.md#每日讨论文档全表刷新2026-12-08-1410北京时间)。本轮未改任务字段、业务或执行产品测试，不将作者报告当独立验证。
