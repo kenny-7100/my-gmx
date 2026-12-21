@@ -351,3 +351,53 @@ Kenny 对后台预取和撤回全量导出的决定约束 R10/R30。Divhead 在 
 交付验证基于签名提交 [a04c17f3db](https://github.com/gmx-io/gmx-interface/commit/a04c17f3db)。交付目录 10 个定向测试文件、111 项通过，覆盖分页和重试、成交映射、仓位历史、图表、共享行与 EVM Trades/Claims 导出。应用类型、变更文件 lint、Lingui 编译和 diff 检查通过。生产 SQD 只读查询确认订单关联接受变量，旧活仓事件 `000478791192-2CARZ-000436-000004-000006` 在同仓位最新事件变为 `000481538429-4SRrD-000254-000004-000006` 后仍可按点击快照准确查询。全量 CI、Kenny Chrome 交互与生产稀疏账户负载未在本轮执行。
 
 2026-12-17 后续决定：按 Kenny 要求，Solana Trades 移除部分历史提示、加载错误提示和手动 Retry，使用 EVM 的普通空态文案。已有成交继续展示，活仓索引查询失败时允许有限的后台重试。见 [#3468 交付提交](https://github.com/gmx-io/gmx-interface/commit/4717e758b6)。
+
+## 七提交增量深度自审（2026-12-21）
+
+**结论：需修改（NEEDS CHANGES），主要是 R06 的不完整历史恢复；不是新增七个问题。** 固定范围为 `f22d1ae16ef654ffa40e5661aaa693c4e5be866c..4a0f2e75495aa6fb6232d0386b4a9c5503bac3a3` 的七个 first-parent 提交，六个业务/测试提交和一次 release 合并。按用户请求使用 `gmx-pr-self-review`，结合当前 frontend 0.3.0 的 review、architecture、Solana、tests 和 ownership 规范。业务只读，未改 PR/Linear、发评论或请求 reviewer。此结论替代只读状态查询时“无新确认代码缺陷”的判断；R06 的反例是本轮深入验证得到的新增证据。
+
+### 版本、需求和归因
+
+开始/结束 GitHub HEAD 均为 `4a0f2e7549`，七个提交本地 GPG 均为 G；实际运行的 HEAD CI 全成功，重复触发的 skipped 不算失败。PR 可合并但仍 Changes requested。GitHub 元数据的 baseRefOid 仍为 `03f8cd0d41`，本轮远端真实 release 为 `22acee27b2`，不可混用。抓取到的 GitHub merge ref `4e51fb9a35` 的 release 父节点仅为 `6109d598f4`；另对真实 release 执行只读 `merge-tree --write-tree`，得到无冲突 tree `45715a05a48a75bc13a515873894be6e388f5a2a`。该 tree 的 Trades、分页、历史域、图表读取与 SWR 配置和受测 HEAD 一致；SyntheticsPage 增加其他网络提示与 TP/SL 回调，不改变历史入口传参。未把整个 release 上游历史记为 Kenny 未审业务。
+
+实时 TRD-89 为 Kenny / In Review：本期执行记录、日期/市场/方向/Action、分页和单仓历史；建单/改单/撤单、全部 Solana CSV、历史 VIP 归 TRD-397；禁止 Mint GT。Linear 仍写“隐藏首尾按钮”，但 Kenny 12 月 21 日明确要求恢复首尾按钮并已本地验收，最新用户决定优先，见 R34。Divhead 12 月 15 日 review 对范围/ADL/Mint GT 的反馈及 Kenny 的拆分回复沿用；未发现后续新的人类 GitHub review。12 月 18 日群中要求加载失败不能伪装成 No trades yet 的证据沿用 TRD-89 群讨论记录，本轮未重新浏览 Telegram，不声明覆盖之后的新群消息。
+
+| 提交 | 本轮审查与结果 |
+| --- | --- |
+| `a04c17f3db` | 首批刷新、部分页 retry、快照精确查询、签名普通对象、坏图表行隔离、固定单批删减。大部分原问题已保护；部分页 retry 未进入正常后台刷新，见 R06。 |
+| `4717e758b6` | 按用户决定移除提示。区分授权的 UX 取舍与非预期恢复缺口；R06/R08/R17 沿旧编号接续。 |
+| `dae8c20ffa` | 首次请求抛错的空态和 Retry 已修复；没有覆盖成功返回但 `isPartial` 的空页。 |
+| `185b55706d` | Envio 客户端、链过滤、排序、结算接口和翻译合并。相关调用方、EVM 定向用例及当前合并 tree 无新反例。 |
+| `72451b8b4c` | 主查询之前的生命周期失败正确进入独立 Retry，沿 owner/position/revision 恢复。 |
+| `6d18fc81de` | 测试时间戳使用 bigint，与真实入口类型一致；不是额外业务行为。 |
+| `4a0f2e7549` | 首尾复用共享组件、四页提前量、单批串行及保持选择。现有和补充游标测试通过；稀疏扫描总量仍沿 R10 已知取舍。 |
+
+### 当前问题表（去重）
+
+| ID / 类别 | 当前问题、触发与影响 | 证据、归因与最小处理 |
+| --- | --- | --- |
+| **R06 · 中 · 已复现，需修改** | **后续部分页在来源恢复后仍持续漏行。** 某一后续批次保留健康行，同时因缺订单关联或一支 enrichment 失败返回 `isPartial: true`。它有缓存、没有抛错，正常轮询只刷新首批；若首批游标没变，该部分页一直复用。用户不能从正常列表发现缺失，也无法调用域层已有 retry。 | [刷新谓词](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/domain/synthetics/tradeHistory/useTradeHistory.ts#L222) 只重读 `!page`/head；[手动 retry](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/domain/synthetics/tradeHistory/useTradeHistory.ts#L261) 才包含 `page.isPartial`。真实 Hook + SWR 探针先返回 `a,b` 和部分页 `c`，恢复来源后经历多个 25ms 测试周期，首批确已重复读、后页仍只读一次，最终仍 `a,b,c`。直接调用现有 retry 后立刻成为 `a,b,c,d` 且 partial 清除。这是 R06 既有数据缺失的恢复证据，不复用 R25 首批停更标题。最小处理：在现有周期恢复中定向重读可恢复部分页，或提供与既有 UX 决定兼容的明确恢复入口；保留健康页和单批请求控制，不要求重拉全部历史。永久缺元数据应与可恢复失败区分，避免无界重试放大。 |
+| **R06 · 中 · 已复现，空态仍需对齐** | **终页全部不可表示时仍显示“没有交易”。** adapter 成功返回 `{ tradeActions: [], isPartial: true }`，`hasMorePages=false`；当前组件只看 thrown error，忽略 partial，显示 No trades yet / 筛选无匹配。已有旧事件并不等于已证实没有成交。 | adapter 的[缺 kind / 元数据分支](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/domain/gmsol/tradeHistory/fetchGmsolTradeActions.ts#L324) 与正式用例证明此返回可达；真实 TradeHistory/SWR 临时探针在“不可显示不等于零”断言失败。`dae8c20ffa` 只修了抛异常，未覆盖此分支。`4717e758b6` 是当时明确的简化决定，因此必须同时呈现该背景；这仍和后续“失败不得伪装空态”的要求存在空隙。最小处理：仅对无健康行且已知 partial 的终态使用不可用状态/适当恢复，不必恢复所有已移除的部分提示。 |
+| **R08 · 中 UX / 当前授权取舍，不作为新阻断** | 有行时后续请求失败仍没有可见错误或手动 retry；预取因 `error` 暂停。 | 真实组件探针确认已加载行保留、没有 Retry。域层简化 harness 有 Retry 不代表产品有。该行为早已是 R08，且移除提示有用户授权；默认 SWR 仍可自动重试、重连/换 key 也可恢复，因此不声称永久卡死。是否重新提供反馈由用户决定。与 R06 的“成功返回 partial 导致根本不进入错误重试”严格区分。 |
+| **R17 · 中证据缺口，低规范问题** | 分页 spec 的 `PaginatedHistory` 自己渲染 `history.error && <button>Retry</button>`，因此“后页失败点 Retry 恢复”只验证域层，不验证真实 UI；新 `TradeHistory.loadError.spec.tsx` 只测首批抛错和生命周期，不测有行后页错误/无行 partial。另外这份新增文件仍在组件根目录，不符合新测试入 `__tests__/` 的现行规则。 | [测试独立入口](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/domain/synthetics/tradeHistory/useTradeHistoryPagination.spec.tsx#L58) 与[它验证的 Retry](https://github.com/gmx-io/gmx-interface/blob/4a0f2e7549/src/domain/synthetics/tradeHistory/useTradeHistoryPagination.spec.tsx#L134)。不要删除有效 hook/分页覆盖；在真实组件用一个有区分力的回归保护最终决定的行为，并将本轮新增 spec 放所属 `__tests__/`、修相对 mock 路径。已存在测试的位置问题沿本编号，不新列一个“风格 bug”。 |
+| **R34 · 低 · 新的需求记录漂移** | Linear 的 Solana Exceptions 仍要求隐藏首尾按钮，当前代码和 PR 正文已按 Kenny 最新决定恢复。Reviewer 只读 AC 会再次要求撤销已验收的行为。 | 实时 TRD-89 正文与用户 12 月 21 日指令对照确认；不是首尾页实现错误。获准更新需求时把首尾跳转“已加载边界，游标继续向后加载”和四页提前量的实际意义写清；本轮只记录、不改 Linear。 |
+
+### 经验应用与最终消费者账本
+
+| 经验 / 规范 | 当前触发路径 | 最终消费者 / 效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-02/RL-04：请求成功不等于完整、恢复需到最终消费者 | SQD 两类 enrichment → `isPartial` → 页缓存 → 定向刷新 / UI | 记录覆盖、空态与继续翻页 | **需修改 R06**：来源已恢复、旧页仍缺行；手调 retry 恢复是反证控制组。 |
+| RL-04/R25：新事实后旧结果迟到、缓存必须一致 | 新成交进入首批 → 新 cursor → 后页 key → 合并行 | 第一页和旧页无丢重、页尾资格 | **已保护**：真实 Hook/SWR 从 `a,b,c,d` 更新为 `new,a,b,c`，再续页得到 `new,a,b,c,d`，无重复；正式旧 owner/日期/手动页选择迟到用例通过。 |
+| R07 / TRD-89 错误入口复盘：主请求前置失败单独恢复 | 固定 owner/position/tradeId/slot → lifecycle → 历史 key | 单仓列表和清除操作 | **已保护已测部分**：正式 Retry 用例保持原身份，精确查询不再因最新 revision 推进失效；额外真实组件探针在未完成时清除筛选，再释放旧 response，仍显示全账户行，旧 bounds 未进入请求。活仓浏览器仍未闭合。 |
+| R26/R33：SWR 比较值要到实际链接消费者 | 可见 ID → 签名独立 SWR → 普通对象 → row 的 transactionHash | Solscan 链接数据 | **已保护**：真实组件先收到空关系，随后同 key 补齐，row 获得新签名。生产 row 用该 prop 构造链接的代码已核对；探针用轻量 row 截取 prop，不把它称作真实浏览器点击。 |
+| R30/R31 / Divhead #3193 品味：删除无人使用路径但保护契约 | 固定100来源合并、Action 来源裁剪、异步签名 | 排序、游标严格前进、独立失败隔离 | **已保护已测部分**：正式 mapper/ADL/过滤/小页边界用例通过，单一生产 fetcher 不再提供废弃同步签名模式；保留 base58 大小写和未知数据处理。R10 稀疏全链扫描仍是已知取舍。 |
+| R24 / Rainer 图表累积 / Divhead revision guard | 坏 price → 缓存写入过滤；ID 仍推进 | 健康图表标记和后续增量读取 | **已保护已测部分**：负值/非法 price 与健康行、旧 revision 和区间扩展正式回归通过。没有把 Trades 固定点击快照策略推广到实时 Chart。 |
+| RL-01/RL-05：共享/EVM 最终消费不能被新网络破坏 | Envio 链过滤/排序 → EVM lifecycle/settlement；Solana 分支门控 | EVM 行/导出/Share，Solana 网络隔离 | **部分保护**：相关 EVM 用例与 formatter/export 回归通过；Share 在 Solana 传 undefined account、EVM 5条/1s 的参数未改；新重试按钮只在 Solana 分支。App SWR 按 networkId 重挂载。未做本轮真实跨网/移动/flag-off 浏览器验收。 |
+
+### 验证边界、候选反证与交接
+
+当前 HEAD 执行正式定向 **12 个文件、147 项通过**：历史 mapper、生命周期、图表、分页、错误空态、EVM 查询/结算、首单、EVM lifecycle hook、行 formatter/settlement 和 Trades export。新增临时探针共六个：四个保护/诊断对照通过，两个真实 UI 的预期断言按 R06/R08 失败；“后页 partial 来源恢复仍漏行”首先在应恢复的断言失败，再以同一真实 Hook 手调 retry 的控制组证明来源和转换已经能返回完整数据。早期另一个候选只说明本地 timer 未读取自定义 SWR interval，而生产全局与本地 fallback 都为5秒、没有确认的受影响消费者，因此不升级为产品 finding。临时 UI 行 stub 扩展显示签名后曾使旧文本断言失配，修正选择器后重新得到原来的缺 Retry 断言失败；不把该探针错误归因于业务。
+
+本轮没有跑全量测试、构建或重新做真实钱包浏览器验收；现有 HEAD CI 和先前本地首尾/2025记录验收只作为已有证据。合并 tree 中受测模块与 HEAD 相同，但没有运行整站合并后浏览器，因此不称完整集成验收。尚未验证：最新远端预览/活仓入口与故障恢复、移动断点/跨网/flag off、大规模稀疏筛选负载、所有历史市场与清算/跨交易 Swap 对账。旧 R05/R09/R15 保留数据限制，不重复报“新缺陷”；R18/R21/R27/R32 仍是先前低收益维护项，不要求为本轮重构。
+
+Ownership 按 HEAD、90天和本轮相关路径运行：共享 Trades 的 Qwinn（8/39近期、85/156全历史）及 Tim（4/39近期），历史 hook 的 Qwinn（7/21近期）、Divhead（25/135全历史）是合适的上下文联系人；Solana历史由 Kenny 实施、Divhead已有审查经验。CODEOWNERS 为 `@gmx-io/gmx-interface-devs`。本轮 ownership 工具原命令受本机 Node22 的 TS/ESM入口限制，使用内容相同的临时 `.mts` 入口运行；未修改安装包，未发送联系。没有以作者统计替代已完成独立 review，建议当前 Linear 继续 **In Review**；先处理 R06，并把 R17/R34 的证据与决定对齐，再请求 Divhead/共享 Trades 维护者复审。

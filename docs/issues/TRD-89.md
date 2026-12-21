@@ -2,6 +2,12 @@
 
 当前交付覆盖已执行活动展示、筛选、分页和单仓历史。建单、改单、撤单历史、整个 Solana Trades 导出及历史 GT VIP 折扣已确认延期。确认人、复用入口及验收项见 [TRD-397](TRD-397.md)。
 
+## 七提交深度自审结果（2026-12-21）
+
+按 Kenny 明确要求创建并执行深度 review 目标，使用 gmx-pr-self-review 审 `f22d1ae16e..4a0f2e7549` 七个主线提交，结论 **需修改**。所有发现沿[同一问题表](../pr-3468-review-findings.md#七提交增量深度自审2026-12-21)接续，主要是 R06：后续部分页在来源恢复后仍不被自动重查；终页全不可表示时仍会显示普通无交易空态。前者真实 Hook/SWR 在多个刷新周期后仍缺行，直接调用现有 retry 才恢复；后者真实组件反例失败。R08 有行后页错误不显示/无手动 retry 仍是用户曾授权的 UX 取舍，不作为新永久卡死缺陷。R17 补测试 harness 自带 Retry 与真实产品入口不一致及新增测试位置问题；新增 R34 记录 Linear 隐藏首尾要求已落后于用户最新明确决定，不将已验收首尾实现误判为 bug。
+
+当前 HEAD 正式定向 12 文件147项通过，六个临时探针得到四个保护/诊断对照通过、两个真实 UI 预期失败。首批变化重接 cursor、晚到签名补齐、清除 pending 单仓选择后旧响应隔离通过。实际 release `22acee27b2` 的无冲突合并 tree 为 `45715a05a4`，受审历史/分页/SWR模块与HEAD相同；没有新做浏览器、全量测试或生产负载。原业务树未修改；临时验证文件已清理。原“当前待办复核”只是线上状态查询，本节新增的受控反例是后续深审证据，优先采用本节结论。未修改 Linear/PR 或发外部评论。
+
 ## PR 当前待办复核（2026-12-21）
 
 只读复核 [#3468](https://github.com/gmx-io/gmx-interface/pull/3468) head `4a0f2e7549`：实际运行的检查全部成功，重复触发中的 skipped 不计失败；无合并冲突，仍因 review 为 Changes requested 而 Blocked。GitHub 未见 12 月 17 日之后新增的人类 review/comment；Mint GT、ADL 两条旧行内讨论已回复修复但仍 unresolved/outdated，需 reviewer 确认收口。新独立预览为 https://ee8500a2.gmx-interface.pages.dev/trade 。
