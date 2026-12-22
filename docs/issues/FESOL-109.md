@@ -4,7 +4,7 @@
 
 实时读取 [TRD-101 评论](https://linear.app/gmx-io/issue/TRD-101/solana-trading-plan#comment-caa76c72)，共一条、无回复：一为后台约10秒返回 Trade 出现 loading（Arbitrum 未出现），归既有 [TRD-398](TRD-398.md) 继续调查，未确认与旧整页重载报告同根因；二为 Earn 的 Manage GT、Buy GLV、Buy GM 入口点击后无内容。图片地址为 `localhost:3010/earn/discover`，不能确定其分支/commit。
 
-只读核对远端 release `a4a2a8d463f4b169cc7a5f282d74dc5210445998`：`src/App/MainRoutes.tsx` 的 SolanaRoutes 未开放 Earn；`EarnProductCard.tsx` 仍为 EVM GMX/GLV/GM 卡，没有图片中的 Manage GT。因此截图不是这个 release 的同版本页面，不能据图断言 release 已出现同一问题。当前总计划要求 Trade beta 关闭未就绪的 Solana Earn 导航及直达入口；应在实际候选版本核对门控，不能为关闭反馈而临时接入未完成的三个功能。
+用户随后确认 Earn 三入口已有 PR 跟踪；实时核实 [#3526 Revert DES-88](https://github.com/gmx-io/gmx-interface/pull/3526)（timgmxio）于 15:18:34 UTC / 北京时间23:18:34 合入 release，回退 Earn UI [#3211](https://github.com/gmx-io/gmx-interface/pull/3211)，merge commit 即 `a4a2a8d463f4b169cc7a5f282d74dc5210445998`。本轮读到该版本未开放 Earn、无 Manage GT，是已经回退后的结果；不能据此否定 Rainer 14:53 UTC 的报告或将其归为仅本地版本问题。第二项沿已有3526处理，不重复建单/实现；是否部署到测试环境并复验尚未核实。总计划保留 Trade beta 不开放未就绪 Earn 的边界。
 
 实时需求归属：TRD-115 Earn 为 Kenny / Refining；TRD-113 GT 为 Sulliven / In Review，关联3496；TRD-116 Pools 为 Kenny / In Review，关联Draft3407。这些是需求/Linear所见PR状态，不是本轮GitHub独立review结论。未改业务、Linear或外部评论；已读评论文字/图片，未播放视频或进行浏览器复现。
 
