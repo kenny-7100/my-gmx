@@ -96,3 +96,7 @@ R01 扩展回归先在旧 guard 上于最终 error 断言失败，再通过修�
 回顾发现一处需要准确表述的范围：既有独立TradeBox trigger在EVM仍签有限尺寸，本PR的 `p.tradeMath === "gmsol" && amounts.isFullClose` 保留该历史行为，仅让Solana独立trigger使用持续全仓。附加TP/SL、编辑及共享helper仍复用。此分支是已明确保留EVM行为的兼容边界，不在“多复用”请求中扩大产品语义去更改EVM；本轮没有发现值得新增重构的重复规则。
 
 在同一delivery head补跑共享 `domain/tpsl/__tests__/utils.spec.ts` 与 `OrderEditor.orderBatch.spec.tsx`，2文件65项全部通过，覆盖共享Max/fixed/price-only及编辑器EVM行为。日志/JSON `/tmp/trd413-evm-reuse-review.{log,json}`。沿用此前152项与构建证据，未重复全量或新增业务提交。
+
+## 真实页面验收受阻（2026-12-22）
+
+已在用户指定bcf7cf07预览和Kenny Chrome核验：该部署对应当前b71461d746，Solana钱包已连接、页面仓位0/无未完成订单；刷新后仍报Page outdated。生产公开config实际要求UI2.5，PR与最新release内置均2.3，sender阻断，未绕过。附加TP/SL与报价仅完成未签名表单检查；创建/Max编辑/无position残留订单/加仓后keeper全平未能执行，不算验收通过。所有验收草稿已清空，无签名/广播/新增链上状态。详细观察与恢复条件见[issue记录](issues/TRD-413.md#指定预览真实浏览器验收2026-12-22)。
