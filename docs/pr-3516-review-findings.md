@@ -142,3 +142,6 @@ R005 的取舍：47 行候选把组合集中在一个 test，失败诊断粒度�
 用户要求更新 QA 集成。实时 #3469 仍为 `5211bb6044`，干净工作区与远端一致；以签名 merge `76cd3b9d91` 合入 #3516 `3069a9c5fd`，无冲突，保留 Trades 及 release 的已有成果。核对来源 #3516 CI 时发现 full-form 的两个聚合用例在默认5秒超时，470文件通过、仅新文件2项超时，不能继续称当前CI绿色。未提高timeout、削减断言或重跑全量；回原development将Long/Short×USD/token×联动/独立拆成8个独立表驱动场景。development `63c5ab2af7` → 签名delivery `63ba960818` → QA签名merge `92f6436956`。原两个PR分别更新，未只在QA留补丁。
 
 拆分后development/实际delivery各8项通过；最终QA目录5文件25项通过，覆盖新表单、原价格quote/error、size-driven route和输入同步；变更source lint/diff通过。两次merge与来源新提交均GPG有效，工作区clean。R004代码集成已完成；新自动CI和Pages由push触发，当前不声称全绿，也未重跑既有393项或生产build。PR正文注明旧广覆盖基于旧组合。release零份额Solana入口保持原样，没有新增部署配置、钱包、签名或浏览器验收。固定预览需要绑定本次QA head后再验，branch URL本身不证明新构建已生效。
+
+
+R006 需求/PR检索补证（2026-12-22）：Linear含归档按Solana market graph、DebugMarketGraph、graph crash及debug swap graph检索，GitHub按组件名/Market graph/相邻图表需求查询，未找到直接对应本次崩溃的issue或修复PR。已读取[TRD-85](https://linear.app/gmx-io/issue/TRD-85)正文，范围为Price/Depth，对应已合并[#3223](https://github.com/gmx-io/gmx-interface/pull/3223)，文件不含DebugMarketGraph；[TRD-91](https://linear.app/gmx-io/issue/TRD-91)为Net rate，对应已合并[#3362](https://github.com/gmx-io/gmx-interface/pull/3362)，也未改该组件。相邻Swap[#3377](https://github.com/gmx-io/gmx-interface/pull/3377)同样未改DebugMarketGraph。不能据此把调试图崩溃自动归给Rainer或Sulliven；当前仅原表R006本地记录，没有新建Linear。搜索未命中不是证明所有未索引评论都不存在。
