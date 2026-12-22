@@ -1,6 +1,19 @@
 # TRD-89 — Solana 个人 Trades 历史
 
 
+
+## EVM Trades 错误状态后续调查（2026-12-22）
+
+角色：只读问题核验及实施可行性调查，未实施产品修复。用户提供的群聊截图中Divhead明确要求Kenny用小型follow-up PR修复EVM Trades history error state。GitHub release当前固定为`bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`（已合#3468）；经Contents API逐字节核对，TradeHistory.tsx、useTradeHistory.ts与既有TradeHistory.loadError.spec.tsx均和本次受测开发目录一致。
+
+**已确认缺陷：** EVM Envio查询拒绝时，hook返回error并结束loading，但组件showHistoryLoadError被isSolana限定，失败被显示为“No trades yet”或“No trades match the selected filters”；hook.retry也仅Solana有值。已有行/后页失败时缺少错误告知是相同条件的静态结论，本轮未动态验证该场景。不能因成功空态相同便认为真实无记录，也不据本次反例宣称线上Envio当前故障或缺陷由#3468首次引入。
+
+动态验证复用正式组件回归框架，真实TradeHistory/useTradeHistory/SWR/空态渲染，控制Envio client.query抛错以及钱包/market上下文；无筛选及日期筛选两项均先等到错误被渲染为空态，再在“应该显示失败提示”断言失败。真实成功空数组的两项对照通过，既有Solana四项（首屏两项、生命周期、后页Retry）通过，总计2文件8项：6通过、2预期业务断言失败。自动重试关闭以稳定隔离错误展示，不证明线上重试耗尽时长。测试在已有依赖的原开发目录执行（相关三个文件与固定release逐字一致）；先前隔离worktree的依赖symlink导致setup导入失败不计证据，Router harness缺失也不计业务失败。最终日志`/tmp/evm-history-investigation-20261222.log`、探针`/tmp/TradeHistory.evmError.investigation.20261222.spec.tsx`，仅本机；探针已精确移出原开发目录，原两份dirty文档未改动。
+
+**可实施方案（待实施）：** 在共享组件移除对普通tradeHistoryError的Solana限制，保留Solana生命周期专属逻辑与已有行；在hook为EVM提供基于既有SWR mutate的手动重试入口，沿用当前自动重试/refresh配置。复用现有错误文案、Retry与EmptyTableContent；不更改Envio查询、offset/totalCount、分页/Last/预取或金融语义，不引入新的后端/API。EVM retry具体是否仅重取失败页或按现有mutate默认重验证应由受控后页/刷新测试确定，不直接套用Solana cursor revalidate条件。
+
+验收矩阵：EVM首屏有/无筛选失败可辨识、真实空态保留、Retry失败/成功、后页失败保留已加载行/页码并可恢复旧记录、已有行后台刷新失败；保留四项Solana回归及相关分页suite。实施后执行改动文件lint、类型检查及定向测试；可补Kenny Chrome的只读请求阻断验收，无需签名/交易。当前无后端/数据契约硬阻碍，适合独立小型follow-up PR；本轮未建PR、修改Linear、外部发言、构建或浏览器/钱包验证。
+
 ## QA 按 release + #3468 + #3516 重建（2026-12-22）
 
 已按绑定旧SHA的 `--force-with-lease` 更新 `origin/codex/solana-trade-qa-release`，远端head为 `5211bb60449a3dad46313c9fe7d6d439d6bf4dcc`。[Draft #3469](https://github.com/gmx-io/gmx-interface/pull/3469) 标题及英文正文已改为本次两个来源、验证和Solana入口限制；回读Open/Draft/Mergeable，CI和Pages已启动、尚未完成。本地重建分支已跟踪同一上游QA分支且clean。推送前回查release及两来源head均未变化。
