@@ -21,10 +21,11 @@
 | R002 | 历史 QA / 已修复 | 原 QA 的错误方向限价把 Size 清空，且第一次修复后顶层显示 `Unable to calculate this order` 遮盖具体方向提示。两个阶段是本需求输入/错误链的历史，不能把旧部署现象当当前新增缺陷。 | `502af56090` 阻断无效 quote 回填；`563e743157` 允许既有 field validation 提供上下方向提示。底层 validation 测试不能代替最终 selector，曾发生的遗漏用于本轮消费者追踪。 | **当前 head 已修复。** Long/Short、直接/路由支付部署验收及本轮最终 selector / unsigned payload 矩阵通过；R001 是主动清空的新边界，不重开原 QA 的全量结论。 |
 | R003 | 历史 QA / 已修复 | Solana Long/Short 帮助说明展示不支持的 Stop Market。 | `d82e599e59` 在 [TradeInfoIcon](https://github.com/gmx-io/gmx-interface/blob/563e743157/src/components/TradeInfoIcon/TradeInfoIcon.tsx#L37) 使用既有 `getNetworkFeatures(networkId).stopMarket`，与订单标签共用能力源；未新增 ABTest。 | **当前 head 已修复。** 固定预览 Long/Short 均无 Stop Market/TWAP；EVM 保留依据配置及共享渲染分支，EVM 真实钱包验收未执行。 |
 | R004 | 已知集成交付跟进 / 非新增源代码缺陷 | [QA 组合 #3469](https://github.com/gmx-io/gmx-interface/pull/3469) 的 `5211bb60449a3dad46313c9fe7d6d439d6bf4dcc` 包含 `d82e599e59`，尚不包含最终 `563e743157`。组合环境可能仍见通用错误。 | 用 ancestor 检查确认，属于组合版本未同步；与 R002 同根行为，保留独立集成跟进，避免误称本 PR 修复失效或再实现一次。与此前 Divhead 要求同步最新支付修订并刷新 QA 组合的历史经验一致。 | **已知待集成，本轮未修改。** 最终补丁及后续 R001 修复若获授权，须精确进入组合并验证；固定 PR 预览通过不代表该组合通过。 |
+| R005 | 可选维护性精简 / P3 非阻塞 | 两个新增 selector spec 都用同一 ETH market/state factory 验证限价场景；默认 token 与显式 ETH_TOKEN 相同。报价与最终错误断言应保留，但 imports、fixture 和场景组织无需分两份。原 34+30 行可合为格式化后 47 行、一个本地 factory 的场景表，候选 1 项测试通过，保留原 60/1000 Pay、Long/Short、gmsol/EVM、原错误价格、空/等号/有效恢复与 Market。 | 合并到 tradeboxSelectors 所属 __tests__，保留两个 selector 的直接断言，不抽全局 fixture 或新框架；底层 validation 测试继续保护独立合同。收益是场景与 fixture 一个维护点，不是按行数删除保护。 | **新增建议，未实施、不阻塞。** 组合分支确实存在，不能仅按 spec/it 数宣称强制违规。验证及取舍见本轮维护性复审。 |
 | C001 | 候选已排除 | “共享 factory 破坏已有订单编辑”。 | 全局调用检索：factory 用于 TradeBox 主报价、其 nextPositionValues 和候选池费用探测；订单编辑有自己的报价链，不消费该新增 guard。 | 无当前证据，不报缺陷。 |
 | C002 | 候选已排除 / 继承边界 | “限价等于 mark 也被禁止”“Long/Short 取价不一致”“StopMarket 会绕过 guard”。 | helper 用严格大于/小于，实际 Long max / Short min，与既有 validation 一致；spread/equality 定向验证。factory 限 `TradeMode.Limit`；`isLimit` 虽包含 StopMarket，但 Solana 功能不支持、模式规范化及 action 拒绝仍在，不把假设未来开放作为当前 bug。 | 不新增协议政策；当前 guard 不改等号、零/空值及 EVM 既有语义。 |
 | C003 | 候选已排除 / 范围归属 | “网络费缺失”“应开放/关闭 Solana 总 ABTest”。 | 网络费属 TRD-420/#3520；本需求未包含总开关/生产发布策略，也未改配置。 | 不作为 #3516 新发现，不扩大本轮验收。 |
-| C004 | 品味审查 / 不构成问题 | “三处 guard 重复”“测试应按行数压缩”“tooltip 应再加一个 prop”。 | 三层分别拥有 quote 可用性、通用错误优先级及字段错误，复用同一比较 helper；删除任一会恢复不同层面的失败。3 个测试 seam 各有不同消费者，不能机械按数量去掉。tooltip 复用现有 network feature，与唯一当前 JSX 消费者的上下文一致；没有必要额外状态/新配置/SDK 包装。 | 无具证据的强制简化项，不把个人偏好报成缺陷。 |
+| C004 | 品味审查 / 不构成问题 | “三处 guard 重复”“测试应按行数压缩”“tooltip 应再加一个 prop”。 | 三层分别拥有 quote 可用性、通用错误优先级及字段错误，复用同一比较 helper；直接删除会恢复不同层面的失败。3 个测试 seam 各有不同消费者，不能机械按数量去掉。tooltip 复用现有 network feature，与唯一当前 JSX 消费者的上下文一致；没有必要额外状态/新配置/SDK 包装。 | 无具证据的强制生产代码简化项；本轮语义反例见下方。测试 fixture 的具体整合另记 R005，与直接删掉测试层级区分，不把个人偏好报成缺陷。 |
 
 ## R001 的反例与证据限制
 
@@ -82,3 +83,35 @@ Ownership 工具以 release `7ab7fe7e8d`、90 天 1471 个 commit 核对现有�
 ## 后续复审入口
 
 先处理 R001；保留原三提交和有效保护，不因它推翻已通过的 R002/R003，也不把 R004 误当源代码再修一遍。修复后在原开发线及登记 delivery 检查 delta、主动清空×focus×价格恢复、Long/Short 原保护与 unsigned primary 阻断，更新本表状态。若实现只改变输入 owner，无需重跑整个 Solana 发布矩阵。此表是统一问题源，不再平行建立第二套同 PR 记录。
+
+## 第二轮维护性复审（2026-12-22）
+
+按 Kenny 新目标聚焦可维护性、架构、复用和品味，接续同表。开始重新核对 Linear 完整 AC、PR 正文/diff/review 与远端 release：仍为 head `563e743157` / release `7ab7fe7e8d`，没有新增业务 diff 或人工 review。复用上一轮的 tree、合并组合、签名、CI、ownership 和消费者证据，不重跑整套功能验收。当前仍为 **需修改**，原因是既有 R001；本轮新增 **R005 一项非阻塞维护建议**，没有新增已证实的生产架构/规范阻塞项。
+
+### 最小充分设计对照
+
+| 简化方向 | 实际 owner / 契约证据 | 决定与问题归属 |
+| --- | --- | --- |
+| 合并两个 selector spec，保留关键断言 | 都是 ETH market；默认 Pay=1000 与显式 Pay=60 可在一个现有 factory 参数化 | **可行、可选，R005**。场景表格式化后 47 行，原两文件 64 行；无新 provider/mock。保留 quote 和最终错误两层断言，不删除低层保护 |
+| 删除 outer unavailable fallback，全部交 getIncreaseError | 真实 gmsol overflow 使 quote undefined；最终 selector 给 `Unable to calculate this order`，相同缺报价字段进入原 getIncreaseError 给 `Enter an amount` | **拒绝直接删除，C004**。若要完全集中错误顺序，需显式携带 quote 状态，并重新核对 increase/decrease、missing-field、closing-pool 优先级；当前没有证明这比小分支更简单 |
+| 把原完整价格校验一律移到 amount 前，删除新 Solana 分支 | 晚期 thresholdType 来自 quote，当前 guard 正是让 quote 缺失；EVM 空金额+方向错误价实际先返回 `Enter an amount` | **拒绝全局移动，C004**。不能为删分支改变明确要求保留的 EVM 顺序，也不能假设缺 quote 时仍有 thresholdType |
+| 直接复用已有 getPositionOrderError | 真实编辑 validator 在 trigger=mark 时拒绝 Long/Short，新建 helper 允许等号；编辑还含 unchanged order、金额、类型、杠杆、保证金规则 | **合同不同，C002 补证**。不能让新建报价依赖编辑订单对象或构造模拟订单参数。getTriggerDecreaseOrderType 只分类减仓类型，getTriggerDecreaseMarkPriceError 也不是开仓校验 |
+| 为三层调用再加 service、状态镜像或完整 error enum 流程 | 当前 pure helper 统一比较；factory 显式接参，不依赖 TradeBox 状态，供主报价、候选池和 next values 使用；错误留现有 validation | **无当前必要，C004**。三次调用同一函数不等于三份算法。新增通用 pipeline 会扩大本次修复；单为命名把 common.ts 函数搬到 prices.ts 也没有已证维护收益 |
+| tooltip 传 isStopMarketAvailable prop，或重构 Long/Short 整段 JSX | 唯一 JSX caller 在当前 network 上下文，读取同一 feature owner，无独立配置/状态。isTwapAvailable 还承载调用方业务能力，不能机械类比 | **现状合理，C004**。prop 方案可成立，但要扩组件合同与 caller；没有证据要求迁移。两段 JSX 是继承布局，不为新增条件建设配置驱动渲染器 |
+| 用最后好报价或独立输入快照修 R001 | 缺 quote 表示当前不可用；旧 quote 参与订单构造会混入旧事实。已有字段 handler/setter 就是输入 owner | **不新增镜像状态，沿 R001**。后续在原 owner 处理主动清空并区分联动/独立输入。本轮只定位，没有已验收补丁，不预估必然删行量 |
+
+### 经验应用与反证
+
+| 规范 / 经验 | 当前触发路径 | 最终消费者 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-01 / TRD-116 Divhead：真实 owner、输入与失败语义决定复用，不凭名称或删行数 | 新建/编辑价格校验、outer fallback / field validation | 报价资格、最终错误 | 编辑等号、EVM 优先级和真实 overflow 反例通过；排除改变合同的简化 |
+| RL-01 / #3463：回归去重保留独有初始化和行为 | 两个 selector spec 相同 fixture 与恢复步骤 | quote 和最终错误 | R005 同时断言两层、保留两种 Pay 与原价格集合，1 项临时 test 通过；旧 failure-red 证据沿用，不冒充本轮重新 mutation |
+| RL-04 / #3463：清空不能恢复默认值，不维护第二份输入事实 | R001 input → quote unavailable → focus 切来源 | DOM 输入、unsigned eligibility | 复用上轮反例，现有 setter 可承接处理，不增加上一有效 Size store；修复仍待实施 |
+| RL-01 / #3337：规范作用于实际交付结构，不按 class/helper 数评分 | pure helper、context 组合、tooltip config | 共享报价与 UI | 没有新增可变状态，不要求 class；没有新增 lib→domain 或 SDK→UI 倒流，不为单函数加目录/转发层；继承且未扩大的依赖不当新缺陷 |
+| Divhead #3466：业务与 workflow/知识拆开，组合含最终版本 | 本 PR 8 文件及 release 已有支付流程 | delivery / QA 组合 | 无依赖、工作流或 SDK 混入；R004 不因本轮维护性判断而关闭 |
+
+本轮在原 head 的 delivery 执行两个 scratch spec：整合候选 **1 项通过**；合同反例 **3 项通过**（Long/Short 编辑等号、真实 overflow 最终错误 vs 字段错误、EVM 空金额优先级）。使用真实 helper/selector/SDK 数学及已有 fixture，没有 mock 配置、报价或 codec。47 行候选只支持测试组织精简，不证明性能提升、生产代码已减少、R001 已修复或形式化等价。没有新 source diff，不重复全量、构建或浏览器。
+
+R005 的取舍：47 行候选把组合集中在一个 test，失败诊断粒度弱于原 it.each，不能据此认定它在所有维度更好。若实施，可在同文件保留两种行为测试名称、只共用 fixture；不要求照搬候选或达到 47 行。当前生产变更本身已较小，没有找到可在保留全部合同的同时安全大幅压缩它的证据。
+
+临时证据接续于本机 `/tmp/trd429-review-evidence-20261222/maintainability/`；临时测试归档并移除，业务 checkout 恢复 clean。结束核对 head/release 未变。后续优先解决 R001；R005 可在相关测试整理时处理，不应先建设通用校验框架或大改 tooltip。
