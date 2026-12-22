@@ -81,3 +81,18 @@ R01 扩展回归先在旧 guard 上于最终 error 断言失败，再通过修�
 交付目录当前head实际完成9文件152项测试、App/Landing类型和生产App/GMSOL构建（94秒）通过；修改路径与开发逐字相同，复用开发修改文件ESLint零warning/Prettier通过结果。日志为 `/tmp/trd413-fixes-delivery-{tests,types,build}.log`，测试JSON同前缀tests.json；开发lint/format日志为 `/tmp/trd413-fixes-dev-{lint,format}.log`。没有重跑全量，本轮未改SDK源码，先前SDK构建/真实WASM编码证据按未变输入复用，不称本轮重跑。
 
 新head的GitHub checks已启动：回读Audit、lint/type/tests、component与regression尚pending，SDK standalone该次为skipping。**不沿用旧head的7项绿色作为新head成功。** 本轮可用成果为已修复并验证的Draft PR；CI最终状态与人工/链上验收仍须在后续节点核对。
+
+## 修复后 EVM 复用回顾（2026-12-22）
+
+用户要求再次确认优先参考/复用EVM以降低维护成本。只读复核PR head仍为 `b71461d746`，未新增业务修改。
+
+| 项目 | EVM现有实现与当前复用 | 保留差异 / 判断 |
+| --- | --- | --- |
+| R01 Max与提交资格 | 两端同一OrderEditor、selectOrderEditorUpdateSizeDeltaUsd、getEditedOrderSizeDeltaUsd、getPositionOrderError。原release只绕过gmsol；当前删除转换及hasSizeChange两处排除，直接接回EVM已有算法。TRD-306既有测试区分明确Max、手输等额、fixed/full price-only。 | 没有另写Solana资格逻辑或镜像状态；本项是直接复用。 |
+| R02 无position全仓显示 | 两端同一个TPSLOrdersList，复用isFullPositionCloseSizeDeltaUsd。OrderItem:337已有先识别全仓再显示金额的顺序，position size也可缺省；本修复与此一致。 | 原弹窗EVM本身也存在该共享遗漏，不能称照搬一个已正确的EVM弹窗；修复同时改善两端，无链分支。无需为几行不同展示结构再造组件。 |
+| R03 API读回与写入 | SDK api.ts:350对sizeDeltaUsd仅BigInt；gmx-api已统一为MaxUint256。删除额外normalizer后mapper恢复release原样。EVM buildUpdateOrderMulticall直接传共享size；Solana在orderInputs边界转u128Max。 | 字段宽度/ABI不同，写转换必须保留；纯私有helper由create/update复用，有限值仍走现有单位转换。无需跨协议编码抽象。 |
+| R04 一次转换 | 局部size供校验/返回复用，不产生第二策略。EVM无同样的u128换算需求。 | 属于本地简化，非借鉴某个EVM专属helper；不能为形式统一让EVM调用Solana编码器。 |
+
+回顾发现一处需要准确表述的范围：既有独立TradeBox trigger在EVM仍签有限尺寸，本PR的 `p.tradeMath === "gmsol" && amounts.isFullClose` 保留该历史行为，仅让Solana独立trigger使用持续全仓。附加TP/SL、编辑及共享helper仍复用。此分支是已明确保留EVM行为的兼容边界，不在“多复用”请求中扩大产品语义去更改EVM；本轮没有发现值得新增重构的重复规则。
+
+在同一delivery head补跑共享 `domain/tpsl/__tests__/utils.spec.ts` 与 `OrderEditor.orderBatch.spec.tsx`，2文件65项全部通过，覆盖共享Max/fixed/price-only及编辑器EVM行为。日志/JSON `/tmp/trd413-evm-reuse-review.{log,json}`。沿用此前152项与构建证据，未重复全量或新增业务提交。
