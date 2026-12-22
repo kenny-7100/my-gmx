@@ -1,5 +1,16 @@
 # TRD-89 — Solana 个人 Trades 历史
 
+
+## QA 按 release + #3468 + #3516 重建（2026-12-22）
+
+已按绑定旧SHA的 `--force-with-lease` 更新 `origin/codex/solana-trade-qa-release`，远端head为 `5211bb60449a3dad46313c9fe7d6d439d6bf4dcc`。[Draft #3469](https://github.com/gmx-io/gmx-interface/pull/3469) 标题及英文正文已改为本次两个来源、验证和Solana入口限制；回读Open/Draft/Mergeable，CI和Pages已启动、尚未完成。本地重建分支已跟踪同一上游QA分支且clean。推送前回查release及两来源head均未变化。
+
+Kenny 明确要求按最新 release 加 #3468/#3516 重建 QA 并强推。原 QA worktree clean，旧 head `e878cd64719b3f0a58e008a8e41d8ad06832e60d` 备份为本地 `codex/backup-solana-qa-e878cd6-20261222`。在原目录 `/Users/kenny/.codex/worktrees/solana-trade-qa-integration/gmx-interface` 新建本地 `codex/solana-trade-qa-rebuild-20261222`，基于 release `7ab7fe7e8d1a57d2d1bc21c59f6b1fbef039171f`，依次普通合并 #3468 `2f9d977bc995e0c6cca19369c1d4fb524790b11c` 与 #3516 `d82e599e59bdf021dafa6e5b8610cdd120b47673`。新 merge `43c596280b`、`5211bb6044` 均显式GPG签名且验为G，release之外33条提交均G；完整来源历史为祖先。两次无文本冲突，未改来源PR或额外拼入未合并需求。release已含#3463/#3464/#3466/#3475。
+
+最终目录393项定向测试、22文件通过，覆盖Trades后页Retry/页码/生命周期/图表、限价及路由支付、共享订单批处理、Claims/Funding和恢复；修改源码ESLint零warning、Prettier、Lingui编译、diff检查通过。Vite原安装6.4.3与锁定6.4.6不符，immutable install同步到6.4.6后执行验证；安装包含SDK构建。8GiB生产App/GMSOL构建通过，保留已有Rollup注释/分包大小警告，未修改依赖锁。App/Landing类型检查通过。
+
+组合核对：自动合并的共享validation保留release新增Express手续费检查，仅插入#3516的gmsol限价方向保护；Positions→Trades带tradeId/slot并使用网络account，后页错误/Retry、原分页Last及预取保留。release的AB配置、package/lock和测试workflow逐字一致。**部署验收限制：** release `solanaNetwork:0`，非development清除手工开启值；新Pages成功不证明Solana入口开放。未额外修改开关，本次无新浏览器/实资钱包QA。TRD-383费用展示第2项仍未纳入。
+
 ## Retry 本地浏览器验收（2026-12-22）
 
 用户授权Kenny Chrome验收并保存桌面截图，解锁Phantom后继续。交付head仍 `2f9d977bc995e0c6cca19369c1d4fb524790b11c`、源码起止clean。原55546b68预览是旧1f981617；新Cloudflare交易应用9d501c1e对应修复head，但部署包零份额Solana入口被强制关闭，仅显示GMTrade跳转，不能验收。未修改公开flag，改在同一交付目录启动localhost:3029 development-app（8GiB Node、显式VITE_APP_VERSION），使用Kenny原生窗口与既有Phantom会话，真实交易来自生产SQD。
