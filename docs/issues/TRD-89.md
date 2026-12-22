@@ -442,3 +442,8 @@ Kenny 已连接 FARTCOIN 样本观察地址 `EpMMbNoporsT9bBsLPNd3uoPgpi2XzEeVy6
 ## Cycle 2 / Cycle 3 现状复核（2026-12-17）
 
 当前 #3468 已含 ADL、Action 筛选和仓位生命周期查询，仍请求修改，Audit 失败且与 release 冲突。TRD-397 接手订单活动、完整 CSV 与历史 GT VIP 折扣，当前验收重点是已执行记录覆盖及金额对账。 [两周期现状与证据](../solana-cycles-2-3-2026-12-17.md)
+
+
+## Divhead 要求同步 release 的只读核对（2026-12-22）
+
+Kenny 转述群消息“For #3468 - please sync it with release and then will ready to merge @kenny_7100”。含义是先同步最新release后进入可合并阶段，不等于已执行GitHub Approve或授权Agent合并。实时PR仍Open/Ready，head `2f9d977bc9`，当前head实质CI均成功；GitHub仍保留Divhead 12/15 CHANGES_REQUESTED，12/21后续是COMMENTED，明确只剩有行时Retry且不重开TRD-397延期；当前GitHub评论/review接口未见这句群消息。fetch后release为 `587fcf916e6db280ba6c95071189cc6cc974c451`，相对当前PR有117个独有commit；只读merge-tree发现TradeHistory.tsx与TradeHistoryRow.tsx两处内容冲突，未进入真实merge或改业务现场。需按语义保留后页失败时已有行/页码/Retry和release新增行为，再定向验证；此前旧release无冲突不适用于本次。此轮用户仅要求查看，未擅自同步、推送或合并PR。
