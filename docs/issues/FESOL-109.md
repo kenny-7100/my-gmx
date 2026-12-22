@@ -2,6 +2,8 @@
 
 ## Rainer 评论问题核对（2026-12-22）
 
+12月23日补证：TRD-398已在原录屏和Kenny Chrome固定预览复现，并以release源码两项组件用例确认：后台暂停轮询→15秒响应宽限过期→Solana图表symbol随tokensData消失→widget卸载/恢复重建。文档timeOrigin/build未变，无应用更新标记；此前未复现/应用更新候选解释不再是当前结论。前端修复条件具备，未实施产品修复；证据、方案与验收边界集中在 [TRD-398](TRD-398.md)。
+
 实时读取 [TRD-101 评论](https://linear.app/gmx-io/issue/TRD-101/solana-trading-plan#comment-caa76c72)，共一条、无回复：一为后台约10秒返回 Trade 出现 loading（Arbitrum 未出现），归既有 [TRD-398](TRD-398.md) 继续调查，未确认与旧整页重载报告同根因；二为 Earn 的 Manage GT、Buy GLV、Buy GM 入口点击后无内容。图片地址为 `localhost:3010/earn/discover`，不能确定其分支/commit。
 
 用户随后确认 Earn 三入口已有 PR 跟踪；实时核实 [#3526 Revert DES-88](https://github.com/gmx-io/gmx-interface/pull/3526)（timgmxio）于 15:18:34 UTC / 北京时间23:18:34 合入 release，回退 Earn UI [#3211](https://github.com/gmx-io/gmx-interface/pull/3211)，merge commit 即 `a4a2a8d463f4b169cc7a5f282d74dc5210445998`。本轮读到该版本未开放 Earn、无 Manage GT，是已经回退后的结果；不能据此否定 Rainer 14:53 UTC 的报告或将其归为仅本地版本问题。第二项沿已有3526处理，不重复建单/实现；是否部署到测试环境并复验尚未核实。总计划保留 Trade beta 不开放未就绪 Earn 的边界。
