@@ -478,3 +478,12 @@ Kenny 明确同意实施 R35/R36/R27/R30/R17 的既定方案。原开发线签�
 复验：开发4文件在两个Vitest project执行共70项（35个用例），应用类型、8个改动源码/测试ESLint及Prettier、diff检查通过；实际delivery4文件35项、应用类型、同8文件ESLint/Prettier/diff通过。原开发线旧Subsquid和交付线Envio差异由cherry-pick正确保留。复用本轮审查已验证的303组固定批差分及旧/候选timer生命周期证据，输入与本次实现一致，不冒充本轮重新执行。
 
 按gmx-pr-self-review检查最终delta：共享EVM取数/排序/导出未改；Solana异步关联、签名普通对象、固定仓位身份和页码保持不变；无新依赖、缓存owner或动态import。最新release `ff9533e26a`与交付HEAD合并tree `51ddbd4f52ccf81955785db0fce6b883b3f05ef4` 无冲突，本次改动模块与HEAD相同。该合并中旧CSV CoinLedger上游变化不属本任务，Solana导出仍延期。不将旧HEAD绿灯冒充新提交CI或预览验收。未跑全量、生产构建或新浏览器；QA #3469仍是`98c8fd430f`，本轮不自动同步。结论：本次五项修改可提交人工review，现有人工Changes requested及其他验收边界不因此自动解除。
+
+
+## Release 同步冲突复审（2026-12-22）
+
+本轮仅处理Divhead要求的release同步，未重开TRD-397范围或新增独立功能。最新release `278781bf06`，delivery merge `ab166c7bc6`，development merge `beccafee74`，签名及历史均保留。冲突来源是已合并[#3488/TRD-402](https://github.com/gmx-io/gmx-interface/pull/3488)的Action列保护；选择最终268px/1308px、自适应Size、min-w-0/ellipsis/shrink-0，同时保留#3468的Solana筛选和按网络异步签名链接。不是整份ours/theirs覆盖。R06的Divhead有行Retry、R32分页及生命周期等原保护均复核；没有新增同根finding。
+
+经验账本：RL-07→检查正式PR最终决定而非旧Linear笔记→采用Tim批准的268px而非旧240px；RL-03→交易链接消费者→保留transactionHash可选和networkId，不将Solana mint/签名当EVM；RL-04/05→真实TradeHistory失败后有行→既有组件回归通过，Retry/页码/恢复保留；RL-01→共享布局owner→直接复用release SCSS/类名，无Solana专属布局分叉。development额外Envio测试mock对齐、locale合并及现场保护见[实施记录](issues/TRD-89.md#同步最新-release-与冲突解决2026-12-22)。
+
+delivery14文件180项定向通过；development23文件289项报告含部分重复执行，不作为更多独立场景；lint/格式/翻译/diff通过。没有新增source架构问题；此结论是冲突delta与组合的本地就绪，不代替新CI、预览浏览器或最终人工批准。

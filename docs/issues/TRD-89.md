@@ -447,3 +447,17 @@ Kenny 已连接 FARTCOIN 样本观察地址 `EpMMbNoporsT9bBsLPNd3uoPgpi2XzEeVy6
 ## Divhead 要求同步 release 的只读核对（2026-12-22）
 
 Kenny 转述群消息“For #3468 - please sync it with release and then will ready to merge @kenny_7100”。含义是先同步最新release后进入可合并阶段，不等于已执行GitHub Approve或授权Agent合并。实时PR仍Open/Ready，head `2f9d977bc9`，当前head实质CI均成功；GitHub仍保留Divhead 12/15 CHANGES_REQUESTED，12/21后续是COMMENTED，明确只剩有行时Retry且不重开TRD-397延期；当前GitHub评论/review接口未见这句群消息。fetch后release为 `587fcf916e6db280ba6c95071189cc6cc974c451`，相对当前PR有117个独有commit；只读merge-tree发现TradeHistory.tsx与TradeHistoryRow.tsx两处内容冲突，未进入真实merge或改业务现场。需按语义保留后页失败时已有行/页码/Retry和release新增行为，再定向验证；此前旧release无冲突不适用于本次。此轮用户仅要求查看，未擅自同步、推送或合并PR。
+
+
+## 同步最新 release 与冲突解决（2026-12-22）
+
+按 Kenny 实施指令，目标从只读核对时的release `587fcf916e` 刷新为 `278781bf06ce70d339f9d331b13ed1a21f5f643f`。原开发线签名merge `beccafee745ac701e41b6bf0a5364bfad4f36b6f`，交付线签名merge `ab166c7bc63451deea9ddc47d7bf60f5523ef533`，保留所有原提交拆分/顺序/合并关系；交付在release之外30条commit均验签G。不强推、不重新建PR、不合并上游PR。
+
+冲突背景：release已合入Qwinn的[#3488/TRD-402](https://github.com/gmx-io/gmx-interface/pull/3488)，修正手机及德俄长Action名称与Market列重叠。核对Linear正文、三个实现commit及Tim批准的最终版本，以最终268px（不是需求旧笔记240px）为准。TradeHistory保留Solana executedOnly/effectiveActionFilter/setSolanaActionFilter，套用268px Action和自适应Size；TradeHistoryRow保留异步transactionHash可用后才显示、按networkId生成Solscan链接，合入min-w-0、失败Action省略号与链接shrink-0；自动合并的SCSS保持release的1308px表宽/268px/auto。原有行Retry、当前页/Last已加载边界/提前4页预取、生命周期与TRD-397延期未变。
+
+原开发线有两份未提交文档（FESOL-56/TRD-89），操作前后SHA-256逐字节一致，未暂存/提交。开发线额外10处locale冲突是不同消息的末尾追加，保留两侧消息；编译通过。两份旧测试mock仍指Subsquid，按release的Envio入口更新（delivery早已相同），重跑通过，未把mock失败当产品缺陷。两边immutable install更新现有依赖至Vite6.4.6，包含各自SDK构建；产品改动路径源码一致，locale顺序和个人package/Vite测试范围有既有差异，故delivery独立执行。
+
+验证：development实际23文件289项通过（本地测试project选择产生部分重复执行，按实际报告保留，不称289个独立场景），App/Landing类型、冲突source lint/格式、翻译编译/diff通过；delivery实际14文件180项通过，覆盖真实TradeHistory有行失败Retry、分页/预取、生命周期、行金额、EVM history、共用分页控件与图表trade读取。冲突source lint/格式、翻译编译/diff通过。新build/浏览器/实资及新CI不能复用旧部署验收，发布前留待核对。最终PR head/推送/类型结果见后续收尾。
+
+
+收尾：delivery App/Landing类型均通过，最新release仍278781bf06；同一#3468更新为ab166c7bc6，PR正文记录同步来源、冲突决定和目标验证，保持原非Draft状态、不请求reviewer或发布评论。CI/Pages随push重启，未称已通过。QA #3469未在本轮授权范围主动再同步此merge，后续QA基线另核对。
