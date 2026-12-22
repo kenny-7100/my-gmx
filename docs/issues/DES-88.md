@@ -1,5 +1,13 @@
 # DES-88 — Solana Earn 设计代码交接
 
+## release 入口重新开放核验（2026-12-22）
+
+角色：只读原因调查。官方 release `bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`；[UI PR #3211](https://github.com/gmx-io/gmx-interface/pull/3211) 已由 timgmxio 于 2026-12-22 11:18:05 UTC（北京时间 19:18:05）合入，merge `74d2401f87962bc440d624338527d0b9fd35e40f`。此前 OPEN 结论保留为历史。
+
+对比 merge 第一父提交：SideNav 原先仅对 Solana 放行 trade/wrapped，本次新增 earn；MainRoutes 新增 Solana `/earn`、`/earn/portfolio`、`/earn/discover`，匹配顺序早于仍含 `/earn` 的 EVM_ONLY_PAGE_PATHS。因此当前开放由本次 UI 合并直接引入，并非原菜单过滤遗漏；原 EVM-only 拦截已被新增精确路由优先匹配绕过。
+
+合入 UI 不等于业务接通：release 的 useSolanaEarnData 仍仅返回钱包会话、gt/lp undefined、assets=[]、isLoading=false。PR 正文明确无 Solana 数据源，`/gt-points/my`、`/gt-points/buyback` 为占位，GM/GLV 目标仍 EVM-only；release SolanaRoutes 未提供 GT Points 路由，落入 PageNotFound。对应用户截图的入口可见、数据未开放和 GT Points 404，源码原因一致。未做浏览器、钱包或完整功能验收，未修改业务、Linear、PR 或外部评论；后续关闭入口或加门控需作为明确实现处理。
+
 ## Earn 前端交接就绪评估（2026-12-04）
 
 角色：需求与代码交接分析，非完整 PR 自审或功能验收。核对正式 UI head `61a50ac83b83471406cecbef030008b66feeb2a8` 与 TRD-115 全文、DES-88 产品/体验确认、正式 review；当前 release 固定为 `265d90247546a5934759d8033a8deab03239f9d4`。
