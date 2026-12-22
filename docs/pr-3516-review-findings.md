@@ -145,3 +145,6 @@ R005 的取舍：47 行候选把组合集中在一个 test，失败诊断粒度�
 
 
 R006 需求/PR检索补证（2026-12-22）：Linear含归档按Solana market graph、DebugMarketGraph、graph crash及debug swap graph检索，GitHub按组件名/Market graph/相邻图表需求查询，未找到直接对应本次崩溃的issue或修复PR。已读取[TRD-85](https://linear.app/gmx-io/issue/TRD-85)正文，范围为Price/Depth，对应已合并[#3223](https://github.com/gmx-io/gmx-interface/pull/3223)，文件不含DebugMarketGraph；[TRD-91](https://linear.app/gmx-io/issue/TRD-91)为Net rate，对应已合并[#3362](https://github.com/gmx-io/gmx-interface/pull/3362)，也未改该组件。相邻Swap[#3377](https://github.com/gmx-io/gmx-interface/pull/3377)同样未改DebugMarketGraph。不能据此把调试图崩溃自动归给Rainer或Sulliven；当前仅原表R006本地记录，没有新建Linear。搜索未命中不是证明所有未索引评论都不存在。
+
+
+R006 正式跟踪（2026-12-22）：按用户指令新建 [TRD-431 — Support Solana in the Market graph debug view](https://linear.app/gmx-io/issue/TRD-431)，Trading Cycle 4，Feature/Frontend，Todo，负责人待分配。按新增支持表达范围，非TRD-429修复；需求及接续见[TRD-431](issues/TRD-431.md)。此前“没有新建Linear”为历史状态。
