@@ -2,6 +2,8 @@
 
 ## 当前结论与审查边界
 
+**R001 修复接续：** 用户随后授权实施；development `b6495d996c` 已精确转入同一 PR 的 delivery `3069a9c5fd`，两侧 tree 均为 `b93886d498abf3384af1cffd7b00ea98e9233894`。下文首轮/第二轮的“需修改”保留为历史判断；最新处理状态以文末修复复审为准，部署浏览器验收不沿用旧预览。
+
 2026-12-22，只读审查 [PR #3516](https://github.com/gmx-io/gmx-interface/pull/3516) / [TRD-429](https://linear.app/gmx-io/issue/TRD-429)。风险 T2：改动共享开仓报价和校验优先级，会影响输入回填、报价展示与未签名订单生成；未修改 SDK、API、sender、生产开关或协议。当前结论为 **需修改（NEEDS CHANGES）**：R001 已在真实 TradeBox 组件的受控 fixture 中复现，建议先补齐主动清空的语义再复审。没有证据表明存在自动提交或资金损失。
 
 本轮不修改业务代码，不发 GitHub / Linear 评论，不改变 PR 状态、reviewer 或部署。全部发现和排除结论按本表接续；同根反例回填原 ID，不因另一侧输入、另一方向或另一个验证层重新编号。历史 QA 来源及部署验收详见 [TRD-383](issues/TRD-383.md)，当前需求接续见 [TRD-429](issues/TRD-429.md)。
@@ -17,7 +19,7 @@
 
 | ID | 类别 / 优先级 | 触发、证据和影响 | 归因与最小处理 | 当前状态 / 关闭条件 |
 | --- | --- | --- | --- | --- |
-| R001 | 已证实交互缺陷 / P2 中 | 杠杆联动开启，有效限价已有 Pay/Size → 改为方向无效限价 → 清空 Pay。Pay 为空而旧 Size 留存；仅 focus 旧 Size，再恢复有效价格，Pay 被重新计算为非零。真实 TradeBox fixture 中 `0.03 / 119.40 → 无效价 → 空 / 119.40 → focus Size → 有效价 → 0.033172966749631439 / 119.40`。有效价格下清空 Pay，双方均为空；对称清空 Size 后 focus Pay 再恢复价格，Size 从空复活到 `107.98`。输入主动清空意图会被陈旧派生值恢复，未证明自动提交。 | 本 PR 在 [报价 factory](https://github.com/gmx-io/gmx-interface/blob/563e743157/src/context/SyntheticsStateContext/selectors/tradeSelectors.ts#L305) 对全部方向无效限价返回 undefined；既有 [TradeBox 回填 effect](https://github.com/gmx-io/gmx-interface/blob/563e743157/src/components/TradeBox/TradeBox.tsx#L785) 只有有 quote 才同步另一侧，[focus handler](https://github.com/gmx-io/gmx-interface/blob/563e743157/src/components/TradeboxMarginFields/TradeboxMarginFields.tsx#L356) 又能改变计算来源。是新 guard 与既有 owner 的交互，不是 SDK 算术或输入组件自行造值。最小方向：在现有输入 owner 明确处理主动清空，保留非空输入在暂时报价缺失时的保护；不要恢复无效 quote、假造零 quote 或另建镜像状态。 | **新增、未修复。** 同一 ID 覆盖 Pay/Size 对称清空，不再拆“缺测试”一条。需真实组件断言清空、focus 另一侧、价格恢复后不会复活旧意图，并保留 Long/Short 原有输入保护、有效恢复和订单阻断。 |
+| R001 | 已证实交互缺陷 / P2 中 | 杠杆联动开启，有效限价已有 Pay/Size → 改为方向无效限价 → 清空 Pay。Pay 为空而旧 Size 留存；仅 focus 旧 Size，再恢复有效价格，Pay 被重新计算为非零。真实 TradeBox fixture 中 `0.03 / 119.40 → 无效价 → 空 / 119.40 → focus Size → 有效价 → 0.033172966749631439 / 119.40`。有效价格下清空 Pay，双方均为空；对称清空 Size 后 focus Pay 再恢复价格，Size 从空复活到 `107.98`。输入主动清空意图会被陈旧派生值恢复，未证明自动提交。 | 本 PR 在 [报价 factory](https://github.com/gmx-io/gmx-interface/blob/563e743157/src/context/SyntheticsStateContext/selectors/tradeSelectors.ts#L305) 对全部方向无效限价返回 undefined；既有 [TradeBox 回填 effect](https://github.com/gmx-io/gmx-interface/blob/563e743157/src/components/TradeBox/TradeBox.tsx#L785) 只有有 quote 才同步另一侧，[focus handler](https://github.com/gmx-io/gmx-interface/blob/563e743157/src/components/TradeboxMarginFields/TradeboxMarginFields.tsx#L356) 又能改变计算来源。是新 guard 与既有 owner 的交互，不是 SDK 算术或输入组件自行造值。最小方向：在现有输入 owner 明确处理主动清空，保留非空输入在暂时报价缺失时的保护；不要恢复无效 quote、假造零 quote 或另建镜像状态。 | **已实施修复，部署复验待补。** 同一 ID 覆盖 Pay/Size 对称清空，不再拆“缺测试”一条。见文末 `3069a9c5fd` 的修复与真实组件回归证据；保留此前失败序列供追踪。 |
 | R002 | 历史 QA / 已修复 | 原 QA 的错误方向限价把 Size 清空，且第一次修复后顶层显示 `Unable to calculate this order` 遮盖具体方向提示。两个阶段是本需求输入/错误链的历史，不能把旧部署现象当当前新增缺陷。 | `502af56090` 阻断无效 quote 回填；`563e743157` 允许既有 field validation 提供上下方向提示。底层 validation 测试不能代替最终 selector，曾发生的遗漏用于本轮消费者追踪。 | **当前 head 已修复。** Long/Short、直接/路由支付部署验收及本轮最终 selector / unsigned payload 矩阵通过；R001 是主动清空的新边界，不重开原 QA 的全量结论。 |
 | R003 | 历史 QA / 已修复 | Solana Long/Short 帮助说明展示不支持的 Stop Market。 | `d82e599e59` 在 [TradeInfoIcon](https://github.com/gmx-io/gmx-interface/blob/563e743157/src/components/TradeInfoIcon/TradeInfoIcon.tsx#L37) 使用既有 `getNetworkFeatures(networkId).stopMarket`，与订单标签共用能力源；未新增 ABTest。 | **当前 head 已修复。** 固定预览 Long/Short 均无 Stop Market/TWAP；EVM 保留依据配置及共享渲染分支，EVM 真实钱包验收未执行。 |
 | R004 | 已知集成交付跟进 / 非新增源代码缺陷 | [QA 组合 #3469](https://github.com/gmx-io/gmx-interface/pull/3469) 的 `5211bb60449a3dad46313c9fe7d6d439d6bf4dcc` 包含 `d82e599e59`，尚不包含最终 `563e743157`。组合环境可能仍见通用错误。 | 用 ancestor 检查确认，属于组合版本未同步；与 R002 同根行为，保留独立集成跟进，避免误称本 PR 修复失效或再实现一次。与此前 Divhead 要求同步最新支付修订并刷新 QA 组合的历史经验一致。 | **已知待集成，本轮未修改。** 最终补丁及后续 R001 修复若获授权，须精确进入组合并验证；固定 PR 预览通过不代表该组合通过。 |
@@ -115,3 +117,20 @@ Ownership 工具以 release `7ab7fe7e8d`、90 天 1471 个 commit 核对现有�
 R005 的取舍：47 行候选把组合集中在一个 test，失败诊断粒度弱于原 it.each，不能据此认定它在所有维度更好。若实施，可在同文件保留两种行为测试名称、只共用 fixture；不要求照搬候选或达到 47 行。当前生产变更本身已较小，没有找到可在保留全部合同的同时安全大幅压缩它的证据。
 
 临时证据接续于本机 `/tmp/trd429-review-evidence-20261222/maintainability/`；临时测试归档并移除，业务 checkout 恢复 clean。结束核对 head/release 未变。后续优先解决 R001；R005 可在相关测试整理时处理，不应先建设通用校验框架或大改 tooltip。
+
+## R001 授权修复与复审（2026-12-22）
+
+用户授权在当前 PR 实施 R001。先在已有 development 提交 `b6495d996c`，再签名 cherry-pick 为 delivery `3069a9c5fd`，没有重建/聚合原三个提交。最终两侧 tree 同为 `b93886d498abf3384af1cffd7b00ea98e9233894`；四个交付提交均 GPG 验证通过。与已 fetch 的 release `7ab7fe7e8d` 合并预演无冲突，候选 tree `df6df3e7ebfb34d0699ae488f32f8d835c7ef247`；此候选本轮未另建运行目录，不冒充已执行组合测试。
+
+实现仅改 `TradeboxMarginFields` 的两个现有输入 handler：用户主动输入空字符串，且杠杆联动开启时，同步清空另一侧；独立输入不开启该操作。清空不依赖 quote 的存在，不恢复无效 quote、不增加上次报价/输入快照、不改 SDK、API、价格比较、方向提示或订单构造。回填仍由原 TradeBox owner 处理。共享 EVM 采用相同显式清空语义，正常有效报价下的对照通过；百分比 slider、Max 和程序化字段 setter 不会因此被当作手动清空。
+
+新增一个 `TradeBoxLimitInputClear.spec.tsx` 回归文件、两个表驱动用例，使用现有 TradeBoxStory、真实 DOM handler/effect/selector 和 SDK 数学。覆盖 routed Long / direct Short、USD/token Size、两侧清空、focus 另一侧、无效→有效价格及联动/独立输入。将新增 handler 临时移除后，联动用例因旧 Size 留存而精确失败，独立对照仍通过；恢复后两个用例通过。最初尝试用 Long-only routed fixture 直接切 Short 时缺少可报价的初始化条件，后来改用已有 direct-pay seed 和有效金额，不以那次 setup 失败当作产品缺陷，也未将为排查暂改的 story 带入提交。
+
+验证证据：
+
+- development：7 文件 49 项定向测试通过，其中包括临时 EVM 有效价格表单对照；其余覆盖新 GMSOL 回归、输入同步、manual slider、Size 转换和原限价报价/错误 selector。EVM 对照与其他 scratch 已归档移除。
+- delivery：实际执行新表单回归及两份既有 selector spec，3 文件 5 项通过。两边源码/SDK/依赖和 Vite 配置一致，复用 development 的相邻回归结果，不把其余 44 项称为 delivery 重跑。
+- App `tsc --noEmit`、变更文件 ESLint/Prettier 和 diff check 通过。一次 tsc 正在收集 scratch 时将其移除，产生 TS6053；保留最终文件集后重跑通过，未隐藏该环境失误。未重建未变化的 SDK，也未声称具备新的 SDK receipt 或生产构建证据。
+- full-form 测试仍有既有 happy-dom fetch teardown AbortError，个别网络拒绝/React 警告，断言与退出码通过；没有通过静默 console 或取消断言掩盖，不扩大为真实 Solana 地址/RPC/钱包验收。
+
+当前源代码 **可交人工 review**，R001 状态为“已实施且定向回归通过，部署浏览器复验待补”。此前 `563e743` 的页面验收不能覆盖新 handler。R004 的 QA 组合未同步、R005 的可选测试整合保持原状态；本次授权仅更新同一 PR，未发布评论、修改 Linear、请求 reviewer、合并或手工部署。
