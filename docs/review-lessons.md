@@ -8,7 +8,7 @@
 
 **按用户行为与提交结果精简重复回归（2026-12-15）：** 两层测试同时覆盖同一输入和提交结果时，保留真实界面入口作为主回归，将 hook 用例收敛到它独有的状态清理、重开和显式编辑。删掉重复交互时检查它是否还承担表单初始化。订单数量测试直接运行 hook，需要填入订单已有触发价，才能独立证明仅改数量时更新批次不夹带改价。见 [#3463 测试去重](issues/FESOL-56.md#3463-订单编辑器测试去重2026-12-15)。
 
-**扩展 TradeBox 支付能力要覆盖提交入口（2026-12-15）：** TRD-70 的跨币支付已经能选择支付币、生成报价并构造签前交易，但真实提交仍被旧的 draft guard 拦截。变更允许的支付策略时，沿报价、draft error、`useTradeboxOrderBatch`、按钮和 sender 核对现有拒绝条件，并在真实批次入口断言有效路由生成订单、空路径及零输出仍拒绝。仅测试报价和 WASM builder 会漏掉这层。见 [TRD-70 修复记录](issues/FESOL-19.md#跨币支付灰按钮修复2026-12-15)。 TRD-413再次证明同类边界：旧fixed恰好覆盖仓位，明确Max已生成sentinel计划，但hasSizeChange仍排除gmsol，最终提交被误判未修改。测试须同时断言payload与最终可提交资格，不能仅以部分金额→Max代表覆盖金额→Max。见[综合自审R01](trd-413-review-findings.md#问题记录表)。
+**扩展 TradeBox 支付能力要覆盖提交入口（2026-12-15）：** TRD-70 的跨币支付已经能选择支付币、生成报价并构造签前交易，但真实提交仍被旧的 draft guard 拦截。变更允许的支付策略时，沿报价、draft error、`useTradeboxOrderBatch`、按钮和 sender 核对现有拒绝条件，并在真实批次入口断言有效路由生成订单、空路径及零输出仍拒绝。仅测试报价和 WASM builder 会漏掉这层。见 [TRD-70 修复记录](issues/FESOL-19.md#跨币支付灰按钮修复2026-12-15)。 TRD-413再次证明同类边界：旧fixed恰好覆盖仓位，明确Max已生成sentinel计划，但hasSizeChange仍排除gmsol，最终提交被误判未修改。测试须同时断言payload与最终可提交资格，不能仅以部分金额→Max代表覆盖金额→Max。见[综合自审R01](trd-413-review-findings.md#问题记录表)。 本次修复让Solana沿用共享语义尺寸比较；正式回归扩展原Max用例，同时断言plan与最终error，覆盖部分/恰好/超额旧fixed，不新增平行harness。
 
 ## 前端安全报告按完整影响链筛选（2026-11-28）
 
@@ -338,7 +338,7 @@
 
 ## RL-06 原生单位与计算顺序
 
-**先核对 sentinel 的生产者与空状态消费者（2026-12-22，TRD-413）：** 官方gmx-api已把原生u128Max映射到MaxUint256，前端再兼容scaled-u128Max没有当前契约依据；新fixture也必须来自真实API形状，不能以自造输入证明第二套normalizer必要。共享显示helper支持无position不等于所有caller都使用：OrdersModal先走无position数值fallback，仍把sentinel显示为巨额金额。沿生产者→mapper→各个最终展示入口核对，语义标记识别应早于依赖position的数值回退。见[综合自审R02/R03](trd-413-review-findings.md#问题记录表)。
+**先核对 sentinel 的生产者与空状态消费者（2026-12-22，TRD-413）：** 官方gmx-api已把原生u128Max映射到MaxUint256，前端再兼容scaled-u128Max没有当前契约依据；新fixture也必须来自真实API形状，不能以自造输入证明第二套normalizer必要。共享显示helper支持无position不等于所有caller都使用：OrdersModal先走无position数值fallback，仍把sentinel显示为巨额金额。沿生产者→mapper→各个最终展示入口核对，语义标记识别应早于依赖position的数值回退。见[综合自审R02/R03](trd-413-review-findings.md#问题记录表)。 随后删除无依据read normalizer，将唯一write helper就近私有化；展示在position回退前识别full-close，并以实际组件覆盖桌面/移动的position有→无及finite对照。
 
 **历史仓位余额差不等于成交的主动抵押变动（2026-12-15，#3468）：** 遇到 before/after collateral 与 GMX 的订单抵押字段，先沿协议拆出实际入金或提取、费用、结算输出和净状态变化。GMSOL 增仓从本次抵押增量扣费再更新余额，零入金加仓也可导致余额下降。把状态差写入 `initialCollateralDeltaAmount` 会让共享 Size tooltip 显示负 Margin delta，同时 Fees 另列同笔费用。用零入金且实际扣费的反例串联 mapper 与最终 formatter，清算另用真实输出字段检验。见 [#3468 问题表 R22](pr-3468-review-findings.md#问题记录表)。
 

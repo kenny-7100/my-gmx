@@ -2,7 +2,7 @@
 
 审查日期：2026-12-22。对象：[Draft PR #3524](https://github.com/gmx-io/gmx-interface/pull/3524)，head `88b5d78e23706336adad03f823ea2014f09f9c97`，base release `bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`。开始与结束版本一致。风险按 T3 处理：订单尺寸语义会进入真实 TP/SL 交易。
 
-按用户截图中的两类 prompt 分两轮执行：第一轮审正确性、需求、失败场景和历史 review 保护；第二轮审品味、规范、架构、简明性、复用与冗余。使用现行融合自检及 frontend dev/review/Solana/tests/architecture/ownership 规范接续，不把历史 prompt 名称当成额外工具执行。合并为同一张问题表，同根不重复计数。结论：**需修改 / NEEDS CHANGES**。仅 review，未修改业务或向外发评论，PR 保持 Draft。
+按用户截图中的两类 prompt 分两轮执行：第一轮审正确性、需求、失败场景和历史 review 保护；第二轮审品味、规范、架构、简明性、复用与冗余。使用现行融合自检及 frontend dev/review/Solana/tests/architecture/ownership 规范接续，不把历史 prompt 名称当成额外工具执行。合并为同一张问题表，同根不重复计数。初审结论：**需修改 / NEEDS CHANGES**。该阶段仅 review，未修改业务或向外发评论，PR 保持 Draft。后续逐项修复与当前结论见本文末尾。
 
 ## 问题记录表
 
@@ -42,3 +42,42 @@ R03 独立契约证据：官方 gmx-api main `295f55af6754fa3a4b5c7a5d68f51c6cfb
 - 未做真实钱包、广播、本版浏览器交互或 keeper 触发执行；没有新增部署二进制对应证明。不把这些证据缺口归为已证实代码错误。
 
 下一步先处理 R01/R02，并收敛 R03；修复后沿原开发线更新同一 PR，定向复验最终 guard、无 position 展示、真实 API 契约及相邻 fixed/EVM 保护，再判断 review 就绪。当前保持 Draft。
+
+## 逐项处置决策与实施（2026-12-22）
+
+用户授权依次判断每项真实性、真实影响、成本风险收益及正确简明方案，值得修复则实施。执行目标登记在 TRD-413 原任务 context；沿原 development 实施，不另建需求线，不修改他人 #3522。
+
+| 顺序 | 真实性与真实影响 | 成本、风险与收益 | 决策及实施 |
+| --- | --- | --- | --- |
+| R01 | 真实。旧 fixed 为当前仓位的1倍/2倍时，明确 Max 的 plan 已正确，但最终错误 selector 拒绝提交，阻止升级持续全仓。 | 单处 guard 的局部修改，低成本；风险是将真实无变化误放行，需对照既有初始化/fixed/price-only/EVM 测试。收益是使本需求明确升级入口真正可用。 | **修复。** 移除 hasSizeChange 对 gmsol 的排除，继续复用 update size selector 与 !isTwap 保护。扩展既有一个 it，覆盖半仓/恰好覆盖/超额覆盖，断言 plan 和最终 error。开发提交 `1564e57a0d`。 |
+| R02 | 真实。无 matching position 的订单可打开 OrdersModal，桌面/移动把全仓标记显示成巨额金额。影响用户理解，未发现改变交易编码。 | 调整已有判断顺序，低成本；共享组件需保留 finite fallback 和 EVM 正常展示，风险低。收益是避免错误金额，并保持全仓身份。 | **修复。** 在无 position 数值 fallback 前调用现有 full-close helper，position size 可选。不新增 UI 状态或文案。一个 table-loop it 覆盖桌面/移动、full/finite 与 position 有→无。开发提交 `b78232685d`。 |
+| R03 | 真实存在无依据的兼容分支与失真 fixture；未证明现有正常 API 输出会被它破坏，不夸大成线上故障。API main/release 均已输出 MaxUint256。 | 删除分支与一个仅服务读写转换的小模块，成本低；风险是潜在未登记旧 API，但无该消费者证据，不为假设保留第二契约。收益是单一 owner、真实输入回归和更少维护面。 | **清理。** 删除 read normalizer；mapper恢复直接复制 API 值，fixture用MaxUint256；必要 write helper 收到唯一消费者 orderInputs 内部。开发提交 `7132560769`。 |
+| R04 | 重复计算真实存在，无已知用户可见错误。原版已存在，非412/413组合造成。 | 一次局部绑定，极低成本；保持原验证顺序、undefined/零/有限/max 行为，风险极低。收益小但明确，不引入抽象。 | **精简。** 计算一次size，校验与返回复用；不新增测试，用现有输入/编码边界回归。开发提交 `ecec67980d`。 |
+
+所有新提交均显式 GPG 签名并核验为 G。开发工作区干净。本轮没有跳过项，但不将 R03/R04 的维护收益混称为功能故障。
+
+### 反例与修复验证
+
+R01 扩展回归先在旧 guard 上于最终 error 断言失败，再通过修复；开发原生多 project 配置首轮重复运行同一文件，结果按唯一文件计数，不把58次执行说成58个独立用例。R02 新回归先在旧展示顺序上无法找到 Full position close，再在修复后通过。finite格式断言初版忽略了UsdValue的窄空格，修正为美元符号与数值之间允许空白，金额本身未放宽。两处反例日志分别为 `/tmp/trd413-r01-before.log`、`/tmp/trd413-r02-before.log`。
+
+逐项修复后 R01 原文件29项、R02原文件22项通过；R03/R04每次相关2文件26项通过。最终组合在development显式选择 shared project，9个唯一文件152项全部通过（不与逐项结果相加）；涵盖editor、modal、真实API形状的full-close roundtrip、原生输入边界、receive mode、stored withdrawal、position-order errors、orders info、sidecar。日志/JSON `/tmp/trd413-fixes-dev-tests.{log,json}`。最终类型、交付目标验证与PR状态在下方补记，不把旧head成功计为新head通过。
+
+### 修复复审账本
+
+| 经验/规范 | 修复后的路径 | 最终消费者或效果 | 新head结论 |
+| --- | --- | --- | --- |
+| 同一语义贯穿计划与guard | Max→shared update size→hasSizeChange→error | 旧partial/covering fixed明确升级可提交，未编辑仍拒绝 | **已保护**，扩展原回归与既有初始化/no-change/price-only用例通过。 |
+| 空position保持sentinel身份 | TPSLOrdersList先识别full-close，再finite fallback | 桌面/移动有→无仍语义显示，finite仍数值 | **已保护**，旧顺序反例失败，修复后full/finite对照通过。 |
+| 生产者单一owner与原生单位 | gmx-api MaxUint256→mapper原样→orderInputs私有写转换 | API形状正确，TP/SL编码u128Max，finite边界不放宽 | **已保护**，官方生产者独立核对、真实输入回归和既有编码边界通过；未新增API部署依赖。 |
+| 保留fixed授权与共享EVM | 原始存储size→price-only、receive、withdrawal、sidecar | 不静默迁移，EVM和普通size语义保持 | **已保护**，152项定向集合覆盖相邻消费者；R04只复用同一转换结果。 |
+| 部署与keeper事实独立 | 编码→目标程序→keeper成交 | 本版加仓后的真实全平 | **未闭合**，本轮无真实钱包/广播/keeper验收，保持原限制，不算新增代码缺陷。 |
+
+四项处置后未发现本轮范围内仍需修改的代码问题，可进入独立人工review；不表示需求已验收或允许合并。仍保持Draft，不请求reviewer，不修改Linear。建议需求状态继续In Review，未代改。
+
+### 最终交付回读
+
+最终delivery / PR head `b71461d746cfbe69dfefe0a93ffc72a3af0ddf81`，base仍为 `bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`。四个修复commit保持拆分与顺序；delivery分别为R01 `ee3154d2eb`、R02 `e7a668e4e5`、R03 `a81ff27c31`、R04 `b71461d746`，与development逐路径一致，5个PR提交签名均G。开发已推my-gmx，交付已推origin并更新同一#3524正文，Open/Draft/Mergeable，无force push、转Ready、reviewer请求或merge。
+
+交付目录当前head实际完成9文件152项测试、App/Landing类型和生产App/GMSOL构建（94秒）通过；修改路径与开发逐字相同，复用开发修改文件ESLint零warning/Prettier通过结果。日志为 `/tmp/trd413-fixes-delivery-{tests,types,build}.log`，测试JSON同前缀tests.json；开发lint/format日志为 `/tmp/trd413-fixes-dev-{lint,format}.log`。没有重跑全量，本轮未改SDK源码，先前SDK构建/真实WASM编码证据按未变输入复用，不称本轮重跑。
+
+新head的GitHub checks已启动：回读Audit、lint/type/tests、component与regression尚pending，SDK standalone该次为skipping。**不沿用旧head的7项绿色作为新head成功。** 本轮可用成果为已修复并验证的Draft PR；CI最终状态与人工/链上验收仍须在后续节点核对。
