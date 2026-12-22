@@ -2,6 +2,8 @@
 
 基线：官方远端 release `bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`。按源码固定快照扫描，不读取工作分支作为 release。当前 `solanaNetwork: 0`，本报告按该开关开启、用户选中 Solana 后的界面判断。角色为只读源码审查，使用 frontend:gmx-interface-review 的入口→消费者方法；未修改业务、Linear、PR，未启动浏览器、交易、远端故障注入或全量测试。以下“确认”指源码控制流确认，不是本轮页面复现。
 
+当前三项发布准备实施见[交付记录](#三项发布准备的实施与交付2026-12-22)；下文扫描保留历史观察。
+
 ## 发布前需要处理的可见入口
 
 | 编号 | 级别/环境 | 入口与触发 | 实际行为、证据与建议 |
@@ -52,3 +54,24 @@ UI-02/03/04 属同一 Earn 外壳开放后，数据与下游页面未交付的�
 优先完成 UI-01、UI-02/03/04 的发布范围收敛和 solanaNetwork 全量开启；UI-05 为预览 QA 清理。只改页面入口不能替代路由保护和持久化选择归一化。定向验证：Solana 新访问/老缓存、EVM→Solana、Swap、desktop/mobile，以及不可用 Earn 深链；保留 EVM 原行为。未启动全量测试、生产构建或浏览器，不把本报告称为 QA 通过。
 
 审查建议：NEEDS CHANGES（发布入口收敛），不代表已发布外部 review。未查询/修改任何 Trading issue 当前状态。
+
+## 三项发布准备的实施与交付（2026-12-22）
+
+Kenny 明确授权本次只处理三项：Solana 隐藏 Market graph、不可用的持久化页签选择回退 Price（含 Swap 和切网）、solanaNetwork 全量开启；Earn 与 Debug 链接均排除。无 Linear 编号，使用本地任务 solana-rollout-ui，不新建或修改 Linear。
+
+开发从个人基础 3e472ae327 派生，独立签名合入当时 release a4a2a8d463，保留基础上他人尚未提交的 TRD-413 文档。开发业务提交 bc0061ec12；交付时 release 新合入 #3486，故基于 19c87c5458 精确转入一个业务提交，交付 head 82a9a5d6eb668ea0279b878e051db76e007d4cac。交付仅 index.html、Chart.tsx、其既有 Chart.spec.tsx、config/ab.ts 四文件，不带个人工具、知识或开发 merge。
+
+实现：用当前 networkId 过滤已有页签，渲染前按可用列表解析 activeTab，菜单高亮、普通内容和 Swap 分支共用；不增加 effect/镜像 state，不改写用户原有 EVM 调试选择。solanaNetwork 从 0 改 1，复用原 loadAbStorage 对旧 false 的迁移；HTML 解析阶段按全量开启后的保存网络判断 EVM ui-flags 预取，避免旧 false 缓存与应用初始化结论不一致。保留独立 solanaTrading 交易门控。#3471 同样修改 AB 和 HTML startup，应在后续合并时保留全量 Solana 语义，不把仅 release 预览默认开实验等同正式开放。
+
+| 经验/规范 | 触发路径 | 最终消费者 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-04：入口过滤也要处理缓存恢复/切网 | 存 MARKET_GRAPH → Solana → EVM → Solana | 真实 Chart/Tabs/Suspense，position 与 Swap | 一个正式回归覆盖两种模式，原 release 因找不到 Price 失败；修复通过，保留 EVM debug；已保护 |
+| RL-01：复用现有状态 owner | tabsOptions → activeTab | 高亮与两条内容分支 | 无新增状态或迁移 effect，直接推导有效页签；已保护 |
+| RL-04：迁移必须核对最早读取方 | HTML 预取 → ab.ts 旧 false 迁移 → 当前网络选择 | EVM keeper 预取、Solana network helper | 12 种缓存/选择/环境组合的临时检查通过，EVM 用户不被自动切网；已保护 |
+| RL-05：验证应区分原缺陷 | 同一正式测试替换回原 Chart 源码 | Price 内容与 debug 页签 | 原版1项因预期行为失败（其余2项跳过），fixed源码已恢复；不是导入或编译失败 |
+
+开发目录37项正式测试和12组合scratch检查通过；交付19c新组合也实跑相同37项正式测试（6文件）及1项scratch，合计7文件38项通过。修改源码 ESLint/Prettier、diff及GPG验签通过。HTML未带入原有无关JSON格式调整。App及Landing类型检查最终均通过；Landing期间曾因临时文件先被移出而报TS6053，清理结束后对干净最终目录重跑两项目类型检查通过，无业务修改。未运行全量、生产build、浏览器或钱包QA。临时检查已移出两处业务目录，源码保留在/tmp/solana-rollout-startup.scratch.spec.ts供本机会话复查。
+
+Ownership按release@a4a2a8d463/90天的1530提交与当前open PR核对：Chart的近期主要作者为Tano/Qwinn，config/HTML关联Divhead、Tim，CODEOWNERS为gmx-interface-devs；#3373/#3471有相关路径重叠。此次为复用既有配置与局部入口修复，无新共享owner/协议契约，不代发咨询、review请求或外部评论。代码可供人工review，不等于获准发布或整体验收。
+
+交付完成：[Draft PR #3527](https://github.com/gmx-io/gmx-interface/pull/3527)，base release、head codex/solana-rollout-ui-release/82a9a5d6eb，单业务commit已推origin，GitHub验证签名valid。PR保持Draft，无主动review请求，正文明确全量开关及#3471的合并交集；新CI待完成，不宣称已通过。开发/交付目录均clean，恢复从已登记本地task进入；后续修复先回开发线，再精确转入同一delivery。
