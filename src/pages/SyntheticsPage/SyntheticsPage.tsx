@@ -5,6 +5,7 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState } fr
 import { Link } from "react-router-dom";
 import type { Address } from "viem";
 
+import { isSolanaNetwork } from "config/chains";
 import { getSyntheticsListSectionKey } from "config/localStorage";
 import { usePendingTxns } from "context/PendingTxnsContext/PendingTxnsContext";
 import { useSettings } from "context/SettingsContext/SettingsContextProvider";
@@ -23,6 +24,7 @@ import {
 } from "context/SyntheticsStateContext/selectors/globalSelectors";
 import { selectOrdersCount } from "context/SyntheticsStateContext/selectors/orderSelectors";
 import {
+  selectTradeboxIsWrapOrUnwrap,
   selectTradeboxMaxLiquidityPath,
   selectTradeboxSetActiveOrder,
   selectTradeboxSetActivePosition,
@@ -30,6 +32,7 @@ import {
   selectTradeboxTradeFlags,
 } from "context/SyntheticsStateContext/selectors/tradeboxSelectors";
 import { useCalcSelector, useSelector } from "context/SyntheticsStateContext/utils";
+import { getIsSolanaUnwrapAll } from "domain/solana/solanaSwap";
 import { useExternalSwapHandler } from "domain/synthetics/externalSwaps/useExternalSwapHandler";
 import {
   isLimitDecreaseOrderType,
@@ -38,8 +41,10 @@ import {
   isStopLossOrderType,
   isTwapOrder,
 } from "domain/synthetics/orders";
+import { OrderTxnOrigin } from "domain/synthetics/orders/orderBatch";
 import { OrderTypeFilterValue } from "domain/synthetics/orders/ordersFilters";
 import type { OrderInfo, PositionOrderInfo } from "domain/synthetics/orders/types";
+import { useIsCurrentOrderTxnTarget } from "domain/synthetics/orders/useOrderTxnSender";
 import { useSendCancelOrdersTxn } from "domain/synthetics/orders/useSendCancelOrdersTxn";
 import { useSetOrdersAutoCancelByQueryParams } from "domain/synthetics/orders/useSetOrdersAutoCancelByQueryParams";
 import {
@@ -57,6 +62,7 @@ import { defined } from "lib/guards";
 import { helperToast } from "lib/helperToast";
 import { getPageTitle } from "lib/legacy";
 import { useLocalStorageSerializeKey } from "lib/localStorage";
+import { reportHandledRejection } from "lib/metrics/reportHandledRejection";
 import { useMeasureComponentMountTime } from "lib/metrics/useMeasureComponentMountTime";
 import { formatUsdPrice } from "lib/numbers";
 import { EMPTY_ARRAY, getByKey } from "lib/objects";
@@ -116,7 +122,8 @@ type OrdersModalState = {
 
 export function SyntheticsPage(p: Props) {
   const { openSettings } = p;
-  const { chainId } = useChainId();
+  const { chainId, networkId } = useChainId();
+  const isSolana = isSolanaNetwork(networkId);
   const { account } = useWallet();
   const historyAccount = useAccount();
   const calcSelector = useCalcSelector();
@@ -170,6 +177,7 @@ export function SyntheticsPage(p: Props) {
     isCancelOrdersProcessing,
     selectedOrderKeys,
     setSelectedOrderKeys,
+    deselectAfterCancel,
     onCancelSelectedOrders,
     onCancelOrder,
     marketsDirectionsFilter,
@@ -220,6 +228,9 @@ export function SyntheticsPage(p: Props) {
   }, []);
 
   const { isSwap, isTwap } = useSelector(selectTradeboxTradeFlags);
+  const isWrapOrUnwrap = useSelector(selectTradeboxIsWrapOrUnwrap);
+  const showSwapCard =
+    isSwap && !isTwap && !(isSolana && (isWrapOrUnwrap || getIsSolanaUnwrapAll({ isSolana, isSwap, fromToken })));
 
   const handleViewClosingPoolOrders = useCallback(
     ({ marketAddresses, orderTypes, orderKeys }: ClosingPoolOrdersView) => {
@@ -255,7 +266,7 @@ export function SyntheticsPage(p: Props) {
 
     const title = getPageTitle(
       currentTokenPriceStr +
-        ` | ${prefix}${chartToken?.symbol}${chartToken?.symbol ? " " : ""}${chartToken?.isStable ? "" : "USD"}`
+      ` | ${prefix}${chartToken?.symbol}${chartToken?.symbol ? " " : ""}${chartToken?.isStable ? "" : "USD"}`
     );
     document.title = title;
   }, [chartToken, isSwap]);
@@ -354,12 +365,12 @@ export function SyntheticsPage(p: Props) {
     setOrdersModalState(
       visible
         ? (prev) => ({
-            ...prev,
-            isVisible: true,
-          })
+          ...prev,
+          isVisible: true,
+        })
         : {
-            isVisible: false,
-          }
+          isVisible: false,
+        }
     );
   }, []);
 
@@ -491,7 +502,7 @@ export function SyntheticsPage(p: Props) {
       {isTablet ? <ChartHeader /> : null}
       <div className="flex gap-8 pt-0 max-lg:flex-col lg:grow">
         <div className="Exchange-left flex grow flex-col gap-8">
-          <Chart onOpenChartTPSLModal={onOpenChartTPSLModal} />
+          <Chart onOpenChartTPSLModal={onOpenChartTPSLModal} isResizable={!isTablet} />
           {!isTablet && (
             <div className="flex grow flex-col overflow-hidden rounded-8" data-qa="trade-table-large">
               <Tabs
@@ -507,6 +518,7 @@ export function SyntheticsPage(p: Props) {
               {listSection === ListSection.Positions && (
                 <ErrorBoundary id="SyntheticsPage-PositionList" variant="block">
                   <PositionList
+                    showOtherNetworkNotificationsNote
                     onOrdersClick={handlePositionListOrdersClick}
                     onViewPositionHistory={handleViewPositionHistory}
                     onSelectPositionClick={onSelectPositionClick}
@@ -521,6 +533,7 @@ export function SyntheticsPage(p: Props) {
                   <OrderList
                     selectedOrdersKeys={selectedOrderKeys}
                     setSelectedOrderKeys={setSelectedOrderKeys}
+                    onDeselectAfterCancel={deselectAfterCancel}
                     selectedPositionOrderKey={selectedPositionOrderKey}
                     setSelectedPositionOrderKey={setSelectedPositionOrderKey}
                     marketsDirectionsFilter={marketsDirectionsFilter}
@@ -560,7 +573,7 @@ export function SyntheticsPage(p: Props) {
             <div className="absolute">
               <TradeBoxResponsiveContainer />
             </div>
-            {isSwap && !isTwap && (
+            {showSwapCard && (
               <SwapCard maxLiquidityUsd={swapOutLiquidity} fromToken={fromToken} toToken={toToken} />
             )}
           </>
@@ -568,7 +581,7 @@ export function SyntheticsPage(p: Props) {
           <div className="w-[40rem] shrink-0">
             <TradeBoxResponsiveContainer />
 
-            {isSwap && !isTwap && (
+            {showSwapCard && (
               <div className="mt-8 flex flex-col gap-12">
                 <SwapCard maxLiquidityUsd={swapOutLiquidity} fromToken={fromToken} toToken={toToken} />
               </div>
@@ -588,7 +601,7 @@ export function SyntheticsPage(p: Props) {
                 selectedValue={listSection}
                 onChange={handleTabChange}
                 type="block"
-                className={cx("w-[max(100%,420px)] rounded-t-8 bg-slate-900", {
+                className={cx("w-[max(100%,420px)] min-w-min rounded-t-8 bg-slate-900", {
                   "mb-8 rounded-b-8": [ListSection.Positions, ListSection.Orders].includes(listSection as ListSection),
                 })}
                 regularOptionClassname={cx({
@@ -603,6 +616,7 @@ export function SyntheticsPage(p: Props) {
             {listSection === ListSection.Positions && (
               <ErrorBoundary id="SyntheticsPage-PositionList-Mobile" variant="block" wrapperClassName="rounded-t-8">
                 <PositionList
+                  showOtherNetworkNotificationsNote
                   onOrdersClick={handlePositionListOrdersClick}
                   onViewPositionHistory={handleViewPositionHistory}
                   onSelectPositionClick={onSelectPositionClick}
@@ -617,6 +631,7 @@ export function SyntheticsPage(p: Props) {
                 <OrderList
                   selectedOrdersKeys={selectedOrderKeys}
                   setSelectedOrderKeys={setSelectedOrderKeys}
+                  onDeselectAfterCancel={deselectAfterCancel}
                   selectedPositionOrderKey={selectedPositionOrderKey}
                   setSelectedPositionOrderKey={setSelectedPositionOrderKey}
                   marketsDirectionsFilter={marketsDirectionsFilter}
@@ -664,7 +679,9 @@ export function SyntheticsPage(p: Props) {
           initialTab={ordersModalState.initialTab}
         />
       )}
-      <PositionSeller />
+      <PositionSeller
+        onOpenTpSl={(positionKey) => setOrdersModalState({ isVisible: true, positionKey, initialView: "add" })}
+      />
       <PositionEditor />
       {shareSuccessTradeAction ? (
         <ShareClosedPosition
@@ -686,6 +703,21 @@ function useOrdersControl() {
   const [selectedOrderKeysRaw, setSelectedOrderKeysRaw] = useState<string[]>(EMPTY_ARRAY);
   const hasOutdatedUi = useHasOutdatedUi();
   const sendCancelOrdersTxn = useSendCancelOrdersTxn();
+  const isCurrentTable = useIsCurrentOrderTxnTarget({
+    origin: OrderTxnOrigin.Cancel,
+    target: { orderKey: undefined, positionKey: undefined },
+    isOpen: true,
+  });
+  const deselectAfterCancel = useCallback(
+    (key?: string) => {
+      if (!isCurrentTable()) return;
+      setSelectedOrderKeysRaw((current) => {
+        if (current !== selectedOrderKeysRaw) return current;
+        return key === undefined ? EMPTY_ARRAY : current.filter((k) => k !== key);
+      });
+    },
+    [isCurrentTable, selectedOrderKeysRaw]
+  );
 
   const isCancelOrdersProcessing = cancellingOrdersKeys.length > 0;
 
@@ -705,6 +737,7 @@ function useOrdersControl() {
         return;
       }
       const orders = selectedOrderKeys.map((key) => getByKey(ordersInfoData, key)).filter(defined) as OrderInfo[];
+
       const orderKeys = orders.flatMap(getOrderKeys);
       setCanellingOrdersKeys((p) => uniq(p.concat(orderKeys)));
 
@@ -712,13 +745,15 @@ function useOrdersControl() {
         const tx = await sendCancelOrdersTxn({ orders, collateralSymbol: undefined });
         const txnResult = await tx?.wait();
         if (txnResult?.status === "success") {
-          setSelectedOrderKeysRaw(EMPTY_ARRAY);
+          deselectAfterCancel();
         }
+      } catch (error) {
+        reportHandledRejection("syntheticsPage.cancelSelected")(error);
       } finally {
         setCanellingOrdersKeys((p) => p.filter((e) => !orderKeys.includes(e)));
       }
     },
-    [hasOutdatedUi, ordersInfoData, selectedOrderKeys, sendCancelOrdersTxn, setCanellingOrdersKeys]
+    [deselectAfterCancel, hasOutdatedUi, ordersInfoData, selectedOrderKeys, sendCancelOrdersTxn, setCanellingOrdersKeys]
   );
 
   const onCancelOrder = useCallback(
@@ -735,13 +770,18 @@ function useOrdersControl() {
       setCanellingOrdersKeys((p) => uniq(p.concat(orderKeys)));
 
       try {
-        await sendCancelOrdersTxn({ orders: [order], collateralSymbol: order.initialCollateralToken.symbol });
+        await sendCancelOrdersTxn({
+          orders: [order],
+          collateralSymbol: order.initialCollateralToken.symbol,
+          onDeselect: () => deselectAfterCancel(key),
+        });
+      } catch (error) {
+        reportHandledRejection("syntheticsPage.cancel")(error);
       } finally {
-        setCanellingOrdersKeys((prev) => prev.filter((k) => k !== key));
-        setSelectedOrderKeysRaw((prev) => prev.filter((k) => k !== key));
+        setCanellingOrdersKeys((prev) => prev.filter((k) => !orderKeys.includes(k)));
       }
     },
-    [hasOutdatedUi, ordersInfoData, sendCancelOrdersTxn, setCanellingOrdersKeys]
+    [deselectAfterCancel, hasOutdatedUi, ordersInfoData, sendCancelOrdersTxn, setCanellingOrdersKeys]
   );
 
   return {
@@ -749,6 +789,7 @@ function useOrdersControl() {
     onCancelSelectedOrders,
     onCancelOrder,
     selectedOrderKeys,
+    deselectAfterCancel,
     setSelectedOrderKeys: setSelectedOrderKeysRaw,
     marketsDirectionsFilter,
     setMarketsDirectionsFilter,
