@@ -75,3 +75,19 @@ Kenny 明确授权本次只处理三项：Solana 隐藏 Market graph、不可用
 Ownership按release@a4a2a8d463/90天的1530提交与当前open PR核对：Chart的近期主要作者为Tano/Qwinn，config/HTML关联Divhead、Tim，CODEOWNERS为gmx-interface-devs；#3373/#3471有相关路径重叠。此次为复用既有配置与局部入口修复，无新共享owner/协议契约，不代发咨询、review请求或外部评论。代码可供人工review，不等于获准发布或整体验收。
 
 交付完成：[Draft PR #3527](https://github.com/gmx-io/gmx-interface/pull/3527)，base release、head codex/solana-rollout-ui-release/82a9a5d6eb，单业务commit已推origin，GitHub验证签名valid。PR保持Draft，无主动review请求，正文明确全量开关及#3471的合并交集；新CI待完成，不宣称已通过。开发/交付目录均clean，恢复从已登记本地task进入；后续修复先回开发线，再精确转入同一delivery。
+
+## AB 开关全量开放与毕业历史核验（2026-12-22）
+
+Kenny追问solanaNetwork的开放方式是否符合历史。本轮只读查询Git历史、提交关联PR与官方当前发布文档，没有改#3527、业务代码或外部开关，没有运行新测试。
+
+官方[发布流程 Flags](https://github.com/gmx-io/gmx-kits/blob/main/kits/frontend/docs/onboarding/release-process.md#flags)本轮通过GitHub contents读取确认：AB只用share 0/1，中间比例每浏览器分配一次、不会持续重抽；流程为0隔离→preview开/关验证→随release以share1发布→再一个release后删除flag。AB需要UI部署，keeper UI flags是独立运行时控制，不混同。
+
+| 证据 | 历史实际修改 | 对当前方案的含义 |
+| --- | --- | --- |
+| Divhead [d7c52a877e](https://github.com/gmx-io/gmx-interface/commit/d7c52a877e63a062734d77ac96fa704191aa10d9)，2025-05-26，属于已合并[#1657](https://github.com/gmx-io/gmx-interface/pull/1657) | enable sponsored call for all，将testSponsoredCall从0改1；其余仅import整理 | 与#3527把solanaNetwork从0改1的全量开放方式一致 |
+| [cfd5a685ae](https://github.com/gmx-io/gmx-interface/commit/cfd5a685aecf8e58f823518651f64dcd954bc278)，2026-05-01，属于已合并[#2307](https://github.com/gmx-io/gmx-interface/pull/2307) | Fix AB flag 100% rollout not enabling for existing users：配置为1时把存储的enabled:false迁移成true | #3527复用已有修复，不新增迁移逻辑；此前12组合已验证实际行为。旧时代0→1提交本身不代表当时已正确覆盖旧用户 |
+| Divhead [e1bda7b459](https://github.com/gmx-io/gmx-interface/commit/e1bda7b459b71a0910b758a67a687e196dd89a6d)，2026-05-20，已合并[#2477](https://github.com/gmx-io/gmx-interface/pull/2477) | 删除值已为1的testMultichain/testSponsoredCall等配置及业务检查 | 明确存在后续删除flag的清理阶段；这个历史实例间隔长于一个release，不伪称历史全部严格按现行时点执行 |
+| Divhead [3d5ba2f2a6](https://github.com/gmx-io/gmx-interface/commit/3d5ba2f2a6e660fba57b14ec7a834e485e12aff1)，已合并[#1654](https://github.com/gmx-io/gmx-interface/pull/1654) | 直接删除testExternalSwap:0.5及UI/quote的AB gate，保留其他可用性条件 | 历史也有直接去门控的rollout；现行文档明确建议先1后清理，不为模仿早期做法把本次扩成全路径移除 |
+| Divhead [af3ba7845d](https://github.com/gmx-io/gmx-interface/commit/af3ba7845d8b1355694a3206d707968decd0e57c)，已合并[#2127](https://github.com/gmx-io/gmx-interface/pull/2127) | 删除testRpcFallbackUpdates配置及旧tracker/条件分支 | 毕业可包括旧实现清理，范围比开启默认值大，不能只删配置却保留读取 |
+
+结论：#3527符合当前规范的全量开放阶段，无须为了毕业立即删除所有Solana gate。正式生效时间是该改动随release进入生产UI部署；合入release只更新集成版本。后续稳定发布周期再单独清理AB配置、helper及所有消费者；始终保留按实际网络选择的条件和独立solanaTrading交易许可。没有新增一次“毕业服务”或服务端AB配置步骤的证据。历史PR/提交合并与具体生产部署/验收分开，本轮未重建那些旧生产部署。
