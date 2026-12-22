@@ -1,5 +1,13 @@
 # FESOL-109 — Solana 交易范围与时间节点
 
+## Rainer 评论问题核对（2026-12-22）
+
+实时读取 [TRD-101 评论](https://linear.app/gmx-io/issue/TRD-101/solana-trading-plan#comment-caa76c72)，共一条、无回复：一为后台约10秒返回 Trade 出现 loading（Arbitrum 未出现），归既有 [TRD-398](TRD-398.md) 继续调查，未确认与旧整页重载报告同根因；二为 Earn 的 Manage GT、Buy GLV、Buy GM 入口点击后无内容。图片地址为 `localhost:3010/earn/discover`，不能确定其分支/commit。
+
+只读核对远端 release `a4a2a8d463f4b169cc7a5f282d74dc5210445998`：`src/App/MainRoutes.tsx` 的 SolanaRoutes 未开放 Earn；`EarnProductCard.tsx` 仍为 EVM GMX/GLV/GM 卡，没有图片中的 Manage GT。因此截图不是这个 release 的同版本页面，不能据图断言 release 已出现同一问题。当前总计划要求 Trade beta 关闭未就绪的 Solana Earn 导航及直达入口；应在实际候选版本核对门控，不能为关闭反馈而临时接入未完成的三个功能。
+
+实时需求归属：TRD-115 Earn 为 Kenny / Refining；TRD-113 GT 为 Sulliven / In Review，关联3496；TRD-116 Pools 为 Kenny / In Review，关联Draft3407。这些是需求/Linear所见PR状态，不是本轮GitHub独立review结论。未改业务、Linear或外部评论；已读评论文字/图片，未播放视频或进行浏览器复现。
+
 ## 每日讨论文档全表刷新（2026-12-21）
 
 按用户授权更新同一 [Frontend Task Organization](https://linear.app/gmx-io/document/frontend-task-organization-8b65bab92d15)，线上沿用英文。角色：协调核验和文档维护，不接管实施或发布验收。实时读取原43条TRD/DES/INF及20条相关新增跟进的正文、负责人、状态、cycle、关系、附件与全部评论；63条issue评论和文档评论均无下一页。Unification全98条查询分页结束；Cycle3共35条，排除GMTrade标签TRD-394后34条：6 Todo、5 In Progress、12 In Review、2 In Test、6 Ready to Merge、2 Improvement、1 Done。父子不作为独立工作量或完成率。
