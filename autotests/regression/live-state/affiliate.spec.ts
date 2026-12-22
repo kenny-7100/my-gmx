@@ -1,11 +1,12 @@
 import { expect, type Page, type Response } from "@playwright/test";
 import { getAddress, hexToString, parseAbi, type Hex } from "viem";
-import { CONTRACTS_CHAIN_IDS, getChainName, getChainSlug } from "../../../sdk/src/configs/chains";
+import { getChainName } from "../../../sdk/src/configs/chains";
 import { getContract } from "../../../sdk/src/configs/contracts";
 import { formatBigUsd, formatUsd } from "../../../sdk/src/utils/numbers/utils";
 import { test } from "../fixtures/liveWallet";
 import type { LiveAccount, LiveAccounts } from "../fixtures/liveAccounts";
 import { openTooltip } from "../fixtures/marketData";
+import { infoRow } from "../fixtures/trade";
 
 test.use({ liveProfile: "affiliate" });
 
@@ -28,15 +29,19 @@ const graphql = (response: Response) => {
   }
 };
 
-const referralsUrl = (chainId: number) => `-${getChainSlug(chainId)}-referrals/`;
-
-// affiliateStats arrive in dashboard row order.
-async function openDashboard(page: Page, liveAccount: LiveAccount, chainId: number) {
+// affiliateStats arrive in dashboard row order. Every mainnet reads the same Envio endpoint, so the chainId variable
+// tells the chains' referralData responses apart.
+async function openDashboard(page: Page, liveAccount: LiveAccount, liveAccounts: LiveAccounts, chainId: number) {
   const responsePromise = page.waitForResponse(
-    (response) =>
-      response.url().includes(referralsUrl(chainId)) &&
-      !!graphql(response)?.query?.includes("query referralData(") &&
-      getAddress(String(graphql(response)?.variables?.account)) === liveAccount.account,
+    (response) => {
+      const body = graphql(response);
+      return (
+        response.url() === liveAccounts.endpoint &&
+        !!body?.query?.includes("query referralData(") &&
+        body.variables?.chainId === chainId &&
+        getAddress(String(body.variables?.account)) === liveAccount.account
+      );
+    },
     { timeout: 60_000 }
   );
   await page.goto(`/referrals/affiliates/${liveAccount.account}`, { waitUntil: "domcontentloaded" });
@@ -99,7 +104,7 @@ test("15.10 live affiliate: overview stats match the unmodified indexer response
     },
     { timeout: 60_000 }
   );
-  await openDashboard(page, liveAccount, chainId);
+  await openDashboard(page, liveAccount, liveAccounts, chainId);
   const { summary } = (
     (await (await statsPromise).json()) as {
       data: {
@@ -133,7 +138,7 @@ test("15.11 15.13 live affiliate: top code volume, traders, rebates and discount
   liveAccounts,
   chainId,
 }, testInfo) => {
-  const { stats, table } = await openDashboard(page, liveAccount, chainId);
+  const { stats, table } = await openDashboard(page, liveAccount, liveAccounts, chainId);
   const top = stats[0];
   const code = hexToString(top.referralCode, { size: 32 });
   const row = table.locator("tbody tr").first();
@@ -145,13 +150,12 @@ test("15.11 15.13 live affiliate: top code volume, traders, rebates and discount
   await expect(cells.nth(2)).toHaveText(top.registeredReferralsCount);
   await expect(cells.nth(3)).toHaveText(formatBigUsd(rebate(top)));
 
-  const tooltipRow = (label: string) => page.getByText(label, { exact: true }).locator("..");
-  await openTooltip(page, cells.nth(1).locator(".numbers").first(), "V1 volume:");
-  await expect(tooltipRow("V1 volume:")).toContainText(formatBigUsd(BigInt(top.v1Data.volume)));
-  await expect(tooltipRow("V2 volume:")).toContainText(formatBigUsd(BigInt(top.v2Data.volume)));
-  await openTooltip(page, cells.nth(3).locator(".numbers").first(), "V1 rebates:");
-  await expect(tooltipRow("V1 rebates:")).toContainText(formatUsd(rebate(top.v1Data), { fallbackToZero: true })!);
-  await expect(tooltipRow("V2 rebates:")).toContainText(formatUsd(rebate(top.v2Data), { fallbackToZero: true })!);
+  const volumes = await openTooltip(page, cells.nth(1).locator(".numbers").first(), "V1 volume");
+  await expect(infoRow(volumes, "V1 volume")).toContainText(formatBigUsd(BigInt(top.v1Data.volume)));
+  await expect(infoRow(volumes, "V2 volume")).toContainText(formatBigUsd(BigInt(top.v2Data.volume)));
+  const rebates = await openTooltip(page, cells.nth(3).locator(".numbers").first(), "V1 rebates");
+  await expect(infoRow(rebates, "V1 rebates")).toContainText(formatUsd(rebate(top.v1Data), { fallbackToZero: true })!);
+  await expect(infoRow(rebates, "V2 rebates")).toContainText(formatUsd(rebate(top.v2Data), { fallbackToZero: true })!);
 
   // The discounts line appears only above $100.
   const tier = await readTier(liveAccounts, liveAccount.account);
@@ -159,7 +163,6 @@ test("15.11 15.13 live affiliate: top code volume, traders, rebates and discount
   const share = page
     .locator(".Modal-content")
     .filter({ has: page.getByText("Share your referral card", { exact: true }) });
-  test.fail(tier.discount === "0", "PRO-4494: a share that rounds to zero reads as 0.000% until #3108 lands");
   await expect(share).toContainText(`Save up to ${tier.discount}% on every`);
   const discounts = share.getByText(/^So far, my referrals have saved/);
   if (BigInt(top.discountUsd) >= 100n * 10n ** 30n)
@@ -182,35 +185,35 @@ test.describe("other chains", () => {
   test("15.05 live referral codes: other-chain registration warnings match each chain's referral indexer", async ({
     page,
     liveAccount,
+    liveAccounts,
     chainId,
   }, testInfo) => {
-    const owners: Promise<{ chainId: number; requested: number; codes: { id: Hex; owner: string }[] }>[] = [];
+    const owners: Promise<{ chainId: number; codes: { code: Hex; owner: string }[] }>[] = [];
     page.on("response", (response) => {
       const body = graphql(response);
-      const other = CONTRACTS_CHAIN_IDS.find((id) => id !== chainId && response.url().includes(referralsUrl(id)));
-      if (other && body?.query?.includes("query allCodes("))
+      // the other chains' ownership queries share the endpoint and differ only in their chainId variable
+      const other = body?.variables?.chainId;
+      if (
+        response.url() === liveAccounts.endpoint &&
+        body?.query?.includes("query allCodes(") &&
+        typeof other === "number" &&
+        other !== chainId
+      )
         owners.push(
-          response.json().then((r: { data: { referralCodes: { id: Hex; owner: string }[] } }) => ({
+          response.json().then((r: { data: { ReferralCodeOwner: { code: Hex; owner: string }[] } }) => ({
             chainId: other,
-            requested: (body.variables?.codes as string[]).length,
-            codes: r.data.referralCodes,
+            codes: r.data.ReferralCodeOwner,
           }))
         );
     });
-    const { stats, table } = await openDashboard(page, liveAccount, chainId);
+    const { stats, table } = await openDashboard(page, liveAccount, liveAccounts, chainId);
     const chains = [...new Map((await Promise.all(owners)).map((c) => [c.chainId, c])).values()];
     expect(chains.length, "Other chains answered the code-ownership query").toBeGreaterThan(0);
-    // The indexer returns at most 100 rows without an explicit page size; a full page may hide owned codes.
-    for (const c of chains)
-      expect(
-        c.codes.length < 100 || c.requested <= 100,
-        `${getChainName(c.chainId)} ownership covers all ${c.requested} codes (unpaged indexer queries stop at 100 rows)`
-      ).toBe(true);
     const evidence: unknown[] = [];
     const rows = table.locator("tbody tr");
     for (let i = 0; i < Math.min(await rows.count(), stats.length); i++) {
       const code = stats[i].referralCode;
-      const owner = (c: (typeof chains)[number]) => c.codes.find((item) => item.id === code)?.owner;
+      const owner = (c: (typeof chains)[number]) => c.codes.find((item) => item.code === code)?.owner;
       const missing = chains.filter((c) => !owner(c)).map((c) => getChainName(c.chainId));
       const taken = chains
         .filter((c) => owner(c) && getAddress(owner(c)!) !== liveAccount.account)

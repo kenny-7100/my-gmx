@@ -26,6 +26,7 @@ if (!fs.existsSync(reportPath)) {
   }
   const counts = { expected: 0, flaky: 0, unexpected: 0, skipped: 0 };
   let notRun = 0;
+  let unexplainedSkips = 0;
   const projects = new Map();
   const incomplete = [];
   // Worst status of the tests citing each checklist row, and what kind of evidence its passing tests give.
@@ -38,6 +39,8 @@ if (!fs.existsSync(reportPath)) {
       for (const spec of suite.specs || []) {
         for (const test of spec.tests) {
           if (test.status === "skipped" && !test.results.length) notRun++;
+          else if (test.status === "skipped" && !(test.annotations || []).some((entry) => entry.description))
+            unexplainedSkips++;
           counts[test.status] = (counts[test.status] || 0) + 1;
           for (const row of spec.title
             .match(/^(?:\d{1,2}\.\d{2}\s+)+/)?.[0]
@@ -115,13 +118,15 @@ if (!fs.existsSync(reportPath)) {
   }
   lines.push("");
   lines.push(...incomplete.map((line) => `- ${line.replace(/[\r\n]/g, " ")}`));
-  if (counts.unexpected || counts.skipped || report.errors?.length || (!counts.expected && !counts.flaky)) {
+  // A skip with a stated reason (no running competition, a fixme ticket) is listed above; one that never ran or gives no
+  // reason leaves its coverage unknown.
+  if (counts.unexpected || notRun || unexplainedSkips || report.errors?.length || (!counts.expected && !counts.flaky)) {
     process.exitCode = 1;
   }
 }
 lines.push(
   "",
-  "Only the listed tests ran. Counts are test cases, not a checklist coverage percentage. UI and landing checks use public data; live-state discovers public accounts through Subsquid and uses live API/RPC data with a read-only injected provider; connected-state checks substitute account state and cannot sign or send transactions. Mobile checks emulate Chromium on Android. Harness unit/runtime checks do not add application checklist coverage. Funded settlement, real wallet extensions and physical devices require separate validation.",
+  "Only the listed tests ran. Counts are test cases, not a checklist coverage percentage. UI and landing checks use public data; live-state discovers public accounts through the Envio indexer and uses live API/RPC data with a read-only injected provider; connected-state checks substitute account state and cannot sign or send transactions. Mobile checks emulate Chromium on Android. Harness unit/runtime checks do not add application checklist coverage. Funded settlement, real wallet extensions and physical devices require separate validation.",
   ""
 );
 const summary = lines.join("\n");
