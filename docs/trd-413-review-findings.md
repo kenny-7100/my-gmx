@@ -1,6 +1,6 @@
 # TRD-413 / #3524 综合自审问题表
 
-**当前结论（2026-12-23）：需修改 / NEEDS CHANGES。** 当前 head `b71461d746`；R01–R04 已修复并复验，不重复报新问题。本轮新增 R05（单独 TradeBox 全仓入口缺少有效回归）、R06（PR 验证说明落后于已有实资记录，低优先级）；既有 keeper 实际全平证据缺口归 V01 持续跟踪，不计新增代码缺陷。未发现新的已证实产品代码错误。后文 12 月 22 日的 head、Draft 和初审结论是历史记录，最新复审与验证见 12 月 23 日章节。
+**当前结论（2026-12-23）：需修改 / NEEDS CHANGES。** 当前 head `b71461d746`；R01–R04 已修复并复验，不重复报新问题。深审新增 R05（单独 TradeBox 全仓入口缺少有效回归）、R06（PR 验证说明落后于已有实资记录，低优先级）；后续品味专项新增 R07（测试重复断言可净删14行，低优先级、非阻断）；既有 keeper 实际全平证据缺口归 V01 持续跟踪，不计新增代码缺陷。未发现新的已证实产品代码错误。后文 12 月 22 日的 head、Draft 和初审结论是历史记录，最新复审与验证见 12 月 23 日章节。
 
 审查日期：2026-12-22。对象：[Draft PR #3524](https://github.com/gmx-io/gmx-interface/pull/3524)，head `88b5d78e23706336adad03f823ea2014f09f9c97`，base release `bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`。开始与结束版本一致。风险按 T3 处理：订单尺寸语义会进入真实 TP/SL 交易。
 
@@ -20,10 +20,9 @@
 | R02 | 已证实展示缺陷 / P2 | full-close 订单存在但 position 不存在时，在 OrdersModal 桌面和移动端显示 `> $1,000,000,000.00`，而非 Full position close。手工平仓后残留订单（autoCancel:false）或 position 暂缺均相关。 | `src/components/OrdersModal/TPSLOrdersList.tsx:250–261` 先走无 position 数值回退，后检查 sentinel。`SyntheticsPage.tsx:300–350,669–680` 可由无匹配 position 的 order 打开弹窗，故入口可达。属于共享继承缺陷，本 PR 扩大持续全仓 sentinel 使用后应覆盖；不是交易金额错误。 | 在无 position 回退之前识别精确全仓 sentinel，使用现有 helper 的可选 position size；保留 finite 回退。覆盖桌面/移动及 position 从有到无。**历史反例；已修复于 e7a668e4e5，2026-12-23 复验通过。** |
 | R03 | 有证据的契约/简化问题 / 中 | 新读回 normalizer 识别 u128Max × 10^10；新 API fixture 也构造此值。但官方 API 的 main 和 release 已将原生 u128Max 转为 MaxUint256。当前没有证据证明需要额外兼容的生产者。 | `src/domain/gmsol/orders/orderSize.ts:16–20`、`composeGmsolOrdersInfo.ts:13–16`、`fullPositionClose.spec.ts:38`。真正 owner 为 gmx-api `src/domain/gmsol/orders/orderRecords.ts:55–57,91` 的 toGmxLimit；SDK parser 只是 BigInt(raw.sizeDeltaUsd)。 | 删除无消费者依据的读回归一化及 mapper 调用，fixture 使用真实 API MaxUint256，保留必要的写入 u128Max 转换。若确有旧服务契约，先提供版本/真实输出证据。**已清理于 a81ff27c31；2026-12-23 重读 API 契约一致。未声称正常 API 值曾被破坏。** |
 | R04 | 既有可选简化 / Low | toGmsolUpdateParams 对同一 size 转换两次，分别用于校验与返回。 | `src/domain/gmsol/transactions/orderInputs.ts:147,150`；原 release 已两次调用旧转换，非两 PR 合并新增，前轮冗余检查已记录。 | 可计算一次局部 size 复用；无须跨 PR 重构。**已精简于 b71461d746，2026-12-23 复验通过；不重复计数。** |
-
-
 | R05 | 测试保护缺口 / Medium | 在隔离合并树中仅将单独 TradeBox 的全仓条件改成恒 false，使新全仓 TP/SL 退回固定 USD；10 个相关正式文件 310 项仍全部绿。本轮独立真实消费者探针在共享 batch 尺寸断言失败，恢复代码后通过。当前产品实现正确，但未来撤掉关键转换会重新发生加仓后覆盖不足且该集合发现不了。 | `src/domain/synthetics/orders/tradeboxOrderBatch.ts:68–71`；已有 `buildGmsolCreateSteps.spec.ts:269–280` 只用 40 USD 有限金额，新 fullPositionClose suite 只覆盖 modal、直接 update 和 attached，未覆盖该单独入口。与 R01 的下游提交资格不同，不重复编号。 | **开放，建议补齐后复审。** 优先扩展现有单独 TradeBox it 为 full/finite 表格，断言真实表单 batch→canonical action→native size，保留 EVM 有限值对照；不新增通用 harness。可复用本轮探针。 |
 | R06 | PR 验证证据说明过期 / Low | PR 的 Review and QA 仍声称没有新 browser/funded-wallet pass；但相同 b71461d746 的 12 月 22 日指定预览已有用户签名、API 读回及 Max 编辑验证。审查人无法从 PR 区分已完成创建/编辑与尚未完成 keeper 成交。 | 当前 PR body 的 `This draft has not had ... a new browser, funded-wallet, or keeper-execution pass`；对照本地 TRD-413 的实际验收记录。当前 PR 已非 Draft 也是历史文本，非产品缺陷。 | **开放，非代码阻断。** 准确补充预览 head/地址、创建→加仓→刷新、固定/Max/仅改价已验证范围；保留 keeper 真正全平、无 position 残留单实测、fixed 最终执行对照的未完成边界。不扩大为整体验收通过。本轮未擅自改远端正文。 |
+| R07 | 可选测试精简 / Low，非阻断 | 新增fullPositionClose.spec.ts中，再次直接验证全仓识别、显示尺寸/无position回退和prepareInitialEntries模式；相同规则已由所属模块utils.spec覆盖。它们夹在API读回与实际update之间，增加跨模块测试维护，未来共享规则变化需同步改多处。 | `src/domain/gmsol/orderActions/__tests__/fullPositionClose.spec.ts:43–54,75`；对应owner为`domain/tpsl/__tests__/utils.spec.ts:25–64,99–147`及`domain/synthetics/sidecarOrders/__tests__/utils.spec.ts:30–41`。不是R05缺少入口回归，也不复报R03/R04。 | **可选开放。** 删5段直接helper断言及无用import，116→102行，保留create原生size、真实API mapper的Max身份、加仓后update、fixed/Max/越界/stale及attached编码。隔离候选6文件126项通过；撤回原生Max转换后精简suite的3项仍失败。只证明本轮核对的保护保留，不宣称所有删除都经穷尽证明。未应用到PR。 |
 | V01 | 已有验收证据缺口 / 非新增 | 当前记录未提供本 head 在目标部署“加仓后由 keeper 触发并实际全平”的闭环成交证据；原需求 local fork 及本轮 WASM 编码只能支持实施，不能替代目标部署执行。 | 既有账本和真实页面验收节已记录；本轮重读 TRD-413 仍要求最终效果。 | **持续开放，沿用已有缺口。** 后续在独立授权环境核对目标程序及成交，补 TP/SL、多空和固定单对照；本轮不操作钱包/广播，也未重新读取昨日仓位，不能断言其当前是否仍在。 |
 
 R01 既有测试只覆盖部分金额→Max 并检查 plan；新增直接 makeUpdate(Max) 的测试也绕过 editor error。此次使用真实 editor harness、selector 和 builder，合法输入下 plan 已正确而最终资格错误。R02 使用现有 OrdersModal harness 和真实 TPSLOrdersList 渲染，不用替代组件证明自身正确。两处均未修改生产实现以制造结果。
@@ -155,3 +154,35 @@ R01显式Max资格、R02无position标签、R03冗余读转换、R04重复写转
 ownership工具针对b71461d746/90天/52个近30天open PR：Solana路径候选Sulliven/Divhead，共享orders/editor有Qwinn/Tim，CODEOWNERS为gmx-interface-devs。工具首次Node22直接执行.ts和tsx模块判定失败；原脚本复制为临时.mts仅调整CLI启动入口后成功，未改插件或仓库工具。该报告用于review人选和交集定位；未据此声称这些人已同意实现，也未发送reviewer请求。Linear仅查询关联需求，不声称做完团队全部在途任务ownership调查。
 
 最终：**需修改 / NEEDS CHANGES**，主要为R05关键入口的正式回归缺口；R06为低优先级交接准确性问题。未发现新的已证实生产功能缺陷；V01保留原验收边界。建议Linear继续In Review，未代改。审查目标在本轮可安全执行范围内完成，后续应按原开发线补R05、更新同一PR证据并复审受影响项；不因此自动修业务或声称需求全部验收。
+
+## 实现品味专项复审目标与结果（2026-12-23，已完成）
+
+本轮按用户明确要求聚焦可维护性、简洁性、职责与架构复用，接续同一b71461d746，不重复登记R01–R06/V01。判定标准：只有具体消费者、必要行为不变且维护收益明确的精简才作为建议；检查每条新分支/新helper/重复判断的owner与替代方案，测试代码同样检查重复与表达。优先复用前轮需求、契约、ownership及组合验证，不机械扩大测试。候选方案仅在隔离合并预演目录短暂试验并恢复，原产品分支保持只读；结论和反证统一记录本表。
+
+### 品味专项结论与最小方案
+
+本轮对象起止仍为#3524 `b71461d746`，base bdc90bd99d，线上无新人工review；复用同阶段TRD-413及关联需求/评论核验，不重新全量调研。再次逐项对照现行architecture的smallest sufficient design、code guidelines及测试政策，生产差异为61增/33删；未新增store/cache/class、协议模型、并行状态或外部依赖。**生产可维护性专项无新增阻断项，可请求人工review；只新增低优先级R07测试瘦身候选。** 总体深审的NEEDS CHANGES仍由原R05等未闭合项决定，不因为这一轮聚焦品味就清掉既有问题。
+
+| 审查点 | 已有owner/复用 | 具体精简替代及反证 | 决定 |
+| --- | --- | --- | --- |
+| 全仓表示与协议转换 | shared FULL_POSITION_CLOSE_SIZE_DELTA_USD；orderInputs私有toGmsolOrderSize由create/update共用；API已有统一读回 | 删除helper会让create/update重复同一u128映射；把它提升SDK或另建服务会增大公共契约/依赖，现有消费者无此需要 | 保留当前私有小函数，不新增抽象。R03/R04既有精简已实现，不重复提出 |
+| 两套看似相同的update字段筛选 | buildGmsolUpdateAction中size与trigger/acceptable price分别处理 | 合并回原pick会把Max当unlimited价格丢弃，R01/413能力失效；抽通用pick再加isUnlimited参数只是隐藏现有三行差异 | 保留size显式比较与价格筛选；仅重命名pick属于偏好，不独立记问题 |
+| 多层full/finite检查 | canonical step审共享表单与position；buildGmsolAttachedTrigger审primary/trigger关联；assertCreateActionShape审可直接传入的atomic action；validator审最终字节 | 移除任一层需依赖上游必经假设；当前builder/validator存在独立调用。抽共享泛化validator会耦合不同类型/错误语义，未减少必要规则owner | 保留边界检查；不按相似条件或行数合并，更不替换成含DUST模糊阈值的展示helper |
+| EVM/Solana共享UI、Max与payload | 同一editor/selectors、getEditedOrderSizeDeltaUsd、getPositionCloseSizeDeltaUsdForPayload；仅单独TradeBox传tradeMath | 去掉gmsol条件会顺带改变EVM独立trigger旧有限值；把它下移到getTriggerAmounts时已失去明确full意图，只能猜金额 | 当前分支必要；无需新flags/字段或另建Solana表单 |
+| 附单构建的两端类似mapping | 两端共用buildTpSlCreateParams及payload helper，费用/合法txnType处理分别留各自入口 | 强合并两端mapper会引入executionFee/GMX Account/EVM update条件到Solana只接create的短循环，调用参数更多 | 保留最小局部映射；不是重复维护两套尺寸算法 |
+| 测试的职责与代码量 | fullPositionClose负责协议集成；纯显示/识别/initial-entry规则已有owner suites | 当前再次直接调用3个共享helper，重复覆盖5段断言，既不追加真实UI消费者，也不补R05入口 | **R07可选精简**，给出实际候选与验证，非仅靠测试行数提出删除 |
+
+两参私有toGmsolOrderSize符合现行code guidelines“3+参数用对象”的规则，不机械改成多行对象参数。保留精确Max比较；`isFullPositionCloseSizeDeltaUsd`还接受金额覆盖/接近当前仓位，不能为了复用将两者视作等价。新增helper本身只有当前协议wire职责，纯函数不套class。共享组件R02按先语义后finite回退的最小顺序修正已简明；不新增只转发的展示组件。
+
+### R07精简试验与验证边界
+
+在原隔离合并预演tree `59007faecb59ba9208750978dc9f90861e83f183`，临时将fullPositionClose.spec.ts从116行缩为102行，不改it数量或新增harness，未删除金融/原生编码、fixed/Max、stale和有限边界断言。删去的5段为isFullClosePositionOrder全仓与fixed结果、getPositionCloseSizeDeltaUsdForDisplay有/无position结果、prepareInitialEntries模式。sizeDeltaUsd真实API读回精确Max断言及增加后update结果仍在，因此没有把mapper合同保护一并删除。临时候选 `/tmp/pr3524-taste-slim-fullPositionClose.spec.ts`，精确diff `/tmp/pr3524-taste-slim.patch`，未暂存/推送到业务。
+
+- 候选isolated实际4文件81项通过：fullPositionClose、buildGmsolCreateSteps、OrderEditor.orderBatch、OrdersModal；原命令还列了shared marker的sidecar utils，但未收集，未计为通过，随后按正确project执行。
+- 候选shared owner suites实际2文件45项通过：tpsl/utils、sidecarOrders/utils。与上一条合计6个唯一文件126项，先前单跑tpsl36项是重复，未加总。
+- 仅在临时候选期间撤回orderInputs的精确Max→u128Max转换，精简后的fullPositionClose三项全部失败，canonical返回prepare拒绝而非允许请求通过；这是目标编码移除导致u128范围拒绝，不是import/setup错误。说明当前被核对的核心编码修复仍受精简suite保护，不等于所有边界已穷尽变异。R05单独TradeBox缺口不因该试验关闭。
+- 原测试和生产源码均在finally逐字恢复；收尾tracked worktree与预演index一致、tree仍59007fae，原delivery clean。日志`/tmp/pr3524-taste-slim-{isolated,shared-owners,mutation}.log`；未新跑全仓、生产build、类型或真实钱包，前轮同输入有效结果按原范围复用。
+
+### 本轮去重与后续
+
+R01–R04已修，不重开；R05仍是实际入口测试缺口，R06仍是验证正文过期，V01仍是最终keeper成交缺口。R07是不同的维护建议，非强制为了减少14行而阻止交付。建议后续修R05时顺手按所属职责裁去重复helper断言，用腾出的审查空间覆盖缺失入口，而不是新增另一份综合测试或重复harness。本轮没有发现值得实施的进一步生产重构，也没有为了凑发现将命名/布尔表达式偏好升级成问题。
