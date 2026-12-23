@@ -210,3 +210,7 @@ Q1真实表单新增一个表驱动回归：原实现手输$50在编码断言得
 交付9隔离文件360项、3共享文件66项，去重12文件426项通过，含已合入412的sender/recovery/callback组合。最后TWAP收窄后受影响utils 37项复验通过；不是额外计数。SDK声明、最终App/Landing类型、修改10文件ESLint零warning/Prettier/diff、生产App/GMSOL构建通过（96s，既有Rollup/大chunk警告）。初次类型发现TWAP不能直接访问marketInfo，已在Q2收窄并重跑通过。开发阶段与交付目标的证据边界如实区分，未启动本地全量。日志 /tmp/trd413-qwinn-*，临时native回归留/tmp，源码均干净。
 
 自审：按现有domain转换owner和展示owner复用，没有新增缓存/state/effect/SDK或API契约；Q1输入→batch→native指令闭合，Q2仅labels不扩大business helper，Q3最终guard反证闭合。当前三条修复可供人工复审；没有发评论、Resolve线程、请求reviewer、批准或合并。PR head `a9e9b5162c`、MERGEABLE，新CI/预览启动未完成。正文已按最终方案重写并保持历史实资验收的版本边界。旧R05独立TradeBox正式回归缺口、可选R07及V01 keeper真实加仓后全平继续开放，不以Q3相邻guard回归替代。没有新浏览器、钱包或keeper验收。
+
+## Q1 后续反馈重开与纠正（2026-12-23）
+
+首轮比例保证金方案被后续fork反馈证伪，不能继续作为已闭合结论。已由独立签名commit `51af6d78e9`修正：正常quote原样保留，仅报价把partial提升为full时保留typed size并提取0保证金。前述Q2/Q3继续有效。失败→通过、427项组合回归、未签名WASM字节、自审ledger及真实执行边界统一见[最新接续](issues/TRD-413.md#qwinn-后续反馈正常报价与强制全平分流2026-12-23)，不重复维护正文。
