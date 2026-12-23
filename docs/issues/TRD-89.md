@@ -2,6 +2,24 @@
 
 
 
+
+## #3523 EVM / Solana 错误与 Retry 对照复审（2026-12-23）
+
+角色：只读实现审查，未修产品、发布 review/comment 或改 PR/Linear。[PR #3523](https://github.com/gmx-io/gmx-interface/pull/3523) head `31f5f1e7d4640d8e228805bb7f4034eb0f9a41bd`，base `bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`。使用现有交付目录 `/Users/kenny/.codex/worktrees/evm-trades-history-error/gmx-interface`，起止业务源码未改。当前 release `d60d38bcefd5a49fc0167f22096dfc2db7cb47dc` 相对 base 没有 TradeHistory/tradeHistory/Pagination/swrConfig 路径变化；本轮运行对象仍为 PR head，未冒充最新 merge tree 验证。
+
+结论：当前范围可请求人工 review（APPROVE 为本地建议，非 GitHub 批准）；未发现需要修改的正确性或可维护性问题。PR 只修改共享组件错误条件、hook 的 EVM retry 返回值和既有回归。EVM 与 Solana 在失败不冒充空态、有记录仍显示错误、Retry 期间禁用按钮、成功后移除错误方面复用同一组件。Solana 生命周期解析错误仍走原 mutate。两端分页恢复算法有必要区别：EVM offset/totalCount 通过无参数 `mutate()` 重新验证已请求的所有页；Solana cursor 通过原 revalidate 谓词补未缓存/partial 页，按错误情况刷新 head，避免无必要重扫。核对安装的 SWR infinite 实现确认无参 mutate 设置全页重验证；保留 `() => mutate()`，避免 React 点击事件误作为 mutate 数据参数。hook 另一生产消费者 useShareSuccessClosedPosition 只取 tradeActions，不消费 retry，原行为不变。
+
+| 经验/规范 | 当前路径 | 最终消费者 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-02 失败不等于空/零 | Envio/SQD error → history.error → showHistoryLoadError | 共享错误区及成功空态 | 已保护：正式有/无筛选、重复失败及成功空数组用例通过；未加入平行 EVM UI |
+| RL-04 重试须保留数据/身份 | SWR key 含 source/account/chain/filter → bound mutate → paginationKey | 当前表格行、页码、Retry 资格 | 已保护：临时真实组件检查 EVM offset100 失败→第3页 Retry 待返回→保持 trade-50/页码、按钮禁用→恢复后可到第5页 older-trade；EVM/Solana 两种网络均验证旧账户 Retry 晚失败不污染新账户空态 |
+| RL-07 修改后保留历史行为 | 原 Solana cursor/lifecycle retry 原文保留 → 同一 hook/表格 | Solana 原四项组件回归、分页及最后加载页 | 已保护：现有正式 suite 通过；未把 EVM offset 策略套入 Solana，未改 Last/预取或全仓自动重试配置 |
+
+本轮实际执行：4个正式文件25项全部通过（TradeHistory.loadError、useTradeHistoryPagination、useTradeHistory、BottomTablePagination）；另1个临时文件2项通过，第二项内部表驱动 EVM/Solana 账户切换。临时探针最初错误地直接寻找分页按钮5（该控件只展示邻近页），改为从第3页点两次 Next 后通过；此为探针导航修正，不是产品缺陷。正式与临时日志 `/tmp/pr3523-20261223-focused.log`、`/tmp/pr3523-20261223-parity.log`。临时源码移到 `/tmp/pr3523-20261223-parity.scratch.spec.tsx`，不进入产品 diff；交付目录保持 clean。未重跑全仓、构建/类型检查、真实浏览器故障注入或钱包；此前类型/lint/格式检查记录按对应 head 复用。
+
+同阶段 GitHub 已核对无人工 review/inline 线程；CI 仍有 SDK keeper 4326 的15秒超时，1112项通过/1项失败，非本轮新增代码缺陷证据，不能称可合并。独立 review 和 CI 失败仍待闭合；没有因本地结论自动重跑 CI、转 Ready 或请求 reviewer。当前用户请求聚焦 EVM/Solana 实现对照，未重新进行完整 Linear/团队 ownership 调查；原 Divhead follow-up 要求是既有设计输入，不是当前 head 的独立批准。
+
+
 ## EVM Trades 错误状态后续调查（2026-12-22）
 
 角色：只读问题核验及实施可行性调查，未实施产品修复。用户提供的群聊截图中Divhead明确要求Kenny用小型follow-up PR修复EVM Trades history error state。GitHub release当前固定为`bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`（已合#3468）；经Contents API逐字节核对，TradeHistory.tsx、useTradeHistory.ts与既有TradeHistory.loadError.spec.tsx均和本次受测开发目录一致。
