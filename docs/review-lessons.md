@@ -342,6 +342,8 @@
 
 ## RL-06 原生单位与计算顺序
 
+**同一修复的独立入口须各有能失败的证据（2026-12-23，TRD-413复审）：** modal、附单和直接update测试均通过，不证明独立TradeBox也保留全仓意图。只撤回该入口的full-close条件，10个相关文件310项仍绿；真实form→batch→canonical→native探针才在固定金额与最大值处失败。沿既有Qwinn #3440“撤回真实payload修复仍绿”的教训，优先扩展既有入口回归，不堆无区分力的相邻成功样本；缺口记录为[原问题表R05](trd-413-review-findings.md#问题记录表)，当前产品代码正确与缺少回归保护分别报告。
+
 **先核对 sentinel 的生产者与空状态消费者（2026-12-22，TRD-413）：** 官方gmx-api已把原生u128Max映射到MaxUint256，前端再兼容scaled-u128Max没有当前契约依据；新fixture也必须来自真实API形状，不能以自造输入证明第二套normalizer必要。共享显示helper支持无position不等于所有caller都使用：OrdersModal先走无position数值fallback，仍把sentinel显示为巨额金额。沿生产者→mapper→各个最终展示入口核对，语义标记识别应早于依赖position的数值回退。见[综合自审R02/R03](trd-413-review-findings.md#问题记录表)。 随后删除无依据read normalizer，将唯一write helper就近私有化；展示在position回退前识别full-close，并以实际组件覆盖桌面/移动的position有→无及finite对照。
 
 **历史仓位余额差不等于成交的主动抵押变动（2026-12-15，#3468）：** 遇到 before/after collateral 与 GMX 的订单抵押字段，先沿协议拆出实际入金或提取、费用、结算输出和净状态变化。GMSOL 增仓从本次抵押增量扣费再更新余额，零入金加仓也可导致余额下降。把状态差写入 `initialCollateralDeltaAmount` 会让共享 Size tooltip 显示负 Margin delta，同时 Fees 另列同笔费用。用零入金且实际扣费的反例串联 mapper 与最终 formatter，清算另用真实输出字段检验。见 [#3468 问题表 R22](pr-3468-review-findings.md#问题记录表)。

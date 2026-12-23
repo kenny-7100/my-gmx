@@ -1,17 +1,30 @@
 # TRD-413 / #3524 综合自审问题表
 
+**当前结论（2026-12-23）：需修改 / NEEDS CHANGES。** 当前 head `b71461d746`；R01–R04 已修复并复验，不重复报新问题。本轮新增 R05（单独 TradeBox 全仓入口缺少有效回归）、R06（PR 验证说明落后于已有实资记录，低优先级）；既有 keeper 实际全平证据缺口归 V01 持续跟踪，不计新增代码缺陷。未发现新的已证实产品代码错误。后文 12 月 22 日的 head、Draft 和初审结论是历史记录，最新复审与验证见 12 月 23 日章节。
+
 审查日期：2026-12-22。对象：[Draft PR #3524](https://github.com/gmx-io/gmx-interface/pull/3524)，head `88b5d78e23706336adad03f823ea2014f09f9c97`，base release `bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`。开始与结束版本一致。风险按 T3 处理：订单尺寸语义会进入真实 TP/SL 交易。
 
 按用户截图中的两类 prompt 分两轮执行：第一轮审正确性、需求、失败场景和历史 review 保护；第二轮审品味、规范、架构、简明性、复用与冗余。使用现行融合自检及 frontend dev/review/Solana/tests/architecture/ownership 规范接续，不把历史 prompt 名称当成额外工具执行。合并为同一张问题表，同根不重复计数。初审结论：**需修改 / NEEDS CHANGES**。该阶段仅 review，未修改业务或向外发评论，PR 保持 Draft。后续逐项修复与当前结论见本文末尾。
+
+
+## 深度复审执行目标（2026-12-23，已完成本轮可执行范围）
+
+用户明确要求对照最新需求，以 gmx-pr-self-review 做当前可完成的最大程度深审，所有问题统一入本表且与 R01–R04 去重。目标 head `b71461d746cfbe69dfefe0a93ffc72a3af0ddf81`，PR base `bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`；当前 release 在结束前另核对，版本定位使用既有 TRD-413 delivery；实际扩展验证在新建的隔离合并预演目录，不改原业务分支。完成条件：刷新 TRD-413/306/408 与 #3524/#3522 讨论；映射创建/附单/编辑/替换/读回/显示至原生编码和程序上限；用最高风险真实消费者反例验证 fixed/full、long/short、TP/SL、仓位变化、未加载/迟到结果及共享 EVM；审查规范/最小结构和测试是否有区分力；逐条保存发现/反证/既有修复状态、明确运行与未运行证据，最终给出 review 就绪结论。禁止用测试数或源码 cap 代替目标部署 keeper 成交；本轮不签名钱包、不广播、不改 Linear/PR、不发布外部 review。不默认全仓测试。
+
 
 ## 问题记录表
 
 | 编号 | 类别 / 优先级 | 触发与实际结果 | 定位 / 归因 | 最小建议与状态 |
 | --- | --- | --- | --- | --- |
-| R01 | 已证实功能缺陷 / P2 | 旧固定 TP/SL 为当前仓位的 1 倍或 2 倍，触发价不变，用户明确点击 Max。订单计划已变为 MaxUint256，但错误 selector 分别返回 Enter a new amount or price / Enter a new size or price，禁止提交，无法只升级为持续全仓。 | `src/context/SyntheticsStateContext/selectors/orderEditorSelectors.ts:1034–1037` 的 hasSizeChange 仍排除 gmsol。本 PR 在 947–960 接回共享 Max，却未同步下游可提交判定；继承 guard 被本次新行为依赖。 | 让 Solana 的语义尺寸变化也参与 hasSizeChange；复用实际 update size selector。保留真正无变化拒绝，以及 fixed 的 price-only 不改 size。**需修改，2 个反例复现。** |
-| R02 | 已证实展示缺陷 / P2 | full-close 订单存在但 position 不存在时，在 OrdersModal 桌面和移动端显示 `> $1,000,000,000.00`，而非 Full position close。手工平仓后残留订单（autoCancel:false）或 position 暂缺均相关。 | `src/components/OrdersModal/TPSLOrdersList.tsx:250–261` 先走无 position 数值回退，后检查 sentinel。`SyntheticsPage.tsx:300–350,669–680` 可由无匹配 position 的 order 打开弹窗，故入口可达。属于共享继承缺陷，本 PR 扩大持续全仓 sentinel 使用后应覆盖；不是交易金额错误。 | 在无 position 回退之前识别精确全仓 sentinel，使用现有 helper 的可选 position size；保留 finite 回退。覆盖桌面/移动及 position 从有到无。**需修改，2 个实际组件反例复现。** |
-| R03 | 有证据的契约/简化问题 / 中 | 新读回 normalizer 识别 u128Max × 10^10；新 API fixture 也构造此值。但官方 API 的 main 和 release 已将原生 u128Max 转为 MaxUint256。当前没有证据证明需要额外兼容的生产者。 | `src/domain/gmsol/orders/orderSize.ts:16–20`、`composeGmsolOrdersInfo.ts:13–16`、`fullPositionClose.spec.ts:38`。真正 owner 为 gmx-api `src/domain/gmsol/orders/orderRecords.ts:55–57,91` 的 toGmxLimit；SDK parser 只是 BigInt(raw.sizeDeltaUsd)。 | 删除无消费者依据的读回归一化及 mapper 调用，fixture 使用真实 API MaxUint256，保留必要的写入 u128Max 转换。若确有旧服务契约，先提供版本/真实输出证据。**建议此次清理，不声称当前 MaxUint256 被它破坏。** |
-| R04 | 既有可选简化 / Low | toGmsolUpdateParams 对同一 size 转换两次，分别用于校验与返回。 | `src/domain/gmsol/transactions/orderInputs.ts:147,150`；原 release 已两次调用旧转换，非两 PR 合并新增，前轮冗余检查已记录。 | 可计算一次局部 size 复用；无须跨 PR 重构。**非阻断，不作为新增发现重复计数。** |
+| R01 | 已证实功能缺陷 / P2 | 旧固定 TP/SL 为当前仓位的 1 倍或 2 倍，触发价不变，用户明确点击 Max。订单计划已变为 MaxUint256，但错误 selector 分别返回 Enter a new amount or price / Enter a new size or price，禁止提交，无法只升级为持续全仓。 | `src/context/SyntheticsStateContext/selectors/orderEditorSelectors.ts:1034–1037` 的 hasSizeChange 仍排除 gmsol。本 PR 在 947–960 接回共享 Max，却未同步下游可提交判定；继承 guard 被本次新行为依赖。 | 让 Solana 的语义尺寸变化也参与 hasSizeChange；复用实际 update size selector。保留真正无变化拒绝，以及 fixed 的 price-only 不改 size。**历史反例；已修复于 ee3154d2eb，2026-12-23 复验通过。** |
+| R02 | 已证实展示缺陷 / P2 | full-close 订单存在但 position 不存在时，在 OrdersModal 桌面和移动端显示 `> $1,000,000,000.00`，而非 Full position close。手工平仓后残留订单（autoCancel:false）或 position 暂缺均相关。 | `src/components/OrdersModal/TPSLOrdersList.tsx:250–261` 先走无 position 数值回退，后检查 sentinel。`SyntheticsPage.tsx:300–350,669–680` 可由无匹配 position 的 order 打开弹窗，故入口可达。属于共享继承缺陷，本 PR 扩大持续全仓 sentinel 使用后应覆盖；不是交易金额错误。 | 在无 position 回退之前识别精确全仓 sentinel，使用现有 helper 的可选 position size；保留 finite 回退。覆盖桌面/移动及 position 从有到无。**历史反例；已修复于 e7a668e4e5，2026-12-23 复验通过。** |
+| R03 | 有证据的契约/简化问题 / 中 | 新读回 normalizer 识别 u128Max × 10^10；新 API fixture 也构造此值。但官方 API 的 main 和 release 已将原生 u128Max 转为 MaxUint256。当前没有证据证明需要额外兼容的生产者。 | `src/domain/gmsol/orders/orderSize.ts:16–20`、`composeGmsolOrdersInfo.ts:13–16`、`fullPositionClose.spec.ts:38`。真正 owner 为 gmx-api `src/domain/gmsol/orders/orderRecords.ts:55–57,91` 的 toGmxLimit；SDK parser 只是 BigInt(raw.sizeDeltaUsd)。 | 删除无消费者依据的读回归一化及 mapper 调用，fixture 使用真实 API MaxUint256，保留必要的写入 u128Max 转换。若确有旧服务契约，先提供版本/真实输出证据。**已清理于 a81ff27c31；2026-12-23 重读 API 契约一致。未声称正常 API 值曾被破坏。** |
+| R04 | 既有可选简化 / Low | toGmsolUpdateParams 对同一 size 转换两次，分别用于校验与返回。 | `src/domain/gmsol/transactions/orderInputs.ts:147,150`；原 release 已两次调用旧转换，非两 PR 合并新增，前轮冗余检查已记录。 | 可计算一次局部 size 复用；无须跨 PR 重构。**已精简于 b71461d746，2026-12-23 复验通过；不重复计数。** |
+
+
+| R05 | 测试保护缺口 / Medium | 在隔离合并树中仅将单独 TradeBox 的全仓条件改成恒 false，使新全仓 TP/SL 退回固定 USD；10 个相关正式文件 310 项仍全部绿。本轮独立真实消费者探针在共享 batch 尺寸断言失败，恢复代码后通过。当前产品实现正确，但未来撤掉关键转换会重新发生加仓后覆盖不足且该集合发现不了。 | `src/domain/synthetics/orders/tradeboxOrderBatch.ts:68–71`；已有 `buildGmsolCreateSteps.spec.ts:269–280` 只用 40 USD 有限金额，新 fullPositionClose suite 只覆盖 modal、直接 update 和 attached，未覆盖该单独入口。与 R01 的下游提交资格不同，不重复编号。 | **开放，建议补齐后复审。** 优先扩展现有单独 TradeBox it 为 full/finite 表格，断言真实表单 batch→canonical action→native size，保留 EVM 有限值对照；不新增通用 harness。可复用本轮探针。 |
+| R06 | PR 验证证据说明过期 / Low | PR 的 Review and QA 仍声称没有新 browser/funded-wallet pass；但相同 b71461d746 的 12 月 22 日指定预览已有用户签名、API 读回及 Max 编辑验证。审查人无法从 PR 区分已完成创建/编辑与尚未完成 keeper 成交。 | 当前 PR body 的 `This draft has not had ... a new browser, funded-wallet, or keeper-execution pass`；对照本地 TRD-413 的实际验收记录。当前 PR 已非 Draft 也是历史文本，非产品缺陷。 | **开放，非代码阻断。** 准确补充预览 head/地址、创建→加仓→刷新、固定/Max/仅改价已验证范围；保留 keeper 真正全平、无 position 残留单实测、fixed 最终执行对照的未完成边界。不扩大为整体验收通过。本轮未擅自改远端正文。 |
+| V01 | 已有验收证据缺口 / 非新增 | 当前记录未提供本 head 在目标部署“加仓后由 keeper 触发并实际全平”的闭环成交证据；原需求 local fork 及本轮 WASM 编码只能支持实施，不能替代目标部署执行。 | 既有账本和真实页面验收节已记录；本轮重读 TRD-413 仍要求最终效果。 | **持续开放，沿用已有缺口。** 后续在独立授权环境核对目标程序及成交，补 TP/SL、多空和固定单对照；本轮不操作钱包/广播，也未重新读取昨日仓位，不能断言其当前是否仍在。 |
 
 R01 既有测试只覆盖部分金额→Max 并检查 plan；新增直接 makeUpdate(Max) 的测试也绕过 editor error。此次使用真实 editor harness、selector 和 builder，合法输入下 plan 已正确而最终资格错误。R02 使用现有 OrdersModal harness 和真实 TPSLOrdersList 渲染，不用替代组件证明自身正确。两处均未修改生产实现以制造结果。
 
@@ -100,3 +113,45 @@ R01 扩展回归先在旧 guard 上于最终 error 断言失败，再通过修�
 ## 真实页面验收受阻（2026-12-22）
 
 已在用户指定bcf7cf07预览和Kenny Chrome核验：该部署对应当前b71461d746，Solana钱包已连接、页面仓位0/无未完成订单；刷新后仍报Page outdated。生产公开config实际要求UI2.5，PR与最新release内置均2.3，sender阻断，未绕过。附加TP/SL与报价仅完成未签名表单检查；创建/Max编辑/无position残留订单/加仓后keeper全平未能执行，不算验收通过。所有验收草稿已清空，无签名/广播/新增链上状态。详细观察与恢复条件见[issue记录](issues/TRD-413.md#指定预览真实浏览器验收2026-12-22)。
+
+## 当前版本最大可执行深度复审（2026-12-23）
+
+### 需求、版本与范围
+
+通过官方 Linear MCP 重读 TRD-413 全文/1条评论/关系/PR、TRD-306 与 TRD-408 全文/评论及 TRD-412 全文/关系；413 当前 Kenny / In Review。核心需求仍为新建全仓保护单在后续加仓后按执行时全仓平仓，旧 fixed 不自动迁移。306 的 Max/仅改价/固定单保护与408的旧草稿问题均按自身边界对照，不顺带接管408（Qwinn / Todo），也不把412的未发送SL故障重复报为413缺陷。#3524 开始与收尾 head 均 `b71461d746cfbe69dfefe0a93ffc72a3af0ddf81`，base `bdc90bd99d18ebe53e4f5203249b21cdda25e4b0`，17文件/5个签名G提交；当前 Open/非Draft，REVIEW_REQUIRED，无人工review/inline线程，全部有效checks成功，重复任务skip另有成功对应。
+
+fetch 后最新 release 为 `d60d38bcefd5a49fc0167f22096dfc2db7cb47dc`。GitHub merge ref `b17a4a0c` 仍以旧 base bdc90bd99d 生成，未把它冒充最新release组合。另建隔离目录 `/Users/kenny/.codex/worktrees/pr3524-deep-review/gmx-interface`，detached 当前PR head，仅在该目录以 `merge --no-commit --no-ff origin/release` 预演，无冲突；组合 index/tree 精确 `59007faecb59ba9208750978dc9f90861e83f183`，收尾tracked worktree与该index无额外差异。原开发/交付分支始终未改。依赖在该目录 APFS clone，根依赖/锁未变；SDK package版本与orderChanges导出随release更新，已使用组合源码重建SDK声明。没有把原目录构建结果称为此合并树构建通过。
+
+### 实际执行与证据
+
+1. **组合正式检查：13个唯一测试文件、446项通过。** isolated 10文件310项，shared 3文件136项。覆盖OrderEditor/OrdersModal、fullPositionClose、canonical create/update/sender、orderInputs、真实WASM transaction validator、order errors、TPSL utils/sidecar、TradeBox batch及sidecar刷新。两个project按marker分别执行，没有零收集算通过或重复计数。日志 `/tmp/pr3524-deep-merge-tests.log`、`/tmp/pr3524-deep-shared-tests.log`。
+2. **4个临时文件、4项通过，表内多组合不扩大为it数。** (a) 单独TradeBox长短×TP/SL×full/finite，从真实共享参数到batch/canonical/native编码，且EVM分支保持有限数；(b) 固定0.5/1/2倍与full、仓位1/3倍、手输及Max保持正确存储意图，并拒绝旧initial覆盖新订单；(c) 真实useOrderEditorState+useCloseSizeInput+selector，订单先到/position后到→仓位增大仍使用当前尺寸，全仓保留sentinel、固定单仅改价保留原固定量；新订单尺寸替换时旧draft返回orderChanged；(d) 真实固定SHA WASM，长短×TP/SL的single create/update/atomic attached，独立读取指令精确u128Max且通过现有validator。无签名/广播，未用helper返回值代替全部字节证据。日志 `/tmp/pr3524-deep-{standalone,editor,live-editor,wire}.log`。两个复制既有editor文件仅运行新增过滤用例，29项skipped不计通过。
+3. **R05有区分力核验。** 仅在隔离目录把 `p.tradeMath === "gmsol" && amounts.isFullClose` 改为 `false && amounts.isFullClose`。正式10文件310项仍通过；单独入口探针在max与当前金额断言失败。finally逐字恢复原合并源码，tree仍59007fae，原业务目录始终clean；日志 `/tmp/pr3524-deep-mutant-{existing,probe}.log`。只声称此相关集合缺保护，未声称全仓所有用例都经过变异验证。
+4. **组合类型检查通过。** 组合目录重建SDK types后，App/Landing tsc noEmit通过。日志 `/tmp/pr3524-deep-sdktypes.log`、`/tmp/pr3524-deep-types.log`。本轮未新增生产build、全仓测试或浏览器/钱包运行；此前b71461d746的生产build证据仍限定原交付目录，不能冒充59007fae的build。
+5. 全部临时源码已移到 `/tmp/pr3524-*.scratch.spec.ts*`，不交付为产品测试。合并预演保留于本任务专用目录供复核；未产生merge commit、push或改原PR。git diff/check和源码恢复检查通过。
+
+### 独立契约与历史意见如何改变判断
+
+- 官方程序main仍`32b2a3fbdf6c2911da66891eebaaa79576bd85d4`；重新读取需求固定`8af1e70c`的 `programs/store/src/ops/order.rs:2038` 与 `crates/model/src/action/decrease_position/mod.rs:145,221`：仅LimitDecrease/StopLossDecrease允许cap，且在财务计算前将请求size截为当前position。支持边界只对精确full sentinel开例外，市价及有限超额保护保留；这是源码合同，不是部署二进制对应证明。
+- gmx-api main仍`295f55af6754fa3a4b5c7a5d68f51c6cfb62429f`，orderRecords.ts:55–57,91仍将u128Max映射MaxUint256。R03删除第二normalizer正确，未恢复兼容猜测。
+- 实时复读Qwinn在[#3440 signed payload不可由mock/预览代替](https://github.com/gmx-io/gmx-interface/pull/3440#discussion_r4857625203)、[Max优先于保留fixed](https://github.com/gmx-io/gmx-interface/pull/3440#discussion_r4897213705)、[不能因接近全仓而把手输fixed变Max](https://github.com/gmx-io/gmx-interface/pull/3440#discussion_r4935905081)、[Solana初始化及no-op守卫须覆盖真实消费者](https://github.com/gmx-io/gmx-interface/pull/3440#discussion_r4945769066)的原始评论，及3337相关评论/直接修复记录。本轮分别落实为原R01复验、manual/Max与迟到position探针，以及R05关键转换撤回反证，不是只列引用。
+
+### 本轮经验/规范账本
+
+| 经验/规范 | 当前触发路径 | 最终消费者/外部效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-06 单位/sentinel及独立生产者 | API MaxUint256→shared→orderInputs→真实WASM→程序cap | 原生尺寸精确最大值，财务使用真实仓位 | **已保护至编码/源码**；独立API/程序和wire探针通过，V01部署成交仍开放 |
+| RL-04 草稿身份与迟到事实 | 订单先到→position后到→仓位增大→selector；initial→新order快照 | 显示/请求原fixed/full含义，旧draft不能覆盖新order | **已保护**；同一真实hook实例的late-position/增长及orderChanged反例通过，未把重建两个state冒充所有异步情况 |
+| RL-07 测试须能发现关键转换被撤掉 | 独立TradeBox form→neutral batch→canonical size | 未来退回fixed时CI应失败 | **需修改R05**；310正式项仍绿而新探针失败，不用数量替代保护 |
+| 共享EVM/简明owner | 共用editor/helper/labels；Solana单一私有写转换 | EVM旧行为不变，fixed手输不静默升级 | **已保护**；13文件正式回归及专属EVM有限值对照通过；无新cache/class/镜像状态，无需为了形式统一抽跨协议编码层 |
+| 证据与外部状态分离 | 钱包/页面历史记录→PR Review and QA | 人工review可辨已验证、未验证的具体范围 | **R06需更新文案，V01未闭合**；不替用户在外部改写或补验收结论 |
+
+### 去重、反证与协作边界
+
+R01显式Max资格、R02无position标签、R03冗余读转换、R04重复写转换均在当前实现保持闭合，不重新计为发现。查看AddTPSL对旧“覆盖当前仓位”的fixed单：whole-position表单提交会生成全仓标记，与单独OrderEditor仅改价不同；这是明确全仓表单的既有EVM共享语义，不能据此泛化成“所有price-only都保持fixed”再报自动迁移缺陷。有限金额接近仓位的标签沿用既定EVM规则，不重复提出文案偏好。没有发现两端平行状态、写转换重复owner、无消费者封装或应再抽象的代码品味问题；ABI宽度和边界检查各有职责，未因重复条件建议删除保护。
+
+#3522当前仍`2ad78e7c`，413+412的merge-tree仍`3e159e8f8c79d35454bee4989aed3ba6b0608734`，双PR无文本冲突；412单独对最新release已有冲突，应由原负责人处理。旧248项组合结果按原记录限定版本复用，本轮没有再执行全部412组合或接管它的review。
+
+ownership工具针对b71461d746/90天/52个近30天open PR：Solana路径候选Sulliven/Divhead，共享orders/editor有Qwinn/Tim，CODEOWNERS为gmx-interface-devs。工具首次Node22直接执行.ts和tsx模块判定失败；原脚本复制为临时.mts仅调整CLI启动入口后成功，未改插件或仓库工具。该报告用于review人选和交集定位；未据此声称这些人已同意实现，也未发送reviewer请求。Linear仅查询关联需求，不声称做完团队全部在途任务ownership调查。
+
+最终：**需修改 / NEEDS CHANGES**，主要为R05关键入口的正式回归缺口；R06为低优先级交接准确性问题。未发现新的已证实生产功能缺陷；V01保留原验收边界。建议Linear继续In Review，未代改。审查目标在本轮可安全执行范围内完成，后续应按原开发线补R05、更新同一PR证据并复审受影响项；不因此自动修业务或声称需求全部验收。
