@@ -340,6 +340,8 @@
 
 **2026-12-01 Pools接续补充：** 复用新版交易基础时，检查旧需求线是否仍复制钱包返回校验；只把通用发送层改为共享并不足够。Lighthouse只读断言及消息一致性在`lib/solana`共用，订单/Pools保留各自协议解码、LUT和资金约束。以原有真实交易篡改/断言测试验证两条消费者，不能靠删除重复代码推断保护仍在。来源：[TRD-116第三版自审](issues/TRD-116.md#第三版自审修正与验收缺口2026-12-01)，`b8901f10b5`；仍缺新线浏览器/钱包验收，不扩大为线上结论。
 
+**报价全平与签名全仓意图必须分开（2026-12-23，TRD-413/Qwinn）：** 部分输入的触发报价可因剩余仓位风险递归变整仓，并同步改size/collateral；不能把amounts.isFullClose直接编码persistent Max，也不能只去掉Max却保留整仓collateral。Solana表单→batch用输入尺寸和Keep leverage确定size/提取保证金，预览保留报价与风险；通过真实表单到WASM字节验证。固定单覆盖当前仓位只代表当前覆盖，展示可区分persistent sentinel，但不要全局改变参与编辑/替换的full-close helper。atomic最终guard须由真实build+validator回归保护，mapBatch/encoder测试不覆盖后续guard；删除条件必须让回归按目标错误失败。见[三条反馈修复](issues/TRD-413.md#qwinn-三条反馈已逐项修复并交付2026-12-23)。
+
 ## RL-06 原生单位与计算顺序
 
 **同一修复的独立入口须各有能失败的证据（2026-12-23，TRD-413复审）：** modal、附单和直接update测试均通过，不证明独立TradeBox也保留全仓意图。只撤回该入口的full-close条件，10个相关文件310项仍绿；真实form→batch→canonical→native探针才在固定金额与最大值处失败。沿既有Qwinn #3440“撤回真实payload修复仍绿”的教训，优先扩展既有入口回归，不堆无区分力的相邻成功样本；缺口记录为[原问题表R05](trd-413-review-findings.md#问题记录表)，当前产品代码正确与缺少回归保护分别报告。
