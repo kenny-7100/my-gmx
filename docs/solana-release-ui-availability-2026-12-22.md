@@ -91,3 +91,20 @@ Kenny追问solanaNetwork的开放方式是否符合历史。本轮只读查询Gi
 | Divhead [af3ba7845d](https://github.com/gmx-io/gmx-interface/commit/af3ba7845d8b1355694a3206d707968decd0e57c)，已合并[#2127](https://github.com/gmx-io/gmx-interface/pull/2127) | 删除testRpcFallbackUpdates配置及旧tracker/条件分支 | 毕业可包括旧实现清理，范围比开启默认值大，不能只删配置却保留读取 |
 
 结论：#3527符合当前规范的全量开放阶段，无须为了毕业立即删除所有Solana gate。正式生效时间是该改动随release进入生产UI部署；合入release只更新集成版本。后续稳定发布周期再单独清理AB配置、helper及所有消费者；始终保留按实际网络选择的条件和独立solanaTrading交易许可。没有新增一次“毕业服务”或服务端AB配置步骤的证据。历史PR/提交合并与具体生产部署/验收分开，本轮未重建那些旧生产部署。
+
+
+## #3527 与最新 release 的冲突解决（2026-12-23）
+
+Kenny 授权实施。同步官方 release `4403c448f6`，确认冲突来自已合并 #3471/TRD-385 与 #3476/TRD-330，只有 index.html 与 Chart.tsx。先在既有 development 解决并验证，再在 delivery 合入同一 release 并精确使用 development 的已验证内容；两端最终五个业务文件逐字一致。保留原提交和上游历史，未 rebase、聚合、强推或修改他人分支。development 签名 merge `3928fd1948` 与存储回归完善 `a682eca528` 已推 my-gmx 原开发分支；delivery 签名 merge `9bae086d7c` 与对应完善 `2f24ca8d9d` 已推 origin，更新同一 [PR #3527](https://github.com/gmx-io/gmx-interface/pull/3527)。新提交本地 G，GitHub verified/valid；PR 已为非 Draft，本轮保持原状态，未请求 reviewer、发评论或合并。
+
+HTML 保留上游 __getStartupAbFlags、预取/错误上报两个消费者，以及其他实验项的 release alias/override/production-preview 规则；在同一读取入口反映 Solana share=1，匹配应用初始化会迁移旧 false（包括旧 override）的现有规则。Chart 从环境已有 TABS_OPTIONS 再过滤 Solana Market graph，activeTab 同时保护生产环境禁用项和网络禁用项，普通内容/Swap/菜单共享。没有增加状态、effect、缓存或开关框架。原 solanaTrading 门控未改。
+
+原有 appStartup/TRD-385 矩阵随正式全量语义更新，并加入生产/alias 的旧 disabled override 两行；保留其他实验默认值不持久化的保护。正式回归直接覆盖 HTML 预取→ab 初始化→启动错误上报。未新增独立测试套件，临时 production Chart 探针未入 PR。
+
+| 经验/规范 | 当前触发路径 | 消费者/效果 | 证据与结论 |
+| --- | --- | --- | --- |
+| RL-04 最早消费者与迁移保持一致 | HTML 旧 false → share=1 迁移 → startup reporter | 无多余 EVM 预取，错误事件记录与应用开关一致 | 两个 saved-disabled 场景移除 HTML 适配后均因多发两次 EVM 请求失败，恢复后通过；已保护 |
+| RL-04 保留上游环境及网络限制 | 缓存 MARKET_GRAPH → Solana/EVM/Swap | Price 回退与 EVM 开发调试入口 | 既有正式 Chart 回归通过，临时生产模式 3 项通过；已保护 |
+| RL-07 冲突解决保留历史契约 | release 默认实验项 → 手动 override/production-preview → storage | 其他实验策略保留，默认值不写成用户持久化选择 | 既有启动矩阵 10 种组合通过，getAbFlags、storage 与 HTML reporter 联合断言；已保护 |
+
+开发和交付各 6 文件 56 项定向测试通过；最终存储断言完善后，两端既有启动矩阵 10 项复验通过（属于前述用例，不累计为新增覆盖）。交付 SDK 声明产物生成、最终 App/Landing 类型检查、改动源码与正式测试 ESLint 零 warning、Prettier 和 diff 检查通过。临时生产 Chart 3 项通过，移除 startup adaptation 的反证 2 项按目标断言失败并已恢复。未启动本地全量、生产 build、浏览器/钱包验收。PR 相对 release 只有 5 个业务文件，原主目录两份 dirty 文档未触碰。推送后 GitHub MERGEABLE，新的 CI/预览已启动，不能沿用旧 head 绿灯宣称新检查通过；人工 review 和发布验收仍开放。
