@@ -340,7 +340,7 @@
 
 **2026-12-01 Pools接续补充：** 复用新版交易基础时，检查旧需求线是否仍复制钱包返回校验；只把通用发送层改为共享并不足够。Lighthouse只读断言及消息一致性在`lib/solana`共用，订单/Pools保留各自协议解码、LUT和资金约束。以原有真实交易篡改/断言测试验证两条消费者，不能靠删除重复代码推断保护仍在。来源：[TRD-116第三版自审](issues/TRD-116.md#第三版自审修正与验收缺口2026-12-01)，`b8901f10b5`；仍缺新线浏览器/钱包验收，不扩大为线上结论。
 
-**报价全平与签名全仓意图必须分开（2026-12-23，TRD-413/Qwinn）：** 部分输入的触发报价可因剩余仓位风险递归变整仓，并同步改size/collateral；不能把amounts.isFullClose直接编码persistent Max，也不能只去掉Max却保留整仓collateral。Solana表单→batch必须原样保留正常partial报价的size和扣除亏损/费用后的withdrawal；仅当报价把手输partial提升为full时恢复输入尺寸并将withdrawal置0，沿用既有dust规则。不要按原collateral比例重算保证金：首轮方案和测试预期忽略亏损/费用，已被Qwinn后续fork反馈证伪；既有成功测试不等于财务预期正确。预览保留报价与风险；通过真实表单到未签名WASM字节验证，实际program/keeper执行另验。固定单覆盖当前仓位只代表当前覆盖，展示可区分persistent sentinel，但不要全局改变参与编辑/替换的full-close helper。atomic最终guard须由真实build+validator回归保护，mapBatch/encoder测试不覆盖后续guard；删除条件必须让回归按目标错误失败。见[三条反馈修复](issues/TRD-413.md#qwinn-三条反馈已逐项修复并交付2026-12-23)。
+**报价全平与签名全仓意图必须分开（2026-12-23，TRD-413/Qwinn）：** 部分输入的触发报价可因剩余仓位风险递归变整仓，并同步改size/collateral；不能把amounts.isFullClose直接编码persistent Max，也不能只去掉Max却保留整仓collateral。Solana表单→batch必须原样保留正常partial报价的size和扣除亏损/费用后的withdrawal；仅当报价把手输partial提升为full时恢复输入尺寸并将withdrawal置0，沿用既有dust规则。不要按原collateral比例重算保证金：首轮方案和测试预期忽略亏损/费用，已被Qwinn后续fork反馈证伪；既有成功测试不等于财务预期正确。预览保留报价与风险；通过真实表单到未签名WASM字节验证，实际program/keeper执行另验。固定单覆盖当前仓位只代表当前覆盖，展示可区分persistent sentinel，但不要全局改变参与编辑/替换的full-close helper。atomic最终guard须由真实build+validator回归保护，mapBatch/encoder测试不覆盖后续guard；删除条件必须让回归按目标错误失败。见[三条反馈修复](issues/TRD-413.md#qwinn-三条反馈已逐项修复并交付2026-12-23)。 12月25日Qwinn新复现部分单仅改价后stored withdrawal失配：新的产品决定为所有新建Solana TP/SL存0，报价强制Keep leverage关闭且隐藏开关；前文“保留正常partial提取额”仅适用于此前方案，不再适用于这类新订单。市价减仓/EVM仍保留既有语义，旧非零订单另处理，显示/quote/native须一起变更。
 
 ## RL-06 原生单位与计算顺序
 
