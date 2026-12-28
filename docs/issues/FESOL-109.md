@@ -2,6 +2,8 @@
 
 ## TRD-101 现状与 cycle 正文更新（2026-12-28）
 
+用户随后要求 Cycle 3、Cycle 4 与截图中的 Cycle 2 同样展示：范围说明、进度摘要、逐条原生 Linear issue 引用列表。已恢复更新前 C3 记录中的 33 个去重需求引用并标明历史范围，C4 的 43 项表格改为原生 issue 列表；C3 引用显示实时状态，不能误当历史快照状态。仅替换 C3/C4 两节，回读确认各 33/43 条且两节无表格；保留其他章节及任务字段。这是本次 TRD-101 展示要求，不扩大为所有文档的统一格式偏好。
+
 用户在当前/下轮进度核查后要求更新 [TRD-101](https://linear.app/gmx-io/issue/TRD-101)。本轮重读完整正文、评论及 449/456/463/410/411，复用同阶段全量 cycle/项目清单，刷新关键 PR；经官方 Linear skill/MCP 仅更新 description，回读 updatedAt 为 2026-12-28T05:36:36.920Z。状态仍 In Progress、assignee 仍 Divhead；未改任务分配、cycle、发布开关或新增评论/通知。
 
 正文刷新至 12 月 28 日：删除“C4 无任务”的过期结论，列当前 Unification 43 项、每项独立行及 assignee/status/已关联 PR；C3 改历史说明，新增 C5 尚无 Unification 排期及团队仅三项的事实，重建未排 cycle 清单。449 更新为 Kenny 已实现、release #3546 / master #3554 均 Approved/Open，Linear assignee 仍空；456/Tim 的 API #448 Approved/Open；新增 463/Tim 的 API #449 待 review 和订单索引正确性验收。同步 412 Done、Transfers Changes Requested、Store 告警已匹配及 TVL 独立原因，保留新旧单/non-USDC、确切 release 组合 QA、交易后读取、完整指标/部署身份与 fresh-device 退出恢复边界。正文保持英文，没有新增上线日期或把建议变成已批准排期。
