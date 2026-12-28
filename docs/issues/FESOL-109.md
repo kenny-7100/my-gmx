@@ -2,6 +2,8 @@
 
 ## TRD-101 现状与 cycle 正文更新（2026-12-28）
 
+用户进一步明确只将 C3 列表中 Review 前状态的事项转移/复制到 C4，并在 C3 备注。按 Linear 需求状态核验当前 C3 正文全部 32 条引用，选出 9 条：Todo 的 309/310/311/342/343/345，In Progress 的 107/108/109。它们实际 cycle 均已是 C4 且 C4 列表已有引用，无需改字段或重复复制。已在 C3 九条原条目旁添加英文 Carried over to Cycle 4 与当前状态，并增加摘要；C3 全部原条目保留，Review/后续/Done 不动。回读确认 9 个转移备注及九条在 C4 均有引用。这里 Review 指需求工作流状态，不以 GitHub Open/REVIEW_REQUIRED 直接判未进入 review；全 Trading C3 当前 65 项均 Done，无 Draft 关联 PR，Open 未review的关联也不可据此迁移 Done 任务。没有新增需求、修改 cycle/assignee/status 或发送评论。
+
 用户不满意下述 C3/C4 去重结果并要求撤回。已将 TRD-101 正文恢复为本次去重前读取的版本：恢复原 C3 历史列表与 C4 的 46 项列表，保留此前 409/433/444 入 C4 的同步及其他已接受更新。未更改任何需求实际 cycle。下述去重记录仅为已撤回操作的历史证据，不代表当前计划或后续执行要求。
 
 用户要求将 Cycle 3 已完成事项中属于 Cycle 4 当前清单的重复项移动至 Cycle 4 列表。对照 TRD-101 两节共有 29 个重叠编号；其中 TRD-413 虽不属 Unification 计划项目清单，实际 Linear Cycle 为 C4，故这轮共处理 30 个真实 C4 issue。对 30 条逐条实时读取 cycle 归属确认后，从 C3 计划列表删去并仅保留 C4 列表；C3 仅留 TRD-412 与 TRD-91 两项仍归 C3 且 Done。C4 现在含 47 条引用：项目 46 项加上 C4 的 TP/SL gate TRD-413。未更改任何 issue 的 cycle 字段。回读确认两节不再有重叠，描述本身相符。Linear 工具使用 user 提供的请求语义与当前归属核验，不代用户批量改 issue fields。
