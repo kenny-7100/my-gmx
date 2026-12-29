@@ -4,6 +4,8 @@
 
 ## Unification 当前状态（2026-12-29）
 
+**同日后续更正：** 用户补充聊天截图，Qwinn 已报告 `solana enabled in prod`，并请 Rainer 做生产基本测试；Rainer 随后回复 `Everything looks good from my side`。因此下方仅依赖 TRD-101/INF-229 旧记录的 OFF 判断不能继续作为当前开放状态。当前证据应表述为“团队聊天已报告生产开启及基本测试正常；具体启用时间、live flag 与完整验收范围未独立核实”。截图没有日期，不能编造开放时间。公开 ui-flags 主/备用入口本轮均 HTTP 403，不能据此认定 OFF。新发现、对应三项问题和源码核对见 [TRD-464](issues/TRD-464.md)。
+
 北京时间约 13:30，只读核对 Unification 项目全部 119 条正文、状态、负责人、标签、父项、关系与已关联 PR（50+50+19，无下一页；含 8 Canceled、12 Duplicate，以及 TRD-207 普通维护和 TRD-365 EVM 范围，不能按条数算迁移完成率）。定向补读 TRD-101/410/411/449/448/456/468、INF-229 评论与关系，读取前端 12 月 7 日以来更新的 172 条 PR、API 47 条 PR（各少于请求上限），核对主要交付 PR 当前 head/checks/review/base。前端在线 release 为 `5f018d26f84787e7915b5000f8f9069ec9d4d020`。本轮是现状续核，未穷举多仓全部分支、重新审计代码或建立工作量权重，不给两个迁移口径的无依据百分比，不更新完整评估 latest。
 
 - 阶段：核心 Trade 已交付，首个公开 beta 仍在安全、数据与组合验收收口。Release 141 #3542 已于 12 月 24 日合 master；TRD-101 记载 Tim 报告当日 17:46 UTC 生产部署。最新 12 月 28 日 17:00 UTC 评论仍要求 public discovery OFF，未批准新上线日期。该记录不是本轮直接读取生产 flag 的证明。
