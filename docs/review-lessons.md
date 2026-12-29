@@ -346,6 +346,8 @@
 
 ## RL-06 原生单位与计算顺序
 
+**幂等准备指令数不等于新增账户租金（2026-12-29，TRD-464）：** 用 pinned WASM/validator 核对显示费用时，同一 escrow ATA 可能重复出现三次准备指令，按唯一地址核对实际可能新增的账户。已有仓位的撤出仍可能带 prepare_user，但其 user 已经存在，不应因此报价新 user/position rent；也不能把原生入金 Max 的资金保留值直接当撤出费用。测试同时涵盖 pure/mixed 池、已有账户与 loading/error，独立区分估算与实际签名时资金检查。见 [TRD-464 Draft PR](issues/TRD-464.md)。
+
 **同一修复的独立入口须各有能失败的证据（2026-12-23，TRD-413复审）：** modal、附单和直接update测试均通过，不证明独立TradeBox也保留全仓意图。只撤回该入口的full-close条件，10个相关文件310项仍绿；真实form→batch→canonical→native探针才在固定金额与最大值处失败。沿既有Qwinn #3440“撤回真实payload修复仍绿”的教训，优先扩展既有入口回归，不堆无区分力的相邻成功样本；缺口记录为[原问题表R05](trd-413-review-findings.md#问题记录表)，当前产品代码正确与缺少回归保护分别报告。
 
 **先核对 sentinel 的生产者与空状态消费者（2026-12-22，TRD-413）：** 官方gmx-api已把原生u128Max映射到MaxUint256，前端再兼容scaled-u128Max没有当前契约依据；新fixture也必须来自真实API形状，不能以自造输入证明第二套normalizer必要。共享显示helper支持无position不等于所有caller都使用：OrdersModal先走无position数值fallback，仍把sentinel显示为巨额金额。沿生产者→mapper→各个最终展示入口核对，语义标记识别应早于依赖position的数值回退。见[综合自审R02/R03](trd-413-review-findings.md#问题记录表)。 随后删除无依据read normalizer，将唯一write helper就近私有化；展示在position回退前识别full-close，并以实际组件覆盖桌面/移动的position有→无及finite对照。
