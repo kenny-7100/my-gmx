@@ -17,6 +17,15 @@
 
 关键来源：[交易计划与最新协调评论](https://linear.app/gmx-io/issue/TRD-101/solana-trading-plan#comment-3d4dd8cf)、[生产指标](https://linear.app/gmx-io/issue/TRD-411/capture-current-solana-api-production-metrics-for-acceptance)、[钱包 hotfix](https://github.com/gmx-io/gmx-interface/pull/3562)、[TP/SL hotfix](https://github.com/gmx-io/gmx-interface/pull/3554)、[API decoder](https://github.com/gmx-io/gmx-api/pull/448)、[索引恢复](https://github.com/gmx-io/gmx-api/pull/449)、[Pools](https://github.com/gmx-io/gmx-interface/pull/3407)。未执行测试、构建、浏览器、交易、部署、生产探测或 Linear 写入；当前业务目录两份既有 dirty issue 记录未改动。
 
+### 昨日讨论的 Sulliven 两个 PR 续核（2026-12-29 约 13:30 北京时间）
+
+从 12 月 28 日「查看 Sulliven 最新两个 PR」原对话确认，用户当时询问 Qwinn review、组内互审、Rainer QA 和 hotfix 协助，明确指 #3556 与 #3547，不将所有 Sulliven 开放 PR 混为同一批。只读 GitHub 回查：
+
+- [#3547 Depth 图](https://github.com/gmx-io/gmx-interface/pull/3547)：OPEN，release，head `15ea0ebbc43d202e8fce2a634e2447c9f91ff853`，APPROVED / MERGEABLE / CLEAN，七项检查成功。Qwinn 于 UTC 12 月 28 日 11:01（北京时间 19:01）批准；此前 oracle price 被横轴裁掉的意见，作者已回复加入 oracle price 与 10% padding、补测试。线程仍未 resolve，但 approval 已存在，不称无人 review 或仍等待首次批准。尚未合并，不证明 hotfix 发布；作者回复仍明确未手工验证 desktop/390px。
+- [#3556 TRD-448](https://github.com/gmx-io/gmx-interface/pull/3556)：OPEN，release，head `7a85ebb921dc96da5baa46b23ea1ef6dcc2d0bb1`，REVIEW_REQUIRED / MERGEABLE / BLOCKED，七项检查成功，组件报告北京时间今天 10:44 更新。Qwinn 已多轮 COMMENTED，最近 UTC 12 月 28 日 16:07 指出跨页签查询失败/落后节点空响应被误判 SL 未创建，可能诱导重复签 SL；作者 UTC 12 月 29 日 01:58（北京时间 09:58）[回复](https://github.com/gmx-io/gmx-interface/pull/3556#discussion_r5080971046)已区分 yes/no/unknown，未知时提示 may not have been sent。该回复是作者修复说明，不是本轮独立代码/实链复验；仍无 Approve，8 个线程均 unresolved（当前均 outdated），待 reviewer 复核，不能仅因未 resolve 断言八个问题仍存在。
+
+本轮仅查询状态与讨论，未执行代码 review、测试、QA、合并或发布，也未代发昨日拟议文本。
+
 ## 当前与下一个 cycle 现状（2026-12-28）
 
 角色：只读 cycle / 交付状态调研，未执行完整迁移工作量评估。北京时间约 13:40，官方 MCP 枚举 [Trading Cycle 4](https://linear.app/gmx-io/team/TRD/cycle/4) 全部 102 条（50+50+2，无下一页）、[Cycle 5](https://linear.app/gmx-io/team/TRD/cycle/5) 全部 3 条，以及 Unification 全部 116 条项目元数据（50+50+16，无下一页，含设计、历史重复/取消及非迁移项）。不把项目总量或 cycle 指标当迁移完成率，不更新完整评估 latest。
