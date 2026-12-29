@@ -2,6 +2,21 @@
 
 本流程于 2026-10-24 经用户确认，入口为 [gmx-solana-progress](../.agents/skills/gmx-solana-progress/SKILL.md)。目标是评估实际完成的迁移工作量，结合实时 Linear 与多个仓库的真实代码提供两个进度口径，并输出可直接使用的中英文简述。
 
+## Unification 当前状态（2026-12-29）
+
+北京时间约 13:30，只读核对 Unification 项目全部 119 条正文、状态、负责人、标签、父项、关系与已关联 PR（50+50+19，无下一页；含 8 Canceled、12 Duplicate，以及 TRD-207 普通维护和 TRD-365 EVM 范围，不能按条数算迁移完成率）。定向补读 TRD-101/410/411/449/448/456/468、INF-229 评论与关系，读取前端 12 月 7 日以来更新的 172 条 PR、API 47 条 PR（各少于请求上限），核对主要交付 PR 当前 head/checks/review/base。前端在线 release 为 `5f018d26f84787e7915b5000f8f9069ec9d4d020`。本轮是现状续核，未穷举多仓全部分支、重新审计代码或建立工作量权重，不给两个迁移口径的无依据百分比，不更新完整评估 latest。
+
+- 阶段：核心 Trade 已交付，首个公开 beta 仍在安全、数据与组合验收收口。Release 141 #3542 已于 12 月 24 日合 master；TRD-101 记载 Tim 报告当日 17:46 UTC 生产部署。最新 12 月 28 日 17:00 UTC 评论仍要求 public discovery OFF，未批准新上线日期。该记录不是本轮直接读取生产 flag 的证明。
+- 已合入：核心交易 #3337、Swap #3377/#3494/#3504、routed margin #3466、Trades #3468、自动 funding Claims #3464、precision/recovery #3463、Net Rate #3362、fee/rent #3520、早期 TP/SL #3522/#3524。Linear 中多个已合 PR 仍 Ready to Merge/In Review；按 GitHub 区分交付，不将滞后的 issue 状态视为代码未合入，也不把 merge 当最终验收。
+- 最新安全/兼容收口：Kenny 的 TRD-449 hotfix #3554 于 12 月 28 日 11:18 UTC 合 master，经 #3559 于 15:39 UTC 同步 release，部署与最终组合 QA 未建立；issue 当前 In Review / Kenny。Sulliven 的 TRD-448/#3556 仍 OPEN / REVIEW_REQUIRED、当前检查成功。新增 TRD-468 / Qwinn：12 月 28 日生产场景中钱包提高 compute budget 导致签名校验拒绝，未广播、未移动资金；hotfix #3562 当前 OPEN / REVIEW_REQUIRED、检查成功，真实开平仓与 SOL+TP/SL 验收未确认。
+- API：TRD-456 已 Done，Store v0.12.0 decoder #448 于 12 月 28 日 12:47 UTC 合 main；当前 serving revision/rollout receipt 仍未确立。TRD-463 / Tim 的 index reconciliation #449 仍 OPEN / REVIEW_REQUIRED，两个测试检查成功、OpenTofu Plan WAITING。277 个订单与 453 个持仓的历史链/索引比对发现一个已关闭订单仍返回；根因推断与恢复验收分开。
+- TRD-411 / Divhead 最新被动生产样本为 UTC 12 月 27 日 12:05 至 28 日 12:05：config p95 68.90 ms（5847）、values 84.28（3075）、orders 74.45（764）、positions 550.14（417）、fee discount 65.77（212），对应目标 50/50/50/300/1500 ms，四路未达标。index age 最大 11.863 s，1440 个分钟桶中一个超过 10 s；exact 429 系列和 refresh failure 系列缺失不等于零。服务版本未独立确认，TRD-107/108/109/409/411 仍开放；TRD-465 跟进隔离的离线优化，不把实验结果说成生产改善。
+- TRD-410 当前 Done / Rainer，但正文仍有 pending QA receipt，评论为空，本轮未取得逐签名/slot/≤3 秒及旧 TP/SL 清除明细；不能仅据状态称最终组合验收完成。公开开启还需明确发现关闭、交易关闭和 keeper 不可用时，已记忆与全新会话的同钱包管理/退出路径，以及产品范围和技术 sign-off。
+- 独立模块：Pools #3407 仍 Draft、有 release 冲突且 Lint/Types/Tests 失败；TRD-269 #3443 合入的是 Pools 分支，不是 release。headline Store TVL 依赖 API #326（仍 OPEN），Performance 与 staking-aware earnings 继续按 TRD-269 收尾。GT #3496、Referrals #3497、GT history #3498 均 OPEN / REVIEW_REQUIRED、有 release 冲突；不以 CI 成功当最终接入/验收完成。收发 #3378 有冲突及 CHANGES_REQUESTED，Privy #3442 有冲突，客服 #3427 仍待 review。
+- 完整迁移仍含 Earn TRD-115（Refining、设计 DES-88 当前 In Progress）、手动 funding/rebate claims TRD-381/444、Trades 延后范围 TRD-397（订单活动、CSV、历史 VIP 折扣）、GT 回购/质押/折扣历史的成对 API/前端工作，以及 TradFi TRD-117/433。是否属于首 beta 按产品确认，不将这些工作默认为首发阻塞或永久删去。
+
+关键来源：[交易计划与最新协调评论](https://linear.app/gmx-io/issue/TRD-101/solana-trading-plan#comment-3d4dd8cf)、[生产指标](https://linear.app/gmx-io/issue/TRD-411/capture-current-solana-api-production-metrics-for-acceptance)、[钱包 hotfix](https://github.com/gmx-io/gmx-interface/pull/3562)、[TP/SL hotfix](https://github.com/gmx-io/gmx-interface/pull/3554)、[API decoder](https://github.com/gmx-io/gmx-api/pull/448)、[索引恢复](https://github.com/gmx-io/gmx-api/pull/449)、[Pools](https://github.com/gmx-io/gmx-interface/pull/3407)。未执行测试、构建、浏览器、交易、部署、生产探测或 Linear 写入；当前业务目录两份既有 dirty issue 记录未改动。
+
 ## 当前与下一个 cycle 现状（2026-12-28）
 
 角色：只读 cycle / 交付状态调研，未执行完整迁移工作量评估。北京时间约 13:40，官方 MCP 枚举 [Trading Cycle 4](https://linear.app/gmx-io/team/TRD/cycle/4) 全部 102 条（50+50+2，无下一页）、[Cycle 5](https://linear.app/gmx-io/team/TRD/cycle/5) 全部 3 条，以及 Unification 全部 116 条项目元数据（50+50+16，无下一页，含设计、历史重复/取消及非迁移项）。不把项目总量或 cycle 指标当迁移完成率，不更新完整评估 latest。
